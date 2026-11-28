@@ -537,6 +537,7 @@ class TestGoalConcurrency(unittest.TestCase):
                 timezone="Asia/Ho_Chi_Minh",
             )
             db.add(u)
+            db.flush()
             # 2. Setup account (balance = 200.000)
             acc = Account(
                 id=test_acc_id,
@@ -630,6 +631,9 @@ class TestGoalConcurrency(unittest.TestCase):
             # Cleanup teardown
             with SessionLocal() as cleanup_db:
                 cleanup_db.query(GoalContribution).filter(GoalContribution.goal_id == test_goal_id).delete()
+                cleanup_db.query(Transaction).filter(Transaction.user_id == test_user_id).update(
+                    {Transaction.source: "manual"}, synchronize_session=False
+                )
                 cleanup_db.query(Transaction).filter(Transaction.user_id == test_user_id).delete()
                 cleanup_db.query(SavingsGoal).filter(SavingsGoal.id == test_goal_id).delete()
                 cleanup_db.query(Account).filter(Account.id == test_acc_id).delete()

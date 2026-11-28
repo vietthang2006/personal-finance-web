@@ -60,20 +60,23 @@ class CategoryServiceTests(unittest.TestCase):
 
         self.service.category_repo.update.assert_not_called()
 
-    def test_create_subcategory_rejects_system_category(self) -> None:
+    def test_create_subcategory_allows_system_category(self) -> None:
         self.service.category_repo.get_visible.return_value = SimpleNamespace(
             id=10,
             user_id=None,
         )
 
-        with self.assertRaises(CategoryValidationError):
-            self.service.create_subcategory(
-                self.user_id,
-                10,
-                SubcategoryCreate(name="Cà phê"),
-            )
+        subcategory = self.service.create_subcategory(
+            self.user_id,
+            10,
+            SubcategoryCreate(name="Cà phê"),
+        )
 
-        self.service.category_repo.create_subcategory.assert_not_called()
+        created = self.service.category_repo.create_subcategory.call_args.args[0]
+        self.assertEqual(created.category_id, 10)
+        self.assertEqual(created.name, "Cà phê")
+        self.assertIs(subcategory, created)
+        self.service.category_repo.commit.assert_called_once()
 
     def test_create_subcategory_rejects_duplicate_name(self) -> None:
         self.service.category_repo.get_visible.return_value = SimpleNamespace(

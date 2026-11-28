@@ -180,7 +180,7 @@ class BudgetService:
                 entity_type="budget",
                 actor_id=user_id,
                 entity_id=str(budget.id),
-                changes=payload.model_dump(exclude_unset=True),
+                changes=payload.model_dump(exclude_unset=True, mode="json"),
             )
 
         self.db.commit()
@@ -238,7 +238,7 @@ class BudgetService:
                 entity_type="budget_category",
                 actor_id=user_id,
                 entity_id=str(bc.id),
-                changes=payload.model_dump(),
+                changes=payload.model_dump(mode="json"),
             )
 
         self.db.commit()
@@ -275,7 +275,7 @@ class BudgetService:
                 entity_type="budget_category",
                 actor_id=user_id,
                 entity_id=str(bc.id),
-                changes=payload.model_dump(exclude_unset=True),
+                changes=payload.model_dump(exclude_unset=True, mode="json"),
             )
 
         self.db.commit()

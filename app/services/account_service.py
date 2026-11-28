@@ -206,7 +206,7 @@ class AccountService:
                 entity_type="account",
                 actor_id=user_id,
                 entity_id=str(account.id),
-                changes=data.model_dump(exclude_unset=True),
+                changes=data.model_dump(exclude_unset=True, mode="json"),
             )
         self.account_repo.commit()
         self.account_repo.refresh(account)

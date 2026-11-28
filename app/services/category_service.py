@@ -102,8 +102,6 @@ class CategoryService:
         category = self.category_repo.get_visible(category_id, user_id)
         if category is None:
             raise CategoryNotFoundError("Category not found")
-        if category.user_id is None:
-            raise CategoryValidationError("Subcategories of system categories are read-only")
         if self.category_repo.subcategory_name_exists(category.id, data.name):
             raise CategoryConflictError("Subcategory name already exists")
         subcategory = TransactionSubcategory(category_id=category.id, name=data.name)
@@ -122,8 +120,6 @@ class CategoryService:
         category = self.category_repo.get_visible(category_id, user_id)
         if category is None:
             raise CategoryNotFoundError("Category not found")
-        if category.user_id is None:
-            raise CategoryValidationError("Subcategories of system categories are read-only")
         subcategory = self.category_repo.get_subcategory(category.id, subcategory_id)
         if subcategory is None:
             raise CategoryNotFoundError("Subcategory not found")

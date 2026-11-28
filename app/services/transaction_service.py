@@ -315,7 +315,7 @@ class TransactionService:
                     entity_type="transaction",
                     actor_id=user_id,
                     entity_id=str(tx.id),
-                    changes=data.model_dump(exclude_unset=True),
+                    changes=data.model_dump(exclude_unset=True, mode="json"),
                 )
 
             # Budget hook: rearm & evaluate
