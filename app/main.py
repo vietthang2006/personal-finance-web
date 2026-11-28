@@ -1,6 +1,3 @@
-from contextlib import asynccontextmanager
-
-from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import DBAPIError, IntegrityError
@@ -13,7 +10,6 @@ from app.core.errors import (
     dbapi_error_handler,
     integrity_error_handler,
 )
-from app.services.recurring_service import process_due_recurring_transactions
 
 # Cấu hình CORS
 origins = [
@@ -23,30 +19,10 @@ origins = [
 ]
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    scheduler = BackgroundScheduler(timezone="UTC")
-    scheduler.add_job(
-        process_due_recurring_transactions,
-        trigger="interval",
-        minutes=1,
-        id="process_due_recurring_transactions",
-        max_instances=1,
-        coalesce=True,
-        replace_existing=True,
-    )
-    scheduler.start()
-    try:
-        yield
-    finally:
-        scheduler.shutdown(wait=False)
-
-
 app = FastAPI(
     title=settings.app_name,
     debug=settings.debug,
     version="1.0.0",
-    lifespan=lifespan,
 )
 
 # Exception handlers
