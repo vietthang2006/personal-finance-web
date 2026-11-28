@@ -14,6 +14,7 @@ from app.core.errors import (
     integrity_error_handler,
 )
 from app.services.recurring_service import process_due_recurring_transactions
+from fastapi.middleware.cors import CORSMiddleware
 
 # Cấu hình CORS
 origins = [
@@ -21,7 +22,6 @@ origins = [
     "http://127.0.0.1:5173",
     # Thêm domain production khi bạn deploy frontend, ví dụ: "https://yourdomain.com"
 ]
-
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):

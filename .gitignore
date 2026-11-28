@@ -1,6 +1,31 @@
-.venv/
+# Python
+.python-version
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+
+# Frontend
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Environment files
 .env
-__pycache__/
+!.env.example
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
 *.pyc
 .pytest_cache/
-.vscode
+#vscode
+.vscode/
+
+#pycache
+__pycache__/
