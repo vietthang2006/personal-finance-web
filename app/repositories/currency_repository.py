@@ -66,7 +66,7 @@ class CurrencyRepository(BaseRepository[Currency]):
 
     def convert_currency(
         self, amount: Decimal, from_curr: str, to_curr: str, preferred_type: str = "transfer_buy"
-    ) -> Decimal:
+    ) -> Decimal | None:
         from_curr = from_curr.upper()
         to_curr = to_curr.upper()
         target_currency = self.get_by_code(to_curr)
@@ -87,11 +87,21 @@ class CurrencyRepository(BaseRepository[Currency]):
 
         # 3. Cross-rate via VND
         rate_from_vnd = self.get_exchange_rate(from_curr, "VND", preferred_type)
+        if rate_from_vnd is None:
+            inv_from = self.get_exchange_rate("VND", from_curr, preferred_type)
+            if inv_from is not None and inv_from > 0:
+                rate_from_vnd = Decimal("1") / inv_from
+
         rate_to_vnd = self.get_exchange_rate(to_curr, "VND", preferred_type)
+        if rate_to_vnd is None:
+            inv_to = self.get_exchange_rate("VND", to_curr, preferred_type)
+            if inv_to is not None and inv_to > 0:
+                rate_to_vnd = Decimal("1") / inv_to
+
         if rate_from_vnd is not None and rate_to_vnd is not None and rate_to_vnd > 0:
             vnd_amount = amount * rate_from_vnd
             converted = vnd_amount / rate_to_vnd
             return round_currency(converted, decimal_places)
 
-        # Fallback if no rate available
-        return round_currency(amount, decimal_places)
+        # Return None when no rate is available instead of falling back to 1:1
+        return None
