@@ -10,6 +10,7 @@ sao chép `.env.example` thành `.env`, sau đó thay `SECRET_KEY` bằng một 
 ngẫu nhiên đủ dài. Cài đặt và khởi tạo schema:
 
 ```powershell
+cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
