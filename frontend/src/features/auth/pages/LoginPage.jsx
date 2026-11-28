@@ -28,22 +28,48 @@ export default function LoginPage() {
 
   return (
     <form onSubmit={handleSubmit}>
-      <h2 className="mb-4 text-lg font-semibold">Đăng nhập</h2>
+      <div className="mb-5">
+        <h2 className="text-lg font-semibold tracking-tight text-ink-primary">
+          Đăng nhập
+        </h2>
+        <p className="mt-1 text-xs text-ink-secondary">
+          Đăng nhập để tiếp tục quản lý tài khoản và giao dịch của bạn.
+        </p>
+      </div>
 
       {location.state?.resetDone && (
-        <p className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">
+        <p className="mb-4 rounded-lg border border-income-border bg-income-soft px-3 py-2.5 text-xs font-medium text-income">
           Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.
         </p>
       )}
       <FormError message={error} />
 
-      <Input label="Email" name="email" type="email" autoComplete="email"
-        value={form.email} onChange={onChange} required />
-      <Input label="Mật khẩu" name="password" type="password" maxLength={72}
-        autoComplete="current-password" value={form.password} onChange={onChange} required />
+      <Input
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        placeholder="ban@example.com"
+        value={form.email}
+        onChange={onChange}
+        required
+      />
+      <Input
+        label="Mật khẩu"
+        name="password"
+        type="password"
+        maxLength={72}
+        autoComplete="current-password"
+        value={form.password}
+        onChange={onChange}
+        required
+      />
 
-      <div className="-mt-2 mb-4 text-right text-sm">
-        <Link to="/forgot-password" className="text-blue-600 hover:underline">
+      <div className="-mt-1.5 mb-5 text-right text-xs">
+        <Link
+          to="/forgot-password"
+          className="font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
           Quên mật khẩu?
         </Link>
       </div>
@@ -52,9 +78,12 @@ export default function LoginPage() {
         Đăng nhập
       </Button>
 
-      <p className="mt-4 text-center text-sm text-gray-600">
+      <p className="mt-5 border-t border-border pt-4 text-center text-xs text-ink-secondary">
         Chưa có tài khoản?{" "}
-        <Link to="/register" className="text-blue-600 hover:underline">
+        <Link
+          to="/register"
+          className="font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
           Đăng ký
         </Link>
       </p>

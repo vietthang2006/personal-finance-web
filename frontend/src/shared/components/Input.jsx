@@ -1,7 +1,7 @@
 import { forwardRef, useId } from "react";
 
 const Input = forwardRef(function Input(
-  { label, error, id, className = "", ...props },
+  { label, error, id, className = "", containerClassName = "mb-4", ...props },
   ref
 ) {
   const autoId = useId();
@@ -9,9 +9,9 @@ const Input = forwardRef(function Input(
   const errorId = `${inputId}-error`;
 
   return (
-    <div className="mb-4 flex flex-col gap-1">
+    <div className={[containerClassName, "flex flex-col gap-1.5"].filter(Boolean).join(" ")}>
       {label && (
-        <label htmlFor={inputId} className="text-sm font-medium">
+        <label htmlFor={inputId} className="text-[13px] font-medium text-ink-primary">
           {label}
         </label>
       )}
@@ -19,9 +19,13 @@ const Input = forwardRef(function Input(
         ref={ref}
         id={inputId}
         className={[
-          "rounded-lg border bg-white px-3 py-2",
-          "focus:outline-2 focus:-outline-offset-1 focus:outline-blue-600",
-          error ? "border-red-600" : "border-gray-300",
+          "h-9 w-full rounded-lg border bg-surface px-3 py-1.5 text-sm text-ink-primary transition-colors",
+          "placeholder:text-ink-muted",
+          "focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15",
+          "disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-muted",
+          error
+            ? "border-danger focus:border-danger focus:ring-danger/15"
+            : "border-border-strong hover:border-ink-muted/70",
           className,
         ]
           .filter(Boolean)
@@ -31,7 +35,7 @@ const Input = forwardRef(function Input(
         {...props}
       />
       {error && (
-        <small id={errorId} role="alert" className="text-sm text-red-600">
+        <small id={errorId} role="alert" className="text-xs text-danger">
           {error}
         </small>
       )}

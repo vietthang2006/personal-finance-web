@@ -1,6 +1,14 @@
 export const TRANSACTION_KINDS = [
-  { value: "expense", label: "Chi tiêu", badgeClass: "bg-rose-50 text-rose-700 border-rose-200" },
-  { value: "income", label: "Thu nhập", badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  {
+    value: "expense",
+    label: "Chi tiêu",
+    badgeClass: "border-expense-border bg-expense-soft text-expense",
+  },
+  {
+    value: "income",
+    label: "Thu nhập",
+    badgeClass: "border-income-border bg-income-soft text-income",
+  },
 ];
 
 export const TRANSACTION_KIND_MAP = Object.fromEntries(

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useAccounts } from "@/features/accounts/hooks";
-import { Button, EmptyState, ErrorState, Spinner } from "@/shared/components";
+import { Button, EmptyState, ErrorState, Select, Spinner } from "@/shared/components";
 import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import CategoriesTab from "../components/CategoriesTab";
@@ -71,13 +71,13 @@ export default function TransactionsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-[26px] font-semibold tracking-tight text-ink-primary">
             Giao dịch, Danh mục & Chuyển khoản
           </h1>
-          <p className="text-sm text-gray-500">
+          <p className="mt-1 text-sm text-ink-secondary">
             Ghi nhận thu chi, đính kèm hóa đơn, chuyển tiền giữa các ví và quản lý danh
             mục.
           </p>
@@ -88,20 +88,20 @@ export default function TransactionsPage() {
             + Thêm giao dịch
           </Button>
         )}
-      </div>
+      </header>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1 border-b border-gray-200">
+      <div className="flex flex-wrap gap-5 border-b border-border">
         {TABS.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
             className={[
-              "border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
+              "-mb-px cursor-pointer border-b-2 pb-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
               activeTab === tab.id
-                ? "border-blue-600 text-blue-600"
-                : "border-transparent text-gray-500 hover:text-gray-800",
+                ? "border-brand text-ink-primary"
+                : "border-transparent text-ink-secondary hover:text-ink-primary",
             ].join(" ")}
           >
             {tab.label}
@@ -112,18 +112,16 @@ export default function TransactionsPage() {
       {/* Tab 1: Giao dịch Thu / Chi */}
       {activeTab === "transactions" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <div>
-              <label htmlFor="f-tx-acc" className="block text-xs font-medium text-gray-600">
-                Ví
-              </label>
-              <select
+          <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-3.5">
+            <div className="min-w-40">
+              <Select
                 id="f-tx-acc"
+                label="Ví"
+                size="sm"
                 value={filters.account_id}
                 onChange={(e) =>
                   setFilters((p) => ({ ...p, account_id: e.target.value }))
                 }
-                className="mt-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
               >
                 <option value="">Tất cả ví</option>
                 {accounts.map((a) => (
@@ -131,38 +129,34 @@ export default function TransactionsPage() {
                     {a.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
-            <div>
-              <label htmlFor="f-tx-kind" className="block text-xs font-medium text-gray-600">
-                Loại
-              </label>
-              <select
+            <div className="min-w-32">
+              <Select
                 id="f-tx-kind"
+                label="Loại"
+                size="sm"
                 value={filters.kind}
                 onChange={(e) =>
                   setFilters((p) => ({ ...p, kind: e.target.value, category_id: "" }))
                 }
-                className="mt-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
               >
                 <option value="">Tất cả</option>
                 <option value="expense">Chi tiêu</option>
                 <option value="income">Thu nhập</option>
-              </select>
+              </Select>
             </div>
 
-            <div>
-              <label htmlFor="f-tx-cat" className="block text-xs font-medium text-gray-600">
-                Danh mục
-              </label>
-              <select
+            <div className="min-w-40">
+              <Select
                 id="f-tx-cat"
+                label="Danh mục"
+                size="sm"
                 value={filters.category_id}
                 onChange={(e) =>
                   setFilters((p) => ({ ...p, category_id: e.target.value }))
                 }
-                className="mt-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
               >
                 <option value="">Tất cả</option>
                 {categories
@@ -172,11 +166,14 @@ export default function TransactionsPage() {
                       {c.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </div>
 
-            <div>
-              <label htmlFor="f-tx-start" className="block text-xs font-medium text-gray-600">
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="f-tx-start"
+                className="text-xs font-medium text-ink-secondary"
+              >
                 Từ ngày
               </label>
               <input
@@ -186,12 +183,15 @@ export default function TransactionsPage() {
                 onChange={(e) =>
                   setFilters((p) => ({ ...p, from_date: e.target.value }))
                 }
-                className="mt-1 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm"
+                className="h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary transition-colors hover:border-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
               />
             </div>
 
-            <div>
-              <label htmlFor="f-tx-end" className="block text-xs font-medium text-gray-600">
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="f-tx-end"
+                className="text-xs font-medium text-ink-secondary"
+              >
                 Đến ngày
               </label>
               <input
@@ -199,7 +199,7 @@ export default function TransactionsPage() {
                 type="date"
                 value={filters.to_date}
                 onChange={(e) => setFilters((p) => ({ ...p, to_date: e.target.value }))}
-                className="mt-1 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm"
+                className="h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary transition-colors hover:border-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
               />
             </div>
 
@@ -210,7 +210,7 @@ export default function TransactionsPage() {
               filters.to_date) && (
               <Button
                 variant="secondary"
-                className="px-3 py-1.5 text-xs"
+                size="sm"
                 onClick={() =>
                   setFilters({
                     account_id: "",
@@ -247,92 +247,97 @@ export default function TransactionsPage() {
           )}
 
           {!isLoading && !isError && transactions.length > 0 && (
-            <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+            <div className="overflow-x-auto rounded-xl border border-border bg-surface">
               <table className="w-full text-left text-sm">
-                <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                <thead className="border-b border-border bg-surface-subtle text-[11px] font-medium tracking-wider uppercase text-ink-secondary">
                   <tr>
-                    <th className="px-3 py-3">Ngày</th>
-                    <th className="px-3 py-3">Loại & Danh mục</th>
-                    <th className="px-3 py-3">Ví</th>
-                    <th className="px-3 py-3">Mô tả / Đối tác</th>
-                    <th className="px-3 py-3 text-right">Số tiền</th>
-                    <th className="px-3 py-3 text-right">Thao tác</th>
+                    <th className="px-4 py-3">Ngày</th>
+                    <th className="px-4 py-3">Loại & Danh mục</th>
+                    <th className="px-4 py-3">Ví</th>
+                    <th className="px-4 py-3">Mô tả / Đối tác</th>
+                    <th className="px-4 py-3 text-right">Số tiền</th>
+                    <th className="px-4 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-border">
                   {transactions.map((tx) => {
                     const acc = accountMap[tx.account_id];
                     const cat = tx.category_id ? categoryMap[tx.category_id] : null;
                     const kindInfo = TRANSACTION_KIND_MAP[tx.kind] ?? {
                       label: tx.kind,
-                      badgeClass: "bg-gray-100 text-gray-700 border-gray-200",
+                      badgeClass: "border-border bg-surface-subtle text-ink-secondary",
                     };
                     const isExpense = tx.kind === "expense";
 
                     return (
-                      <tr key={tx.id} className="hover:bg-gray-50">
-                        <td className="whitespace-nowrap px-3 py-2.5 text-gray-700">
+                      <tr
+                        key={tx.id}
+                        className="transition-colors hover:bg-surface-hover/60"
+                      >
+                        <td className="whitespace-nowrap px-4 py-3 text-ink-secondary tabular-nums">
                           {formatDate(tx.transaction_date)}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-4 py-3">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`rounded-full border px-2 py-0.5 text-xs font-medium ${kindInfo.badgeClass}`}
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${kindInfo.badgeClass}`}
                             >
                               {kindInfo.label}
                             </span>
                             {cat && (
-                              <span className="text-xs font-medium text-gray-800">
+                              <span className="text-xs font-medium text-ink-primary">
                                 {cat.icon ? `${cat.icon} ` : ""}
                                 {cat.name}
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 text-gray-700">
+                        <td className="whitespace-nowrap px-4 py-3 text-ink-secondary">
                           {acc?.name ?? tx.account_id}
                         </td>
-                        <td className="px-3 py-2.5">
-                          <p className="font-medium text-gray-900">
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-ink-primary">
                             {tx.merchant || tx.description || "—"}
                           </p>
                           {tx.merchant && tx.description && (
-                            <p className="text-xs text-gray-500">{tx.description}</p>
+                            <p className="mt-0.5 text-xs text-ink-secondary">
+                              {tx.description}
+                            </p>
                           )}
                           {tx.source !== "manual" && (
-                            <span className="mt-0.5 inline-block rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-500">
+                            <span className="mt-1 inline-block rounded-md border border-border bg-surface-subtle px-1.5 py-0.5 text-[11px] text-ink-muted">
                               Nguồn: {tx.source}
                             </span>
                           )}
                         </td>
                         <td
                           className={[
-                            "whitespace-nowrap px-3 py-2.5 text-right font-bold",
-                            isExpense ? "text-rose-600" : "text-emerald-700",
+                            "whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums",
+                            isExpense ? "text-expense" : "text-income",
                           ].join(" ")}
                         >
                           {isExpense ? "-" : "+"}
                           {formatMoney(tx.amount, acc?.currency_code ?? "VND")}
                         </td>
-                        <td className="px-3 py-2.5 text-right">
+                        <td className="px-4 py-3 text-right">
                           <div className="flex flex-wrap justify-end gap-1.5">
                             <Button
                               variant="secondary"
-                              className="px-2.5 py-1 text-xs"
+                              size="sm"
                               onClick={() => setDetailTx(tx)}
                             >
                               Hóa đơn / Nhãn
                             </Button>
                             <Button
                               variant="secondary"
-                              className="px-2.5 py-1 text-xs"
+                              size="sm"
                               onClick={() => setFormState({ transaction: tx })}
                             >
                               Sửa
                             </Button>
                             <Button
-                              variant="danger"
-                              className="px-2.5 py-1 text-xs"
+                              variant="danger-subtle"
+                              size="sm"
                               onClick={() => setDeletingTx(tx)}
                             >
                               Xóa
@@ -374,6 +379,6 @@ export default function TransactionsPage() {
           onClose={() => setDeletingTx(null)}
         />
       )}
-    </div>
+    </section>
   );
 }

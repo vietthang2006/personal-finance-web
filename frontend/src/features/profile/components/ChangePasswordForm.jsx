@@ -49,20 +49,57 @@ export default function ChangePasswordForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <h2 className="mb-4 text-lg font-semibold">Đổi mật khẩu</h2>
+      <div className="mb-5 border-b border-border pb-3">
+        <h2 className="text-base font-semibold tracking-tight text-ink-primary">
+          Đổi mật khẩu
+        </h2>
+        <p className="mt-0.5 text-xs text-ink-secondary">
+          Sử dụng mật khẩu mạnh để bảo vệ tài khoản của bạn.
+        </p>
+      </div>
+
       <FormError message={formError} />
       {done && (
-        <p className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">Đã đổi mật khẩu.</p>
+        <p className="mb-4 rounded-lg border border-income-border bg-income-soft px-3 py-2.5 text-xs font-medium text-income">
+          Đã đổi mật khẩu.
+        </p>
       )}
 
-      <Input label="Mật khẩu hiện tại" name="old_password" type="password" autoComplete="current-password"
-        value={form.old_password} onChange={onChange} error={errors.old_password} />
-      <Input label="Mật khẩu mới" name="new_password" type="password" autoComplete="new-password"
-        value={form.new_password} onChange={onChange} error={errors.new_password} />
-      <Input label="Nhập lại mật khẩu mới" name="confirm" type="password" autoComplete="new-password"
-        value={form.confirm} onChange={onChange} error={errors.confirm} />
+      <Input
+        label="Mật khẩu hiện tại"
+        name="old_password"
+        type="password"
+        autoComplete="current-password"
+        value={form.old_password}
+        onChange={onChange}
+        error={errors.old_password}
+      />
+      <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <Input
+          label="Mật khẩu mới"
+          name="new_password"
+          type="password"
+          autoComplete="new-password"
+          value={form.new_password}
+          onChange={onChange}
+          error={errors.new_password}
+        />
+        <Input
+          label="Nhập lại mật khẩu mới"
+          name="confirm"
+          type="password"
+          autoComplete="new-password"
+          value={form.confirm}
+          onChange={onChange}
+          error={errors.confirm}
+        />
+      </div>
 
-      <Button type="submit" loading={change.isPending}>Đổi mật khẩu</Button>
+      <div className="mt-1 flex justify-end">
+        <Button type="submit" loading={change.isPending}>
+          Đổi mật khẩu
+        </Button>
+      </div>
     </form>
   );
 }

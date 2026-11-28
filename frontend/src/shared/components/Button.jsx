@@ -1,13 +1,26 @@
 const variants = {
-  primary: "bg-blue-600 text-white hover:bg-blue-700",
-  secondary: "bg-white text-gray-900 border-gray-300 hover:bg-gray-50",
-  danger: "bg-red-600 text-white hover:bg-red-700",
+  primary:
+    "border-brand bg-brand text-white hover:border-brand-hover hover:bg-brand-hover",
+  secondary:
+    "border-border-strong bg-surface text-ink-primary hover:bg-surface-hover",
+  ghost:
+    "border-transparent bg-transparent text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
+  danger:
+    "border-danger bg-danger text-white hover:border-danger-hover hover:bg-danger-hover",
+  "danger-subtle":
+    "border-border bg-surface text-danger hover:border-danger-border hover:bg-danger-soft",
+};
+
+const sizes = {
+  sm: "h-8 px-2.5 text-xs gap-1.5",
+  md: "h-9 px-3.5 text-sm gap-2",
 };
 
 export default function Button({
-  variant = "primary",   // "primary" | "secondary" | "danger"
+  variant = "primary",
+  size = "md",
   loading = false,
-  block = false,         // true: rộng hết chiều ngang
+  block = false,
   type = "button",
   disabled,
   className = "",
@@ -15,10 +28,11 @@ export default function Button({
   ...props
 }) {
   const cls = [
-    "inline-flex items-center justify-center rounded-lg border border-transparent",
-    "px-4 py-2 font-medium transition-colors",
-    "disabled:cursor-not-allowed disabled:opacity-60",
-    variants[variant],
+    "inline-flex cursor-pointer items-center justify-center rounded-lg border font-medium whitespace-nowrap transition-colors",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+    "disabled:cursor-not-allowed disabled:opacity-55",
+    variants[variant] ?? variants.primary,
+    sizes[size] ?? sizes.md,
     block && "w-full",
     className,
   ]
@@ -33,6 +47,12 @@ export default function Button({
       aria-busy={loading || undefined}
       {...props}
     >
+      {loading && (
+        <span
+          className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+          aria-hidden="true"
+        />
+      )}
       {loading ? "Đang xử lý..." : children}
     </button>
   );

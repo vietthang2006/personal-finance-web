@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, FormError } from "@/shared/components";
+import { Button, FormError, Modal } from "@/shared/components";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { accountErrorMessage } from "../errorMessages";
 import { useArchiveAccount, useDeleteAccount } from "../hooks";
@@ -11,6 +11,8 @@ export default function DeleteAccountModal({ account, onClose }) {
   const [hasHistoryConflict, setHasHistoryConflict] = useState(false);
 
   if (!account) return null;
+
+  const isBusy = deleteMutation.isPending || archiveMutation.isPending;
 
   function handleConfirmDelete() {
     setError("");
@@ -40,55 +42,49 @@ export default function DeleteAccountModal({ account, onClose }) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="delete-account-title"
+    <Modal
+      title="Xóa ví / tài khoản"
+      titleId="delete-account-title"
+      size="sm"
+      onClose={onClose}
+      disableClose={isBusy}
     >
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-        <h2 id="delete-account-title" className="text-lg font-semibold text-gray-900">
-          Xóa ví / tài khoản
-        </h2>
+      <p className="text-sm leading-relaxed text-ink-secondary">
+        Bạn có chắc muốn xóa vĩnh viễn ví{" "}
+        <strong className="font-semibold text-ink-primary">{account.name}</strong> (số dư{" "}
+        <strong className="font-semibold text-ink-primary tabular-nums">
+          {formatMoney(account.current_balance, account.currency_code)}
+        </strong>
+        )? Hành động này không thể hoàn tác.
+      </p>
 
-        <p className="mt-2 text-sm text-gray-600">
-          Bạn có chắc muốn xóa vĩnh viễn ví <strong>{account.name}</strong> (số dư{" "}
-          <strong>{formatMoney(account.current_balance, account.currency_code)}</strong>)?
-          Hành động này không thể hoàn tác.
-        </p>
-
-        <div className="mt-4">
-          <FormError message={error} />
-        </div>
-
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <Button
-            variant="secondary"
-            onClick={onClose}
-            disabled={deleteMutation.isPending || archiveMutation.isPending}
-          >
-            Hủy
-          </Button>
-
-          {hasHistoryConflict && !account.is_archived && (
-            <Button
-              variant="primary"
-              loading={archiveMutation.isPending}
-              onClick={handleArchiveInstead}
-            >
-              Chuyển sang Lưu trữ
-            </Button>
-          )}
-
-          <Button
-            variant="danger"
-            loading={deleteMutation.isPending}
-            onClick={handleConfirmDelete}
-          >
-            Xóa vĩnh viễn
-          </Button>
-        </div>
+      <div className="mt-4">
+        <FormError message={error} />
       </div>
-    </div>
+
+      <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+        <Button variant="secondary" onClick={onClose} disabled={isBusy}>
+          Hủy
+        </Button>
+
+        {hasHistoryConflict && !account.is_archived && (
+          <Button
+            variant="primary"
+            loading={archiveMutation.isPending}
+            onClick={handleArchiveInstead}
+          >
+            Chuyển sang Lưu trữ
+          </Button>
+        )}
+
+        <Button
+          variant="danger"
+          loading={deleteMutation.isPending}
+          onClick={handleConfirmDelete}
+        >
+          Xóa vĩnh viễn
+        </Button>
+      </div>
+    </Modal>
   );
 }

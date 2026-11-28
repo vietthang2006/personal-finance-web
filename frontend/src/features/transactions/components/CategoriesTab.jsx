@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { Button, EmptyState, ErrorState, FormError, Input, Spinner } from "@/shared/components";
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  FormError,
+  Input,
+  Select,
+  Spinner,
+} from "@/shared/components";
 import { TRANSACTION_KIND_MAP, TRANSACTION_KINDS } from "../constants";
 import { transactionErrorMessage } from "../errorMessages";
 import {
@@ -25,7 +33,7 @@ function CategoryRow({ category, onEdit }) {
   const isSystem = category.user_id === null;
   const kindInfo = TRANSACTION_KIND_MAP[category.kind] ?? {
     label: category.kind,
-    badgeClass: "bg-gray-100 text-gray-700 border-gray-200",
+    badgeClass: "border-border bg-surface-subtle text-ink-secondary",
   };
 
   function handleAddSub(e) {
@@ -50,52 +58,48 @@ function CategoryRow({ category, onEdit }) {
   }
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+    <div className="px-4 py-3.5 transition-colors hover:bg-surface-hover/40">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          {category.icon && <span className="text-lg">{category.icon}</span>}
-          <span className="font-semibold text-gray-900">{category.name}</span>
+          {category.icon && <span className="text-base">{category.icon}</span>}
+          <span className="font-medium text-ink-primary">{category.name}</span>
           <span
-            className={`rounded-full border px-2 py-0.5 text-xs font-medium ${kindInfo.badgeClass}`}
+            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${kindInfo.badgeClass}`}
           >
             {kindInfo.label}
           </span>
           {isSystem ? (
-            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+            <span className="inline-flex items-center rounded-md border border-border bg-surface-subtle px-2 py-0.5 text-xs text-ink-secondary">
               Hệ thống
             </span>
           ) : (
-            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
+            <span className="inline-flex items-center rounded-md border border-brand-border bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
               Cá nhân
             </span>
           )}
           {!category.is_active && (
-            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-600">
+            <span className="inline-flex items-center rounded-md border border-border bg-surface-hover px-2 py-0.5 text-xs text-ink-muted">
               Đã ẩn
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Button
             variant="secondary"
-            className="px-3 py-1 text-xs"
+            size="sm"
             onClick={() => setExpanded((v) => !v)}
           >
             {expanded ? "Thu gọn" : "Danh mục con"}
           </Button>
           {!isSystem && (
             <>
-              <Button
-                variant="secondary"
-                className="px-3 py-1 text-xs"
-                onClick={() => onEdit(category)}
-              >
+              <Button variant="secondary" size="sm" onClick={() => onEdit(category)}>
                 Sửa
               </Button>
               <Button
                 variant="secondary"
-                className="px-3 py-1 text-xs"
+                size="sm"
                 loading={updateCatMutation.isPending}
                 onClick={handleToggleActive}
               >
@@ -107,19 +111,19 @@ function CategoryRow({ category, onEdit }) {
       </div>
 
       {expanded && (
-        <div className="mt-4 border-t border-gray-100 pt-3">
+        <div className="mt-3.5 border-t border-border pt-3">
           {isLoading ? (
             <Spinner label="Đang tải danh mục con..." />
           ) : (
             <div className="space-y-3">
               {subcategories.length === 0 ? (
-                <p className="text-xs text-gray-400">Chưa có danh mục con nào.</p>
+                <p className="text-xs text-ink-muted">Chưa có danh mục con nào.</p>
               ) : (
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {subcategories.map((sub) => (
                     <span
                       key={sub.id}
-                      className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-700"
+                      className="rounded-md border border-border bg-surface-subtle px-2.5 py-1 text-xs text-ink-primary"
                     >
                       {sub.name}
                       {!sub.is_active && " (ẩn)"}
@@ -131,7 +135,7 @@ function CategoryRow({ category, onEdit }) {
               <FormError message={subError} />
 
               {isSystem ? (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-ink-secondary">
                   Danh mục hệ thống chỉ xem, không thể thêm danh mục con. Bạn có thể tạo
                   danh mục cá nhân ở trên để thêm danh mục con riêng.
                 </p>
@@ -142,12 +146,12 @@ function CategoryRow({ category, onEdit }) {
                     value={subName}
                     onChange={(e) => setSubName(e.target.value)}
                     placeholder="Tên danh mục con mới..."
-                    className="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
+                    className="h-8 flex-1 rounded-lg border border-border-strong bg-surface px-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
                   />
                   <Button
                     type="submit"
                     variant="secondary"
-                    className="px-3 py-1.5 text-xs"
+                    size="sm"
                     loading={createSubMutation.isPending}
                     disabled={!subName.trim()}
                   >
@@ -235,13 +239,13 @@ export default function CategoriesTab() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Form tạo / sửa danh mục */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+        className="rounded-xl border border-border bg-surface p-5"
       >
-        <h3 className="mb-3 text-sm font-semibold text-gray-800">
+        <h3 className="mb-3.5 text-sm font-semibold text-ink-primary">
           {editing ? `Sửa danh mục: ${editing.name}` : "Tạo danh mục cá nhân mới"}
         </h3>
         <FormError message={formError} />
@@ -254,23 +258,21 @@ export default function CategoriesTab() {
               onChange={(e) => setName(e.target.value)}
             />
           </div>
-          <div className="mb-4 flex flex-col gap-1">
-            <label htmlFor="cat-kind" className="text-sm font-medium">
-              Loại
-            </label>
-            <select
+          <div>
+            <Select
               id="cat-kind"
+              label="Loại"
+              containerClassName="mb-4"
               value={kind}
               disabled={Boolean(editing)}
               onChange={(e) => setKind(e.target.value)}
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm disabled:bg-gray-100"
             >
               {TRANSACTION_KINDS.map((k) => (
                 <option key={k.value} value={k.value}>
                   {k.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <Input
@@ -297,8 +299,8 @@ export default function CategoriesTab() {
       </form>
 
       {/* Bộ lọc */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3.5 py-2.5">
+        <div className="flex items-center gap-1">
           {[
             { value: "", label: "Tất cả" },
             { value: "expense", label: "Chi tiêu" },
@@ -309,10 +311,10 @@ export default function CategoriesTab() {
               type="button"
               onClick={() => setKindFilter(item.value)}
               className={[
-                "rounded-lg px-3 py-1.5 text-xs font-medium",
+                "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                 kindFilter === item.value
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200",
+                  ? "bg-brand-soft text-brand"
+                  : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
               ].join(" ")}
             >
               {item.label}
@@ -320,12 +322,12 @@ export default function CategoriesTab() {
           ))}
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-secondary select-none hover:text-ink-primary">
           <input
             type="checkbox"
             checked={includeInactive}
             onChange={(e) => setIncludeInactive(e.target.checked)}
-            className="size-4 rounded border-gray-300 text-blue-600"
+            className="size-3.5 rounded border-border-strong accent-brand"
           />
           <span>Hiện danh mục đã ẩn</span>
         </label>
@@ -339,7 +341,7 @@ export default function CategoriesTab() {
         <EmptyState text="Không có danh mục nào." />
       )}
       {!isLoading && !isError && categories.length > 0 && (
-        <div className="space-y-3">
+        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
           {categories.map((cat) => (
             <CategoryRow key={cat.id} category={cat} onEdit={startEdit} />
           ))}

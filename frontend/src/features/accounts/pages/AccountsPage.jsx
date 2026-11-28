@@ -54,11 +54,13 @@ export default function AccountsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Quản lý Ví & Tài khoản</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-[26px] font-semibold tracking-tight text-ink-primary">
+            Quản lý Ví & Tài khoản
+          </h1>
+          <p className="mt-1 text-sm text-ink-secondary">
             Theo dõi số dư, thẻ tín dụng và tổng tài sản ròng theo đa tiền tệ.
           </p>
         </div>
@@ -66,7 +68,7 @@ export default function AccountsPage() {
         <Button onClick={() => setFormModalState({ account: null })}>
           + Thêm ví / thẻ
         </Button>
-      </div>
+      </header>
 
       {isLoading && <Spinner label="Đang tải danh sách ví..." />}
 
@@ -78,16 +80,16 @@ export default function AccountsPage() {
         <>
           <AccountSummaryCards summary={data} />
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 onClick={() => setKindFilter("all")}
                 className={[
-                  "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                  "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                   kindFilter === "all"
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200",
+                    ? "bg-brand-soft text-brand"
+                    : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
                 ].join(" ")}
               >
                 Tất cả ({accountsByArchive.length})
@@ -100,10 +102,10 @@ export default function AccountsPage() {
                     type="button"
                     onClick={() => setKindFilter(k.value)}
                     className={[
-                      "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                      "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                       kindFilter === k.value
-                        ? "bg-blue-600 text-white"
-                        : "bg-gray-100 text-gray-700 hover:bg-gray-200",
+                        ? "bg-brand-soft text-brand"
+                        : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
                     ].join(" ")}
                   >
                     {k.label} ({count})
@@ -112,12 +114,12 @@ export default function AccountsPage() {
               })}
             </div>
 
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-secondary select-none hover:text-ink-primary">
               <input
                 type="checkbox"
                 checked={showArchivedOnly}
                 onChange={(e) => setShowArchivedOnly(e.target.checked)}
-                className="size-4 rounded border-gray-300 text-blue-600"
+                className="size-3.5 rounded border-border-strong accent-brand"
               />
               <span>Chỉ hiện ví đã lưu trữ</span>
             </label>
@@ -183,6 +185,6 @@ export default function AccountsPage() {
           onClose={() => setHistoryAccount(null)}
         />
       )}
-    </div>
+    </section>
   );
 }

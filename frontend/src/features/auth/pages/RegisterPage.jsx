@@ -62,27 +62,71 @@ export default function RegisterPage() {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <h2 className="mb-4 text-lg font-semibold">Đăng ký</h2>
+      <div className="mb-5">
+        <h2 className="text-lg font-semibold tracking-tight text-ink-primary">
+          Đăng ký
+        </h2>
+        <p className="mt-1 text-xs text-ink-secondary">
+          Tạo tài khoản mới để bắt đầu theo dõi tài chính cá nhân.
+        </p>
+      </div>
+
       <FormError message={formError} />
 
-      <Input label="Họ tên (không bắt buộc)" name="full_name" autoComplete="name"
-        value={form.full_name} onChange={onChange} error={errors.full_name} />
-      <Input label="Tên đăng nhập" name="username" autoComplete="username"
-        value={form.username} onChange={onChange} error={errors.username} />
-      <Input label="Email" name="email" type="email" autoComplete="email"
-        value={form.email} onChange={onChange} error={errors.email} />
-      <Input label="Mật khẩu" name="password" type="password" autoComplete="new-password"
-        value={form.password} onChange={onChange} error={errors.password} />
-      <Input label="Nhập lại mật khẩu" name="confirm" type="password" autoComplete="new-password"
-        value={form.confirm} onChange={onChange} error={errors.confirm} />
+      <Input
+        label="Họ tên (không bắt buộc)"
+        name="full_name"
+        autoComplete="name"
+        value={form.full_name}
+        onChange={onChange}
+        error={errors.full_name}
+      />
+      <Input
+        label="Tên đăng nhập"
+        name="username"
+        autoComplete="username"
+        value={form.username}
+        onChange={onChange}
+        error={errors.username}
+      />
+      <Input
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        value={form.email}
+        onChange={onChange}
+        error={errors.email}
+      />
+      <Input
+        label="Mật khẩu"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        value={form.password}
+        onChange={onChange}
+        error={errors.password}
+      />
+      <Input
+        label="Nhập lại mật khẩu"
+        name="confirm"
+        type="password"
+        autoComplete="new-password"
+        value={form.confirm}
+        onChange={onChange}
+        error={errors.confirm}
+      />
 
-      <Button type="submit" block loading={submitting}>
+      <Button type="submit" block loading={submitting} className="mt-1">
         Tạo tài khoản
       </Button>
 
-      <p className="mt-4 text-center text-sm text-gray-600">
+      <p className="mt-5 border-t border-border pt-4 text-center text-xs text-ink-secondary">
         Đã có tài khoản?{" "}
-        <Link to="/login" className="text-blue-600 hover:underline">
+        <Link
+          to="/login"
+          className="font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
           Đăng nhập
         </Link>
       </p>

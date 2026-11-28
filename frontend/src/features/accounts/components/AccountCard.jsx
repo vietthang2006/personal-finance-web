@@ -13,7 +13,7 @@ export default function AccountCard({
 }) {
   const kindInfo = ACCOUNT_KIND_MAP[account.kind] ?? {
     label: account.kind,
-    badgeClass: "bg-gray-100 text-gray-700 border-gray-200",
+    badgeClass: "border-border bg-surface-subtle text-ink-secondary",
   };
 
   const isCreditCard = account.kind === "credit_card";
@@ -27,76 +27,80 @@ export default function AccountCard({
   const isArchivingThis = archivingId === account.id;
 
   return (
-    <div
+    <article
       className={[
-        "flex flex-col justify-between rounded-xl border bg-white p-5 shadow-sm transition-shadow hover:shadow-md",
-        account.is_archived ? "border-gray-200 opacity-75" : "border-gray-200",
-      ].join(" ")}
+        "flex flex-col justify-between rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong",
+        account.is_archived ? "opacity-75" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <div>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${kindInfo.badgeClass}`}
+                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${kindInfo.badgeClass}`}
               >
                 {kindInfo.label}
               </span>
               {account.is_archived && (
-                <span className="inline-block rounded-full border border-gray-300 bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+                <span className="inline-flex items-center rounded-md border border-border bg-surface-subtle px-2 py-0.5 text-xs font-medium text-ink-secondary">
                   Đã lưu trữ
                 </span>
               )}
             </div>
-            <h3 className="mt-2 truncate text-lg font-semibold text-gray-900">
+            <h3 className="mt-2.5 truncate text-base font-semibold tracking-tight text-ink-primary">
               {account.name}
             </h3>
             {account.bank_name && (
-              <p className="truncate text-xs text-gray-500">{account.bank_name}</p>
+              <p className="mt-0.5 truncate text-xs text-ink-secondary">
+                {account.bank_name}
+              </p>
             )}
           </div>
 
-          <span className="rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">
+          <span className="shrink-0 rounded-md border border-border bg-surface-subtle px-2 py-0.5 font-mono text-xs font-medium text-ink-secondary">
             {account.currency_code}
           </span>
         </div>
 
-        <div className="mt-4">
-          <p className="text-xs text-gray-500">
+        <div className="mt-5">
+          <p className="text-xs text-ink-secondary">
             {isCreditCard ? "Số dư / Dư nợ hiện tại" : "Số dư hiện tại"}
           </p>
           <p
             className={[
-              "mt-0.5 text-2xl font-bold",
-              isNegative ? "text-rose-600" : "text-gray-900",
+              "mt-1 text-2xl font-semibold tracking-tight tabular-nums",
+              isNegative ? "text-expense" : "text-ink-primary",
             ].join(" ")}
           >
             {formatMoney(account.current_balance, account.currency_code)}
           </p>
           {showBase && (
-            <p className="mt-0.5 text-xs text-gray-500">
+            <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
               ≈ {formatMoney(account.balance_base, defaultCurrency)}
             </p>
           )}
           {account.currency_code !== defaultCurrency &&
             (account.balance_base === null || account.balance_base === undefined) && (
-              <p className="mt-0.5 text-xs text-amber-600">
+              <p className="mt-1 text-xs text-warning">
                 Chưa có tỷ giá quy đổi sang {defaultCurrency}
               </p>
             )}
         </div>
 
         {isCreditCard && (
-          <div className="mt-3 rounded-lg bg-rose-50/60 p-3 text-xs text-gray-700">
-            <div className="flex justify-between">
-              <span className="text-gray-500">Hạn mức tín dụng:</span>
-              <span className="font-semibold">
+          <div className="mt-4 space-y-1.5 rounded-lg border border-border bg-surface-subtle px-3 py-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-ink-secondary">Hạn mức tín dụng</span>
+              <span className="font-medium text-ink-primary tabular-nums">
                 {formatMoney(account.credit_limit, account.currency_code)}
               </span>
             </div>
-            <div className="mt-1 flex justify-between">
-              <span className="text-gray-500">Sao kê / Đến hạn:</span>
-              <span className="font-medium">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-ink-secondary">Sao kê / Đến hạn</span>
+              <span className="font-medium text-ink-primary tabular-nums">
                 Ngày {account.billing_day} / Ngày {account.due_day}
               </span>
             </div>
@@ -104,37 +108,34 @@ export default function AccountCard({
         )}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
+      <div className="mt-5 flex flex-wrap items-center gap-1.5 border-t border-border pt-3.5">
         <Button
           variant="secondary"
-          className="px-3 py-1.5 text-xs"
+          size="sm"
           onClick={() => onViewHistory(account)}
         >
           Lịch sử
         </Button>
-        <Button
-          variant="secondary"
-          className="px-3 py-1.5 text-xs"
-          onClick={() => onEdit(account)}
-        >
+        <Button variant="secondary" size="sm" onClick={() => onEdit(account)}>
           Sửa
         </Button>
         <Button
           variant="secondary"
-          className="px-3 py-1.5 text-xs"
+          size="sm"
           loading={isArchivingThis}
           onClick={() => onArchiveToggle(account)}
         >
           {account.is_archived ? "Khôi phục" : "Lưu trữ"}
         </Button>
         <Button
-          variant="danger"
-          className="ml-auto px-3 py-1.5 text-xs"
+          variant="danger-subtle"
+          size="sm"
+          className="ml-auto"
           onClick={() => onDelete(account)}
         >
           Xóa
         </Button>
       </div>
-    </div>
+    </article>
   );
 }

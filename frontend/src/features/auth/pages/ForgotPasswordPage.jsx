@@ -25,27 +25,53 @@ export default function ForgotPasswordPage() {
 
   if (message) {
     return (
-      <div>
-        <p className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">{message}</p>
-        <Link to="/login" className="text-sm text-blue-600 hover:underline">
-          Quay lại đăng nhập
-        </Link>
+      <div className="space-y-4">
+        <p className="rounded-lg border border-income-border bg-income-soft px-3 py-2.5 text-xs font-medium text-income">
+          {message}
+        </p>
+        <div className="text-center">
+          <Link
+            to="/login"
+            className="text-xs font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            Quay lại đăng nhập
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
     <form onSubmit={handleSubmit}>
-      <h2 className="mb-2 text-lg font-semibold">Quên mật khẩu</h2>
-      <p className="mb-4 text-sm text-gray-600">
-        Nhập email của bạn, chúng tôi sẽ gửi hướng dẫn đặt lại mật khẩu.
-      </p>
+      <div className="mb-5">
+        <h2 className="text-lg font-semibold tracking-tight text-ink-primary">
+          Quên mật khẩu
+        </h2>
+        <p className="mt-1 text-xs text-ink-secondary">
+          Nhập email của bạn, chúng tôi sẽ gửi hướng dẫn đặt lại mật khẩu.
+        </p>
+      </div>
+
       <FormError message={error} />
-      <Input label="Email" type="email" autoComplete="email" value={email}
-        onChange={(e) => setEmail(e.target.value)} required />
-      <Button type="submit" block loading={submitting}>Gửi hướng dẫn</Button>
-      <p className="mt-4 text-center text-sm">
-        <Link to="/login" className="text-blue-600 hover:underline">Quay lại đăng nhập</Link>
+      <Input
+        label="Email"
+        type="email"
+        autoComplete="email"
+        placeholder="ban@example.com"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        required
+      />
+      <Button type="submit" block loading={submitting}>
+        Gửi hướng dẫn
+      </Button>
+      <p className="mt-5 border-t border-border pt-4 text-center text-xs">
+        <Link
+          to="/login"
+          className="font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          Quay lại đăng nhập
+        </Link>
       </p>
     </form>
   );

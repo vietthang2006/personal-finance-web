@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, EmptyState, ErrorState, Spinner } from "@/shared/components";
+import { Button, EmptyState, ErrorState, Select, Spinner } from "@/shared/components";
 import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { TRANSFER_PURPOSE_MAP } from "../constants";
@@ -37,19 +37,17 @@ export default function TransfersTab({ accounts = [] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-surface p-3.5">
         <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label htmlFor="f-tr-from" className="block text-xs font-medium text-gray-600">
-              Từ ví
-            </label>
-            <select
+          <div className="min-w-40">
+            <Select
               id="f-tr-from"
+              label="Từ ví"
+              size="sm"
               value={filters.from_account_id}
               onChange={(e) =>
                 setFilters((p) => ({ ...p, from_account_id: e.target.value }))
               }
-              className="mt-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
             >
               <option value="">Tất cả</option>
               {accounts.map((a) => (
@@ -57,20 +55,18 @@ export default function TransfersTab({ accounts = [] }) {
                   {a.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
-          <div>
-            <label htmlFor="f-tr-to" className="block text-xs font-medium text-gray-600">
-              Đến ví
-            </label>
-            <select
+          <div className="min-w-40">
+            <Select
               id="f-tr-to"
+              label="Đến ví"
+              size="sm"
               value={filters.to_account_id}
               onChange={(e) =>
                 setFilters((p) => ({ ...p, to_account_id: e.target.value }))
               }
-              className="mt-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
             >
               <option value="">Tất cả</option>
               {accounts.map((a) => (
@@ -78,11 +74,14 @@ export default function TransfersTab({ accounts = [] }) {
                   {a.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
-          <div>
-            <label htmlFor="f-tr-start" className="block text-xs font-medium text-gray-600">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="f-tr-start"
+              className="text-xs font-medium text-ink-secondary"
+            >
               Từ ngày
             </label>
             <input
@@ -90,12 +89,15 @@ export default function TransfersTab({ accounts = [] }) {
               type="date"
               value={filters.from_date}
               onChange={(e) => setFilters((p) => ({ ...p, from_date: e.target.value }))}
-              className="mt-1 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm"
+              className="h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary transition-colors hover:border-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />
           </div>
 
-          <div>
-            <label htmlFor="f-tr-end" className="block text-xs font-medium text-gray-600">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="f-tr-end"
+              className="text-xs font-medium text-ink-secondary"
+            >
               Đến ngày
             </label>
             <input
@@ -103,7 +105,7 @@ export default function TransfersTab({ accounts = [] }) {
               type="date"
               value={filters.to_date}
               onChange={(e) => setFilters((p) => ({ ...p, to_date: e.target.value }))}
-              className="mt-1 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm"
+              className="h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary transition-colors hover:border-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />
           </div>
         </div>
@@ -127,9 +129,9 @@ export default function TransfersTab({ accounts = [] }) {
       )}
 
       {!isLoading && !isError && transfers.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
           <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+            <thead className="border-b border-border bg-surface-subtle text-[11px] font-medium tracking-wider uppercase text-ink-secondary">
               <tr>
                 <th className="px-4 py-3">Ngày</th>
                 <th className="px-4 py-3">Từ ví → Đến ví</th>
@@ -139,34 +141,37 @@ export default function TransfersTab({ accounts = [] }) {
                 <th className="px-4 py-3">Mục đích & Ghi chú</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-border">
               {transfers.map((tr) => {
                 const fromAcc = accountMap[tr.from_account_id];
                 const toAcc = accountMap[tr.to_account_id];
                 return (
-                  <tr key={tr.id} className="hover:bg-gray-50">
-                    <td className="whitespace-nowrap px-4 py-3 text-gray-700">
+                  <tr
+                    key={tr.id}
+                    className="transition-colors hover:bg-surface-hover/60"
+                  >
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-secondary tabular-nums">
                       {formatDate(tr.transaction_date)}
                     </td>
-                    <td className="px-4 py-3 font-medium text-gray-900">
+                    <td className="px-4 py-3 font-medium text-ink-primary">
                       {fromAcc?.name ?? tr.from_account_id} →{" "}
                       {toAcc?.name ?? tr.to_account_id}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-rose-600">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-expense tabular-nums">
                       -{formatMoney(tr.amount, fromAcc?.currency_code ?? "VND")}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-emerald-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-income tabular-nums">
                       +{formatMoney(tr.to_amount, toAcc?.currency_code ?? "VND")}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right text-xs text-gray-500">
+                    <td className="whitespace-nowrap px-4 py-3 text-right text-xs text-ink-muted tabular-nums">
                       {Number(tr.exchange_rate)}
                     </td>
-                    <td className="px-4 py-3 text-xs text-gray-600">
-                      <span className="inline-block rounded bg-gray-100 px-2 py-0.5 font-medium text-gray-700">
+                    <td className="px-4 py-3 text-xs text-ink-secondary">
+                      <span className="inline-block rounded-md border border-border bg-surface-subtle px-2 py-0.5 font-medium text-ink-primary">
                         {TRANSFER_PURPOSE_MAP[tr.purpose] ?? tr.purpose}
                       </span>
                       {tr.description && (
-                        <p className="mt-1 text-gray-500">{tr.description}</p>
+                        <p className="mt-1 text-ink-secondary">{tr.description}</p>
                       )}
                     </td>
                   </tr>

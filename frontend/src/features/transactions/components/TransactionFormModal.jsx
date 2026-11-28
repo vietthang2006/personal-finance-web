@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Button, FormError, Input } from "@/shared/components";
+import { Button, FormError, Input, Modal, Select } from "@/shared/components";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { todayISODate, TRANSACTION_KINDS } from "../constants";
 import { transactionErrorMessage } from "../errorMessages";
@@ -195,217 +195,178 @@ export default function TransactionFormModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="tx-form-title"
+    <Modal
+      title={isEdit ? "Chỉnh sửa giao dịch" : "Thêm giao dịch mới"}
+      titleId="tx-form-title"
+      size="md"
+      onClose={onClose}
+      disableClose={isSubmitting}
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 id="tx-form-title" className="text-lg font-semibold text-gray-900">
-            {isEdit ? "Chỉnh sửa giao dịch" : "Thêm giao dịch mới"}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg px-2 py-1 text-sm text-gray-500 hover:bg-gray-100"
-            aria-label="Đóng"
+      {isLockedSource && (
+        <p className="mb-4 rounded-lg border border-warning-border bg-warning-soft px-3 py-2.5 text-xs text-warning">
+          Giao dịch thuộc nguồn <strong>{transaction.source}</strong> nên chỉ được phép
+          chỉnh sửa danh mục, ngày, nhà cung cấp hoặc mô tả.
+        </p>
+      )}
+
+      <FormError message={serverError} />
+
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Select
+            id="tx-kind"
+            name="kind"
+            label="Loại giao dịch *"
+            value={form.kind}
+            onChange={onChange}
+            disabled={isLockedSource}
           >
-            ✕
-          </button>
+            {TRANSACTION_KINDS.map((k) => (
+              <option key={k.value} value={k.value}>
+                {k.label}
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            id="tx-account"
+            name="account_id"
+            label="Ví / Tài khoản *"
+            value={form.account_id}
+            onChange={onChange}
+            disabled={isLockedSource}
+            error={fieldErrors.account_id}
+          >
+            <option value="">-- Chọn ví --</option>
+            {activeAccounts.map((acc) => (
+              <option key={acc.id} value={acc.id}>
+                {acc.name} ({formatMoney(acc.current_balance, acc.currency_code)})
+              </option>
+            ))}
+          </Select>
         </div>
 
-        {isLockedSource && (
-          <p className="mb-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
-            Giao dịch thuộc nguồn <strong>{transaction.source}</strong> nên chỉ được phép
-            chỉnh sửa danh mục, ngày, nhà cung cấp hoặc mô tả.
-          </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Input
+            label="Số tiền *"
+            name="amount"
+            type="number"
+            min="0.01"
+            step="any"
+            value={form.amount}
+            onChange={onChange}
+            disabled={isLockedSource}
+            error={fieldErrors.amount}
+          />
+          <Input
+            label="Ngày giao dịch *"
+            name="transaction_date"
+            type="date"
+            max={todayISODate()}
+            value={form.transaction_date}
+            onChange={onChange}
+            error={fieldErrors.transaction_date}
+          />
+        </div>
+
+        <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Select
+            id="tx-category"
+            name="category_id"
+            label="Danh mục"
+            value={form.category_id}
+            onChange={onChange}
+          >
+            <option value="">-- Không chọn --</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.icon ? `${cat.icon} ` : ""}
+                {cat.name}
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            id="tx-subcategory"
+            name="subcategory_id"
+            label="Danh mục con"
+            value={form.subcategory_id}
+            onChange={onChange}
+            disabled={!form.category_id}
+          >
+            <option value="">-- Không chọn --</option>
+            {subcategories.map((sub) => (
+              <option key={sub.id} value={sub.id}>
+                {sub.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        <Input
+          label="Đối tác / Cửa hàng (tùy chọn)"
+          name="merchant"
+          placeholder="Ví dụ: Grab, Highlands, Siêu thị..."
+          value={form.merchant}
+          onChange={onChange}
+        />
+
+        <div className="mb-4 flex flex-col gap-1.5">
+          <label htmlFor="tx-desc" className="text-[13px] font-medium text-ink-primary">
+            Ghi chú (tùy chọn)
+          </label>
+          <textarea
+            id="tx-desc"
+            name="description"
+            rows={2}
+            value={form.description}
+            onChange={onChange}
+            placeholder="Nội dung chi tiết giao dịch..."
+            className="rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-ink-primary transition-colors placeholder:text-ink-muted hover:border-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+          />
+        </div>
+
+        {!isEdit && tags.length > 0 && (
+          <div className="mb-4">
+            <p className="mb-1.5 text-[13px] font-medium text-ink-primary">
+              Nhãn ({form.tag_ids.length}/10)
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {tags.map((tag) => {
+                const active = form.tag_ids.includes(tag.id);
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => toggleTag(tag.id)}
+                    className={[
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                      active
+                        ? "border-brand bg-brand-soft text-brand"
+                        : "border-border-strong bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
+                    ].join(" ")}
+                  >
+                    <span
+                      className="size-2.5 rounded-full"
+                      style={{ backgroundColor: tag.color }}
+                    />
+                    {tag.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         )}
 
-        <FormError message={serverError} />
-
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="tx-kind" className="text-sm font-medium">
-                Loại giao dịch *
-              </label>
-              <select
-                id="tx-kind"
-                name="kind"
-                value={form.kind}
-                onChange={onChange}
-                disabled={isLockedSource}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm disabled:bg-gray-100"
-              >
-                {TRANSACTION_KINDS.map((k) => (
-                  <option key={k.value} value={k.value}>
-                    {k.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor="tx-account" className="text-sm font-medium">
-                Ví / Tài khoản *
-              </label>
-              <select
-                id="tx-account"
-                name="account_id"
-                value={form.account_id}
-                onChange={onChange}
-                disabled={isLockedSource}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm disabled:bg-gray-100"
-              >
-                <option value="">-- Chọn ví --</option>
-                {activeAccounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} ({formatMoney(acc.current_balance, acc.currency_code)})
-                  </option>
-                ))}
-              </select>
-              {fieldErrors.account_id && (
-                <small role="alert" className="text-sm text-red-600">
-                  {fieldErrors.account_id}
-                </small>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Input
-              label="Số tiền *"
-              name="amount"
-              type="number"
-              min="0.01"
-              step="any"
-              value={form.amount}
-              onChange={onChange}
-              disabled={isLockedSource}
-              error={fieldErrors.amount}
-            />
-            <Input
-              label="Ngày giao dịch *"
-              name="transaction_date"
-              type="date"
-              max={todayISODate()}
-              value={form.transaction_date}
-              onChange={onChange}
-              error={fieldErrors.transaction_date}
-            />
-          </div>
-
-          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="tx-category" className="text-sm font-medium">
-                Danh mục
-              </label>
-              <select
-                id="tx-category"
-                name="category_id"
-                value={form.category_id}
-                onChange={onChange}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
-              >
-                <option value="">-- Không chọn --</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.icon ? `${cat.icon} ` : ""}
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor="tx-subcategory" className="text-sm font-medium">
-                Danh mục con
-              </label>
-              <select
-                id="tx-subcategory"
-                name="subcategory_id"
-                value={form.subcategory_id}
-                onChange={onChange}
-                disabled={!form.category_id}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm disabled:bg-gray-100"
-              >
-                <option value="">-- Không chọn --</option>
-                {subcategories.map((sub) => (
-                  <option key={sub.id} value={sub.id}>
-                    {sub.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <Input
-            label="Đối tác / Cửa hàng (tùy chọn)"
-            name="merchant"
-            placeholder="Ví dụ: Grab, Highlands, Siêu thị..."
-            value={form.merchant}
-            onChange={onChange}
-          />
-
-          <div className="mb-4 flex flex-col gap-1">
-            <label htmlFor="tx-desc" className="text-sm font-medium">
-              Ghi chú (tùy chọn)
-            </label>
-            <textarea
-              id="tx-desc"
-              name="description"
-              rows={2}
-              value={form.description}
-              onChange={onChange}
-              placeholder="Nội dung chi tiết giao dịch..."
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
-            />
-          </div>
-
-          {!isEdit && tags.length > 0 && (
-            <div className="mb-4">
-              <p className="mb-1.5 text-sm font-medium">
-                Nhãn ({form.tag_ids.length}/10)
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {tags.map((tag) => {
-                  const active = form.tag_ids.includes(tag.id);
-                  return (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      onClick={() => toggleTag(tag.id)}
-                      className={[
-                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                        active
-                          ? "border-blue-600 bg-blue-50 text-blue-700"
-                          : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50",
-                      ].join(" ")}
-                    >
-                      <span
-                        className="size-2.5 rounded-full"
-                        style={{ backgroundColor: tag.color }}
-                      />
-                      {tag.name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <div className="mt-6 flex justify-end gap-2">
-            <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-              Hủy
-            </Button>
-            <Button type="submit" loading={isSubmitting}>
-              {isEdit ? "Lưu thay đổi" : "Tạo giao dịch"}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="mt-6 flex justify-end gap-2 border-t border-border pt-4">
+          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+            Hủy
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            {isEdit ? "Lưu thay đổi" : "Tạo giao dịch"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }
