@@ -163,3 +163,23 @@ class ImportServiceTests(unittest.TestCase):
         self.assertIn("expired", str(ctx.exception))
         self.assertEqual(batch.status, "expired")
 
+    def test_preview_import_neutralizes_csv_formula_injection(self) -> None:
+        csv_data = (
+            "transaction_date,kind,amount,description,merchant\n"
+            "2026-10-30,expense,50000.00,=CMD|'/C calc'!A0,@SUM(A1:A2)\n"
+            "2026-10-31,income,20000.00,+1000,-Refund\n"
+        ).encode("utf-8")
+
+        batch, rows = self.service.preview_import(
+            user_id=self.user_id,
+            account_id=self.account_id,
+            filename="formula.csv",
+            content=csv_data,
+        )
+
+        self.assertEqual(batch.valid_rows, 2)
+        self.assertEqual(rows[0].description, "'=CMD|'/C calc'!A0")
+        self.assertEqual(rows[0].merchant, "'@SUM(A1:A2)")
+        self.assertEqual(rows[1].description, "'+1000")
+        self.assertEqual(rows[1].merchant, "'-Refund")
+

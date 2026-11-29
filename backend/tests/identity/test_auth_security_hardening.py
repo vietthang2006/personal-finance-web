@@ -487,6 +487,51 @@ class AuthSecurityHardeningTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             _parse_vcb_rates(malicious_xml)
 
+    def test_username_rejects_symbol_only_and_login_supports_username(self) -> None:
+        from pydantic import ValidationError
+        from app.schemas.user import UserCreate
+
+        for bad_username in ("___", "---", "..."):
+            with self.assertRaises(ValidationError):
+                UserCreate(
+                    email="valid@example.com",
+                    username=bad_username,
+                    password="ValidVault#2026",
+                )
+
+        user_repo = Mock()
+        audit_repo = Mock()
+        audit_repo.count_recent_failed_logins.return_value = 0
+
+        user = SimpleNamespace(
+            id=self.user_id,
+            email="alice@example.com",
+            username="alice_01",
+            password_hash=hash_password("ValidVault#2026"),
+            status="active",
+            last_login_at=None,
+            roles=[SimpleNamespace(code="user")],
+        )
+        user_repo.get_by_username.return_value = user
+        service = AuthService(
+            db=Mock(),
+            user_repo=user_repo,
+            session_repo=Mock(),
+            currency_repo=Mock(),
+            reset_token_repo=Mock(),
+            audit_repo=audit_repo,
+            email_service=Mock(),
+        )
+        rate_limiter.clear_lockout(f"login_lock:{self.user_id}")
+        req = SimpleNamespace(client=SimpleNamespace(host="198.51.100.77"), headers={})
+
+        logged_in_user, pair = service.login(
+            LoginRequest(email="alice_01", password="ValidVault#2026"), req
+        )
+        self.assertEqual(logged_in_user.id, self.user_id)
+        self.assertTrue(pair.access_token)
+        user_repo.get_by_username.assert_called_once_with("alice_01", load_roles=True)
+
 
 if __name__ == "__main__":
     unittest.main()

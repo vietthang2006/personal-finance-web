@@ -22,6 +22,13 @@ class UserCreate(BaseModel):
     def normalize_username(cls, value: object) -> object:
         return value.strip() if isinstance(value, str) else value
 
+    @field_validator("username")
+    @classmethod
+    def validate_username_has_alnum(cls, value: str) -> str:
+        if not any(ch.isascii() and ch.isalnum() for ch in value):
+            raise ValueError("Username must contain at least one letter or digit")
+        return value
+
     @field_validator("password")
     @classmethod
     def check_password_strength(cls, value: str) -> str:
@@ -79,13 +86,16 @@ class RefreshRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=1, max_length=72)
 
     @field_validator("email")
     @classmethod
-    def normalize_email(cls, value: EmailStr) -> str:
-        return str(value).strip().lower()
+    def normalize_email_or_username(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Email or username is required")
+        return cleaned.lower() if "@" in cleaned else cleaned
 
     @field_validator("password")
     @classmethod

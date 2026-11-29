@@ -23,19 +23,6 @@ origins = [
 SENSITIVE_NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/users/me")
 
 
-app = FastAPI(
-    title=settings.app_name,
-    debug=settings.debug,
-    version="1.0.0",
-)
-
-# Exception handlers
-app.add_exception_handler(AppError, app_error_handler)
-app.add_exception_handler(IntegrityError, integrity_error_handler)
-app.add_exception_handler(DBAPIError, dbapi_error_handler)
-
-
-@app.middleware("http")
 async def security_headers_middleware(
     request: Request,
     call_next: Callable[[Request], Awaitable[Response]],
@@ -54,16 +41,38 @@ async def security_headers_middleware(
     return response
 
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Accept"],
-    expose_headers=["Retry-After"],
-)
+def create_app(*, debug: bool | None = None) -> FastAPI:
+    is_debug = settings.debug if debug is None else debug
+    application = FastAPI(
+        title=settings.app_name,
+        debug=is_debug,
+        version="1.0.0",
+        docs_url="/docs" if is_debug else None,
+        redoc_url="/redoc" if is_debug else None,
+        openapi_url="/openapi.json" if is_debug else None,
+    )
 
-app.include_router(api_v1_router, prefix="/api/v1")
+    # Exception handlers
+    application.add_exception_handler(AppError, app_error_handler)
+    application.add_exception_handler(IntegrityError, integrity_error_handler)
+    application.add_exception_handler(DBAPIError, dbapi_error_handler)
+
+    application.middleware("http")(security_headers_middleware)
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Accept"],
+        expose_headers=["Retry-After"],
+    )
+
+    application.include_router(api_v1_router, prefix="/api/v1")
+    return application
+
+
+app = create_app()
 
 
 @app.get("/health", tags=["health"])
