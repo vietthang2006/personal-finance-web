@@ -1,6 +1,8 @@
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+
+from app.core.security import validate_password_bytes, validate_password_strength
 
 
 class UserCreate(BaseModel):
@@ -22,10 +24,17 @@ class UserCreate(BaseModel):
 
     @field_validator("password")
     @classmethod
-    def validate_password_bytes(cls, value: str) -> str:
-        if len(value.encode("utf-8")) > 72:
-            raise ValueError("Password must be at most 72 UTF-8 bytes")
-        return value
+    def check_password_strength(cls, value: str) -> str:
+        return validate_password_strength(value)
+
+    @model_validator(mode="after")
+    def check_password_not_containing_identity(self) -> "UserCreate":
+        validate_password_strength(
+            self.password,
+            email=str(self.email),
+            username=self.username,
+        )
+        return self
 
     @field_validator("full_name")
     @classmethod
@@ -59,7 +68,6 @@ class UserRead(BaseModel):
         return value
 
 
-
 class TokenPair(BaseModel):
     access_token: str
     refresh_token: str
@@ -79,6 +87,11 @@ class LoginRequest(BaseModel):
     def normalize_email(cls, value: EmailStr) -> str:
         return str(value).strip().lower()
 
+    @field_validator("password")
+    @classmethod
+    def check_login_password_bytes(cls, value: str) -> str:
+        return validate_password_bytes(value)
+
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
@@ -95,10 +108,8 @@ class ResetPasswordRequest(BaseModel):
 
     @field_validator("new_password")
     @classmethod
-    def validate_password_bytes(cls, value: str) -> str:
-        if len(value.encode("utf-8")) > 72:
-            raise ValueError("Password must be at most 72 UTF-8 bytes")
-        return value
+    def check_new_password_strength(cls, value: str) -> str:
+        return validate_password_strength(value)
 
 
 class MessageResponse(BaseModel):
@@ -126,9 +137,18 @@ class PasswordChangeRequest(BaseModel):
     old_password: str = Field(min_length=1, max_length=72)
     new_password: str = Field(min_length=8, max_length=72)
 
+    @field_validator("old_password")
+    @classmethod
+    def check_old_password_bytes(cls, value: str) -> str:
+        return validate_password_bytes(value)
+
     @field_validator("new_password")
     @classmethod
-    def validate_password_bytes(cls, value: str) -> str:
-        if len(value.encode("utf-8")) > 72:
-            raise ValueError("Password must be at most 72 UTF-8 bytes")
-        return value
+    def check_new_password_strength(cls, value: str) -> str:
+        return validate_password_strength(value)
+
+    @model_validator(mode="after")
+    def check_passwords_differ(self) -> "PasswordChangeRequest":
+        if self.old_password == self.new_password:
+            raise ValueError("New password must be different from current password")
+        return self

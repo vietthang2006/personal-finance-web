@@ -82,7 +82,7 @@ Hệ thống được tổ chức thành các mô-đun độc lập, định hư
 
 # 1. MODULE AUTHENTICATION & USER IDENTITY (DANH MỤC SỐ 1)
 
-Module Authentication đảm nhiệm việc quản lý định danh người dùng, kiểm soát truy cập và bảo vệ phiên làm việc qua cơ chế **Dual Token (Access Token + Refresh Token Rotation)**.
+Module Authentication đảm nhiệm việc quản lý định danh người dùng, kiểm soát truy cập, chống tấn công tự động (Rate Limiting & Brute Force Lockout), gửi email khôi phục mật khẩu qua SMTP và bảo vệ vòng đời phiên qua cơ chế **Session-Bound Dual Token (Access Token gắn `sid` + Refresh Token Rotation kèm Reuse Detection)**.
 
 ---
 
@@ -93,16 +93,15 @@ Module Authentication đảm nhiệm việc quản lý định danh người dù
 - **API Endpoint**: `POST /api/v1/auth/register`
 - **Full URL**: `http://localhost:8000/api/v1/auth/register`
 - **Authentication**: `None (Public)`
+- **Rate Limit**: Tối đa `5 requests / 15 phút / IP` (vượt ngưỡng trả `429 Too Many Requests` kèm header `Retry-After`).
 - **HTTP Method**: `POST`
-- **Request Headers**:
-  - `Content-Type: application/json`
 
 #### Request Body & Constraints
 | Trường | Kiểu dữ liệu | Bắt buộc | Ràng buộc kỹ thuật (Validation) | Mô tả chi tiết |
 | :--- | :--- | :---: | :--- | :--- |
 | `email` | `string (email)` | Có | Chuẩn Email RFC, tự động chuẩn hóa chữ thường (`lowercase`) và cắt khoảng trắng | Email dùng để đăng nhập và định danh duy nhất |
 | `username` | `string` | Có | Độ dài từ 3 đến 50 ký tự, regex: `^[A-Za-z0-9_.-]+$` | Tên người dùng định danh duy nhất trong hệ thống |
-| `password` | `string` | Có | Độ dài ký tự: 8 - 72 ký tự, độ dài byte UTF-8 $\le$ 72 bytes | Mật khẩu thô (giới hạn 72 bytes do thuật toán Bcrypt) |
+| `password` | `string` | Có | `8 - 72` ký tự, tối đa `72` UTF-8 bytes; bắt buộc đủ **chữ hoa, chữ thường, chữ số, ký tự đặc biệt**; không lặp ≥ 4 ký tự liên tiếp; không thuộc danh sách mật khẩu phổ biến; không chứa `username` hoặc phần định danh `email` | Mật khẩu đạt chuẩn độ mạnh OWASP |
 | `full_name` | `string` | Không | Tối đa 150 ký tự, tự động cắt khoảng trắng thừa | Họ và tên đầy đủ hiển thị của người dùng |
 | `default_currency`| `string` | Không | Mặc định: `"VND"`. Độ dài đúng 3 ký tự (ISO 4217), phải tồn tại trong bảng `currencies` | Mã tiền tệ mặc định cho ví và báo cáo tài chính |
 
@@ -118,367 +117,160 @@ Module Authentication đảm nhiệm việc quản lý định danh người dù
 ```
 
 #### Business Flow (Luồng xử lý nghiệp vụ)
-1. **Validation**: Kiểm tra cấu trúc dữ liệu theo schema `UserCreate`.
-2. **Kiểm tra tiền tệ**: `CurrencyRepository` xác thực mã `default_currency` có tồn tại trong hệ thống hay không. Nếu không, trả về lỗi `422`.
-3. **Kiểm tra vai trò mặc định**: `UserRepository` tìm role có mã `user`. Nếu thiếu, báo lỗi hệ thống `500`.
-4. **Mã hóa mật khẩu**: Băm mật khẩu bằng thuật toán **Bcrypt** với salt ngẫu nhiên.
-5. **Khởi tạo dữ liệu người dùng**: Lưu người dùng mới vào database với trạng thái mặc định `status = "active"`.
-6. **Gán vai trò**: Gán quan hệ vai trò người dùng vào bảng `user_roles`.
-7. **Khởi tạo phiên làm việc (Session)**:
-   - Tạo mã phiên `session_id` ngẫu nhiên chuẩn UUID v4.
-   - Thu thập thông tin client: IP Address (nếu hợp lệ) và User-Agent header (tối đa 255 ký tự).
-   - Thiết lập thời gian hết hạn của phiên: `now() + 30 ngày`.
-   - Sinh chuỗi `refresh_token` (JWT chứa `sub`, `sid`, `jti`).
-   - Băm chuỗi refresh token bằng **SHA-256** và lưu vào bảng `user_sessions`.
-   - Sinh chuỗi `access_token` (JWT chứa `sub`, danh sách `roles`, thời hạn 15 phút).
-8. **Transaction Commit**: Thực thi commit vào database và trả về cặp token cho client.
+1. **Rate Limit Check**: Kiểm tra hạn ngạch theo IP thực (chỉ tin `X-Forwarded-For` từ `TRUSTED_PROXIES`).
+2. **Validation**: Kiểm tra cấu trúc dữ liệu và độ mạnh mật khẩu theo `UserCreate`.
+3. **Kiểm tra tiền tệ & vai trò**: Xác thực mã `default_currency` và role mặc định `user`.
+4. **Mã hóa mật khẩu**: Băm mật khẩu bằng **Bcrypt** trước khi ghi DB để giữ thời gian xử lý đồng nhất.
+5. **Khởi tạo phiên làm việc (Session-Bound)**:
+   - Sinh `session_id` (UUID v4), lưu IP, User-Agent và SHA-256 hash của `refresh_token` vào bảng `user_sessions` (hạn 30 ngày).
+   - Sinh `access_token` (15 phút) chứa cả `sub`, `roles` và **`sid` (`session_id`)** để hỗ trợ thu hồi tức thời.
+   - Ghi vết kiểm toán `USER_REGISTERED` vào `audit_logs`.
 
 #### Response Specifications
-- **Success Response (`201 Created`)**:
-  ```json
-  {
-    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "token_type": "bearer"
-  }
-  ```
+- **Success Response (`201 Created`)**: Trả về `TokenPair { access_token, refresh_token, token_type: "bearer" }`.
 - **Error Responses**:
-  - `409 Conflict`: Email hoặc username đã được đăng ký trước đó.
-    ```json
-    {
-      "detail": "Email or username is already registered"
-    }
-    ```
-  - `422 Unprocessable Entity`: Dữ liệu không thỏa mãn validation (mật khẩu quá ngắn, quá 72 bytes, định dạng email sai, hoặc đơn vị tiền tệ không hỗ trợ).
-    ```json
-    {
-      "detail": "Unsupported default currency"
-    }
-    ```
+  - `409 Conflict`: Email hoặc username đã tồn tại (`"Email or username is already registered"`).
+  - `422 Unprocessable Entity`: Vi phạm chính sách độ mạnh mật khẩu hoặc dữ liệu không hợp lệ.
+  - `429 Too Many Requests`: Vượt quá giới hạn tần suất đăng ký theo IP (kèm header `Retry-After`).
 
 ---
 
 ### 1.2. ĐĂNG NHẬP HỆ THỐNG (USER LOGIN)
 
-Xác thực thông tin tài khoản và cấp phát cặp token mới để client truy cập các tài nguyên bảo vệ.
+Xác thực thông tin tài khoản, bảo vệ chống Brute Force & Timing User Enumeration, và cấp phát cặp token gắn phiên.
 
 - **API Endpoint**: `POST /api/v1/auth/login`
 - **Full URL**: `http://localhost:8000/api/v1/auth/login`
 - **Authentication**: `None (Public)`
+- **Rate Limit**: Tối đa `10 requests / 60 giây / IP` **và** `5 requests / 300 giây / (IP + Email)`.
 - **HTTP Method**: `POST`
-- **Request Headers**:
-  - `Content-Type: application/json`
-
-#### Request Body & Constraints
-| Trường | Kiểu dữ liệu | Bắt buộc | Ràng buộc kỹ thuật | Mô tả chi tiết |
-| :--- | :--- | :---: | :--- | :--- |
-| `email` | `string (email)` | Có | Chuẩn Email RFC, tự động chuẩn hóa chữ thường | Địa chỉ email đăng ký |
-| `password` | `string` | Có | Tối thiểu 1 ký tự, tối đa 72 ký tự | Mật khẩu tài khoản |
-
-#### Request Body Example
-```json
-{
-  "email": "user@example.com",
-  "password": "StrongPassword123@"
-}
-```
 
 #### Business Flow (Luồng xử lý nghiệp vụ)
-1. **Tìm kiếm người dùng**: Truy vấn `UserRepository` theo email (chuẩn hóa chữ thường) đồng thời tải sẵn danh sách quyền (`selectinload(User.roles)`).
-2. **Xác thực mật khẩu**: So khớp mật khẩu thô và hash lưu trong database thông qua hàm `bcrypt.checkpw`.
-3. **Kiểm tra trạng thái tài khoản**: Kiểm tra trường `status`:
-   - Nếu `user is None` hoặc sai mật khẩu: Trả về lỗi `401 Unauthorized` với thông điệp chung `"Invalid email or password"` để chống tấn công dò tài khoản.
-   - Nếu `status != "active"` (tài khoản bị khóa): Trả về lỗi `401 Unauthorized` kèm thông báo `"Account is locked"`.
-4. **Cập nhật thời gian đăng nhập**: Cập nhật `last_login_at = now()` vào bảng `users`.
-5. **Cấp phát phiên (Session Creation)**:
-   - Sinh UUID phiên mới, ghi nhận IP Address và User-Agent.
-   - Băm SHA-256 chuỗi refresh token và lưu vào `user_sessions`.
-   - Sinh access token mang claim quyền hạn của người dùng.
-6. **Transaction Commit**: Lưu phiên và trả về `TokenPair`.
+1. **Rate Limit Check**: Chặn sớm tần suất cao theo IP và theo cặp `(IP, sha256(email))`.
+2. **Chống Timing Side-Channel Enumeration**:
+   - Nếu `email` không tồn tại: Vẫn thực thi `bcrypt.checkpw` với hằng số `DUMMY_PASSWORD_HASH` để cân bằng thời gian CPU (~250ms) rồi trả lỗi chung `401 "Invalid email or password"`.
+   - Nếu `email` tồn tại: Luôn thực thi `bcrypt.checkpw` trước khi kiểm tra trạng thái tài khoản; mọi trường hợp thất bại (sai mật khẩu, tài khoản bị khóa bởi Admin, hoặc đang bị tạm khóa Brute Force) đều trả thống nhất `401 "Invalid email or password"`.
+3. **Chống Brute Force (Temporary Lockout 15 phút sau 5 lần sai)**:
+   - Đối chiếu số sự kiện `LOGIN_FAILED` trong bảng `audit_logs` (trên composite index `ix_audit_logs_entity`) trong vòng 15 phút kể từ sau `users.last_login_at`.
+   - Nếu nhập sai mật khẩu: Ghi `LOGIN_FAILED` vào `audit_logs`. Chạm ngưỡng **5 lần sai liên tiếp** sẽ kích hoạt khóa tạm thời **15 phút** (`ACCOUNT_TEMP_LOCKED`) và gửi email cảnh báo bảo mật qua `BackgroundTasks`.
+4. **Đăng nhập thành công**: Cập nhật `last_login_at = now()` (tự động reset cửa sổ đếm lỗi), khởi tạo `UserSession`, ghi `LOGIN_SUCCESS` và trả về `TokenPair`.
 
 #### Response Specifications
-- **Success Response (`200 OK`)**:
-  ```json
-  {
-    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "token_type": "bearer"
-  }
-  ```
+- **Success Response (`200 OK`)**: `TokenPair`.
 - **Error Responses**:
-  - `401 Unauthorized`: Sai email hoặc mật khẩu, hoặc tài khoản đang bị khóa.
-    ```json
-    {
-      "detail": "Invalid email or password"
-    }
-    ```
-  - `422 Unprocessable Entity`: Định dạng body hoặc email không hợp lệ.
+  - `401 Unauthorized`: `"Invalid email or password"`.
+  - `429 Too Many Requests`: Vượt ngưỡng thử đăng nhập (kèm header `Retry-After`).
 
 ---
 
-### 1.3. LÀM MỚI ACCESS TOKEN (TOKEN REFRESH & ROTATION)
-
-Cấp phát lại Access Token mới khi token cũ đã hết hạn, đồng thời áp dụng cơ chế **Refresh Token Rotation** (thu hồi refresh token cũ và cấp refresh token mới) nhằm chống tấn công Replay Attack.
+### 1.3. LÀM MỚI ACCESS TOKEN & PHÁT HIỆN ĐÁNH CẮP PHIÊN (TOKEN REFRESH, ROTATION & REUSE DETECTION)
 
 - **API Endpoint**: `POST /api/v1/auth/refresh`
-- **Full URL**: `http://localhost:8000/api/v1/auth/refresh`
-- **Authentication**: `None` (Sử dụng Refresh Token truyền trong Body)
+- **Rate Limit**: Tối đa `30 requests / 60 giây / IP`.
 - **HTTP Method**: `POST`
-- **Request Headers**:
-  - `Content-Type: application/json`
-
-#### Request Body & Constraints
-| Trường | Kiểu dữ liệu | Bắt buộc | Ràng buộc kỹ thuật | Mô tả chi tiết |
-| :--- | :--- | :---: | :--- | :--- |
-| `refresh_token` | `string` | Có | Độ dài từ 1 đến 4096 ký tự | Chuỗi Refresh Token JWT còn hiệu lực |
-
-#### Request Body Example
-```json
-{
-  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
 
 #### Business Flow (Luồng xử lý nghiệp vụ)
-1. **Giải mã Token**:
-   - Giải mã JWT bằng Secret Key và Algorithm của hệ thống.
-   - Xác minh claim `type == "refresh"`.
-   - Trích xuất định danh người dùng `sub` (User ID) và định danh phiên `sid` (Session ID).
-2. **Khóa bản ghi phiên (Row-level Lock)**:
-   - Truy vấn phiên qua `UserSessionRepository` bằng câu lệnh `SELECT ... FOR UPDATE`.
-   - Cơ chế khóa hàng ngăn chặn trường hợp hai request refresh token được gửi song song đồng thời từ cùng một client (Race Condition).
-3. **Kiểm tra tính hợp lệ của phiên**:
-   - Phiên có tồn tại trong database hay không.
-   - Phiên có đúng là của `user_id` trong token hay không.
-   - Phiên đã bị thu hồi trước đó chưa (`revoked_at IS NULL`).
-   - Phiên đã hết hạn chưa (`expires_at > now()`).
-   - So sánh hash SHA-256 của refresh token với giá trị lưu trong database bằng phương thức an toàn `hmac.compare_digest` (chống Timing Attack).
-   - Nếu vi phạm bất kỳ điều kiện nào $\rightarrow$ Trả về `401 Unauthorized` ngay lập tức.
-4. **Kiểm tra trạng thái tài khoản**: Kiểm tra người dùng có còn tồn tại và ở trạng thái `active` hay không.
-5. **Thực hiện Token Rotation**:
-   - Tạo chuỗi `refresh_token` mới kế thừa thời hạn hết hạn (`expires_at`) của phiên hiện tại.
-   - Cập nhật trường `refresh_token_hash` của session thành hash mới.
-   - Tạo chuỗi `access_token` mới (15 phút) chứa danh sách roles cập nhật nhất của user.
-6. **Commit & Return**: Lưu thay đổi và trả về `TokenPair` mới.
-
-#### Response Specifications
-- **Success Response (`200 OK`)**:
-  ```json
-  {
-    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-    "token_type": "bearer"
-  }
-  ```
-- **Error Responses**:
-  - `401 Unauthorized`: Token không hợp lệ, phiên đã hết hạn, hoặc bị thu hồi.
-    ```json
-    {
-      "detail": "Invalid or expired refresh token"
-    }
-    ```
+1. Giải mã JWT `type == "refresh"`, trích xuất `sub` (`user_id`) và `sid` (`session_id`).
+2. Khóa bản ghi phiên trong `user_sessions` bằng `SELECT ... FOR UPDATE` chống Race Condition.
+3. **Refresh Token Reuse Detection (Phát hiện dùng lại token cũ)**:
+   - Nếu phiên `sid` tồn tại, đúng chủ sở hữu và chưa quá hạn `expires_at`, nhưng phiên đã bị thu hồi (`revoked_at IS NOT NULL`) **hoặc** mã băm SHA-256 không khớp (`hmac.compare_digest` trả `False`):
+   - Hệ thống xác định có dấu hiệu đánh cắp / phát lại Refresh Token cũ → **Tự động thu hồi toàn bộ phiên đang hoạt động** của người dùng (`revoke_all_by_user_id`), ghi `audit_logs` (`REFRESH_TOKEN_REUSE_DETECTED`), commit DB và trả `401 Unauthorized`.
+4. Nếu hợp lệ: Xoay vòng sinh `refresh_token` mới, cập nhật hash trong DB và cấp `access_token` mới có gắn `sid`.
 
 ---
 
-### 1.4. ĐĂNG XUẤT (USER LOGOUT & SESSION REVOCATION)
-
-Vô hiệu hóa phiên đăng nhập hiện tại trên thiết bị bằng cách đánh dấu thời điểm thu hồi của phiên trong cơ sở dữ liệu.
+### 1.4. ĐĂNG XUẤT & THU HỒI TỨC THỜI (USER LOGOUT & IMMEDIATE REVOCATION)
 
 - **API Endpoint**: `POST /api/v1/auth/logout`
-- **Full URL**: `http://localhost:8000/api/v1/auth/logout`
-- **Authentication**: `None` (Truyền Refresh Token trong Request Body)
 - **HTTP Method**: `POST`
-- **Request Headers**:
-  - `Content-Type: application/json`
-
-#### Request Body & Constraints
-| Trường | Kiểu dữ liệu | Bắt buộc | Ràng buộc kỹ thuật | Mô tả chi tiết |
-| :--- | :--- | :---: | :--- | :--- |
-| `refresh_token` | `string` | Có | Độ dài từ 1 đến 4096 ký tự | Refresh Token của phiên cần đăng xuất |
-
-#### Request Body Example
-```json
-{
-  "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
-
-#### Business Flow (Luồng xử lý nghiệp vụ)
-1. **Giải mã Token**: Giải mã chuỗi JWT, xác thực `type == "refresh"`, trích xuất `sid` và `sub`.
-2. **Khóa bản ghi phiên**: Truy vấn session theo `sid` có `with_for_update()`.
-3. **Đối soát tính toàn vẹn**: So sánh hash token và kiểm tra quyền sở hữu của user.
-4. **Vô hiệu hóa phiên**:
-   - Đặt `revoked_at = now()`.
-   - Kể từ thời điểm này, refresh token đó không thể sử dụng để làm mới access token được nữa.
-5. **Commit**: Lưu vào database và trả về mã trạng thái thành công.
-
-#### Response Specifications
-- **Success Response (`204 No Content`)**: Không có response body.
-- **Error Responses**:
-  - `401 Unauthorized`: Token không hợp lệ hoặc không tìm thấy phiên tương ứng.
-    ```json
-    {
-      "detail": "Invalid refresh token"
-    }
-    ```
+- **Cơ chế thu hồi tức thời (0 giây)**:
+  - Đánh dấu `revoked_at = now()` trên dòng `user_sessions`.
+  - Vì mọi request nghiệp vụ qua `get_current_user` đều đối chiếu claim `sid` của `access_token` với trạng thái `revoked_at IS NULL` của `user_sessions`, cả `refresh_token` lẫn `access_token` của phiên đó đều **mất hiệu lực ngay lập tức (0 giây)**.
+- **Success Response**: `204 No Content`.
 
 ---
 
-### 1.5. QUÊN MẬT KHẨU & ĐẶT LẠI MẬT KHẨU (FORGOT & RESET PASSWORD)
+### 1.5. QUÊN MẬT KHẨU & ĐẶT LẠI MẬT KHẨU QUA SMTP (FORGOT & RESET PASSWORD)
 
-Quy trình hỗ trợ người dùng tự lấy lại quyền truy cập tài khoản khi quên mật khẩu qua email xác nhận gồm hai giai đoạn:
+Quy trình khôi phục mật khẩu qua email SMTP bất đồng bộ với Opaque Token 256-bit băm một chiều:
 
 ```
-[Client] ---> (1) Gửi yêu cầu qua Email ---> [API: forgot-password]
-                                                    |
-                                            Tạo Reset Token (30m)
-                                            & Gửi Email liên kết
-                                                    |
-[Client] <--- (2) Gửi Token + Pass mới <--- [Người dùng bấm link]
+[Client] ---> (1) POST /auth/forgot-password ---> Sinh Opaque Token 256-bit (lưu SHA-256 vào DB)
+                                                  + Cooldown 120s + BackgroundTasks gửi SMTP Email
+[Client] <--- (2) POST /auth/reset-password  <--- Người dùng mở link /reset-password?token=...
        |
-  [API: reset-password] ---> Băm mật khẩu mới & Hủy toàn bộ Sessions cũ
+       +---> Kiểm tra mật khẩu mạnh + Đánh dấu used_at + Thu hồi TOÀN BỘ phiên đăng nhập cũ (204)
 ```
 
-#### Bước 1: Yêu cầu cấp lại mật khẩu (Forgot Password Request)
-- **API Endpoint**: `POST /api/v1/auth/forgot-password`
-- **Full URL**: `http://localhost:8000/api/v1/auth/forgot-password`
-- **Authentication**: `None (Public)`
-- **Request Body**:
-  ```json
-  {
-    "email": "user@example.com"
-  }
-  ```
+#### Bước 1: Yêu cầu cấp lại mật khẩu (`POST /api/v1/auth/forgot-password`)
+- **Rate Limit**: `5 requests / 15 phút / IP` + **Cooldown `120 giây` trên mỗi tài khoản**.
+- **Request Body**: `{ "email": "user@example.com" }`
 - **Business Flow**:
-  1. Kiểm tra định dạng email hợp lệ.
-  2. Truy vấn người dùng trong database theo email.
-  3. **Chống dò quét thông tin người dùng (Anti-Email Enumeration)**: Dù email có tồn tại hay không trong hệ thống, API **luôn trả về cùng một thông điệp phản hồi thành công** (`200 OK`).
-  4. Nếu người dùng tồn tại và đang `active`:
-     - Tạo một JWT Token loại `type = "password_reset"` với thời hạn là 30 phút (`settings.password_reset_token_expire_minutes`).
-     - Gửi email chứa đường dẫn đặt lại mật khẩu dạng: `https://frontend-domain.com/reset-password?token=<reset_token>`.
+  1. **Chống Email Enumeration**: Dù email có tồn tại hay không, API luôn phản hồi đồng nhất `200 OK` với cùng thông điệp.
+  2. **Cooldown bảo vệ link hợp lệ (120 giây)**: Nếu tài khoản vừa tạo một token đặt lại mật khẩu chưa quá 120 giây (`has_recent_active_token`), hệ thống giữ nguyên hiệu lực token đó và không gửi lặp email (ngăn spam SMTP và ngăn kẻ quấy rối làm hủy liên tục link hợp lệ của người dùng).
+  3. **Sinh Opaque CSPRNG Token & Gửi SMTP nền**:
+     - Sinh `raw_token = secrets.token_urlsafe(32)` (không bao giờ ghi `raw_token` ra log hệ thống).
+     - Thu hồi các token cũ, lưu bản băm **SHA-256** vào bảng `password_reset_tokens` (hiệu lực 30 phút).
+     - Đẩy tác vụ gửi email HTML/Plaintext chứa liên kết `{FRONTEND_BASE_URL}/reset-password?token={raw_token}` vào **FastAPI `BackgroundTasks`** qua `EmailService` (`STARTTLS` cổng 587 hoặc `SMTP_SSL` cổng 465).
 - **Success Response (`200 OK`)**:
   ```json
   {
-    "message": "If the email is registered, a password reset link has been sent."
+    "message": "Nếu email hợp lệ, hướng dẫn đặt lại mật khẩu đã được gửi."
   }
   ```
 
----
-
-#### Bước 2: Xác nhận đặt lại mật khẩu mới (Reset Password Confirmation)
-- **API Endpoint**: `POST /api/v1/auth/reset-password`
-- **Full URL**: `http://localhost:8000/api/v1/auth/reset-password`
-- **Authentication**: `None` (Xác thực qua mã Reset Token trong Body)
+#### Bước 2: Xác nhận đặt lại mật khẩu mới (`POST /api/v1/auth/reset-password`)
+- **Rate Limit**: `5 requests / 15 phút / IP`.
 - **Request Body**:
   ```json
   {
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "token": "opaque-url-safe-token-from-email",
     "new_password": "NewStrongPassword456@"
   }
   ```
-- **Constraints**:
-  - `token`: Chuỗi JWT hợp lệ, chưa hết hạn (trong vòng 30 phút).
-  - `new_password`: Từ 8 đến 72 ký tự (tối đa 72 UTF-8 bytes).
+- **Constraints**: `new_password` bắt buộc thỏa mãn đầy đủ chính sách mật khẩu mạnh (hoa, thường, số, ký tự đặc biệt, không chứa email/username).
 - **Business Flow**:
-  1. Giải mã `token` và kiểm tra `payload["type"] == "password_reset"`. Nếu hết hạn hoặc sai kiểu, trả về `400 Bad Request`.
-  2. Trích xuất `user_id = UUID(payload["sub"])`.
-  3. Lấy thông tin người dùng và xác nhận trạng thái `active`.
-  4. Mã hóa `new_password` bằng Bcrypt và cập nhật `password_hash`.
-  5. **Bảo mật phiên**: Gọi `session_repo.revoke_all_by_user_id(user_id)` để **thu hồi toàn bộ các phiên đăng nhập hiện có** trên mọi thiết bị, buộc kẻ xâm nhập hoặc các phiên cũ phải đăng nhập lại bằng mật khẩu mới.
-  6. Commit transaction và trả về thông báo thành công.
-- **Success Response (`200 OK`)**:
-  ```json
-  {
-    "message": "Password has been reset successfully. Please login with your new password."
-  }
-  ```
+  1. Băm SHA-256 `token` và khóa bản ghi trong `password_reset_tokens` bằng `SELECT ... FOR UPDATE`.
+  2. Kiểm tra token tồn tại, chưa hết hạn (`expires_at > now`), chưa sử dụng (`used_at IS NULL`) và chưa bị thu hồi (`revoked_at IS NULL`).
+  3. Cập nhật `password_hash` bằng Bcrypt, đánh dấu `used_at = now` (đảm bảo chỉ dùng đúng 1 lần).
+  4. **Thu hồi toàn bộ phiên đăng nhập hiện có** (`session_repo.revoke_all_by_user_id`), xóa trạng thái tạm khóa Brute Force, ghi `PASSWORD_RESET_COMPLETED` vào `audit_logs` và gửi email thông báo bảo mật.
+- **Success Response**: `204 No Content`.
 - **Error Responses**:
-  - `400 Bad Request`: Token đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.
-    ```json
-    {
-      "detail": "Invalid or expired password reset token"
-    }
-    ```
-  - `422 Unprocessable Entity`: Mật khẩu mới không thỏa mãn điều kiện độ dài/định dạng.
+  - `401 Unauthorized`: `"Invalid or expired password reset token"`.
+  - `422 Unprocessable Entity`: Mật khẩu mới không đạt chuẩn độ mạnh.
+  - `429 Too Many Requests`: Vượt ngưỡng thử đặt lại mật khẩu.
 
 ---
 
 ### 1.6. ĐỔI MẬT KHẨU CHỦ ĐỘNG (CHANGE PASSWORD)
 
-Cho phép người dùng đã đăng nhập tự đổi mật khẩu tài khoản trong trang cài đặt cá nhân.
-
 - **API Endpoint**: `PUT /api/v1/users/me/password`
-- **Full URL**: `http://localhost:8000/api/v1/users/me/password`
 - **Authentication**: `Bearer Token (JWT Access Token Required)`
-- **HTTP Method**: `PUT`
-- **Request Headers**:
-  - `Authorization: Bearer <access_token>`
-  - `Content-Type: application/json`
-
-#### Request Body & Constraints
-| Trường | Kiểu dữ liệu | Bắt buộc | Ràng buộc kỹ thuật | Mô tả chi tiết |
-| :--- | :--- | :---: | :--- | :--- |
-| `old_password` | `string` | Có | 1 đến 72 ký tự | Mật khẩu hiện tại của người dùng |
-| `new_password` | `string` | Có | 8 đến 72 ký tự, tối đa 72 bytes UTF-8 | Mật khẩu mới cần thiết lập |
-
-#### Request Body Example
-```json
-{
-  "old_password": "StrongPassword123@",
-  "new_password": "NewStrongPassword456@"
-}
-```
-
-#### Business Flow (Luồng xử lý nghiệp vụ)
-1. **Dependency Injection**: Tầng API trích xuất thông tin người dùng từ `CurrentUser` dependency (`get_current_user`).
-2. **Xác thực mật khẩu cũ**: Kiểm tra `old_password` với `user.password_hash` bằng `verify_password`. Nếu sai, ném ngoại lệ `InvalidPasswordError`.
-3. **Mã hóa và cập nhật**:
-   - Băm `new_password` bằng thuật toán Bcrypt.
-   - Gán `user.password_hash = hash_password(new_password)`.
-   - `user_repo.update(user)`.
-4. **Quản lý phiên**: Có thể tùy chọn giữ phiên hiện tại hoặc thu hồi các phiên làm việc khác để tăng cường tính an toàn.
-5. **Commit**: Thực thi lưu vào database và trả về mã thành công `204 No Content`.
-
-#### Response Specifications
-- **Success Response (`204 No Content`)**: Không có response body.
-- **Error Responses**:
-  - `400 Bad Request`: Mật khẩu cũ không chính xác.
-    ```json
-    {
-      "detail": "Current password is not correct"
-    }
-    ```
-  - `401 Unauthorized`: Access Token bị thiếu, sai hoặc đã hết hạn.
-    ```json
-    {
-      "detail": "Not authenticated"
-    }
-    ```
-  - `422 Unprocessable Entity`: Mật khẩu mới không thỏa mãn độ dài (dưới 8 ký tự hoặc vượt quá 72 UTF-8 bytes).
+- **Rate Limit**: `5 requests / 15 phút / user_id`.
+- **Request Body**:
+  ```json
+  {
+    "old_password": "StrongPassword123@",
+    "new_password": "NewStrongPassword456@"
+  }
+  ```
+- **Business Flow**:
+  1. Kiểm tra `new_password != old_password` và đạt đầy đủ chính sách mật khẩu mạnh (không chứa `username`/`email`).
+  2. Xác thực `old_password` bằng Bcrypt (`400 Bad Request` nếu sai).
+  3. Cập nhật `password_hash`, **tự động thu hồi toàn bộ phiên đăng nhập trên các thiết bị khác** (`exclude_session_id = current_sid` để giữ nguyên phiên hiện tại của người dùng), ghi `PASSWORD_CHANGED` vào `audit_logs` và gửi email cảnh báo bảo mật.
+- **Success Response**: `204 No Content`.
 
 ---
 
-### 1.7. TỔNG HỢP CÁC TÍNH NĂNG BẢO MẬT (SECURITY FEATURES & BEST PRACTICES)
+### 1.7. TỔNG HỢP CÁC LỚP PHÒNG THỦ BẢO MẬT (DEFENSE IN DEPTH)
 
-1. **Giới hạn 72 Bytes của thuật toán Bcrypt**:
-   - Thuật toán băm Bcrypt chỉ xử lý tối đa 72 bytes đầu tiên của mật khẩu thô.
-   - Hệ thống áp dụng validator kiểm tra rõ ràng `len(password.encode('utf-8')) <= 72` ngay tại tầng Schema Pydantic để ngăn chặn lỗi Silent Truncation (cắt xén âm thầm ký tự thừa gây hiểu lầm cho người dùng) và phòng chống tấn công từ chối dịch vụ (DoS) bằng payload mật khẩu siêu dài.
-2. **Refresh Token Rotation (RTR)**:
-   - Mỗi chu kỳ gọi `/auth/refresh` thành công sẽ hủy hoàn toàn refresh token cũ và sinh một refresh token mới. Nếu một refresh token đã dùng bị gửi lại, hệ thống có thể phát hiện và phong tỏa phiên làm việc ngay lập tức.
-3. **Chống Race Condition bằng Khóa hàng (Row-level Locking)**:
-   - Thao tác refresh token và revoke sử dụng `with_for_update()` của PostgreSQL, đảm bảo các request đồng thời từ cùng một thiết bị không thể lạm dụng sinh nhiều phiên hợp lệ cùng lúc.
-4. **Chống tấn công đo thời gian (Timing-Attack Protection)**:
-   - Việc so sánh hash chuỗi token trong database được thực hiện bằng `hmac.compare_digest`, ngăn chặn kẻ tấn công đo thời gian phản hồi của CPU để suy đoán nội dung token.
-5. **Bảo mật lưu trữ Token (One-way Hashing)**:
-   - Refresh token của người dùng **không bao giờ được lưu dưới dạng chuỗi thô** trong cơ sở dữ liệu. Chỉ có chuỗi băm **SHA-256** được lưu trữ trong bảng `user_sessions`. Khi database bị rò rỉ, kẻ tấn công không thể sử dụng trực tiếp các hash này để truy cập API.
-6. **Theo dõi và Giám sát phiên (Session Forensics)**:
-   - Mỗi phiên lưu trữ đầy đủ `ip_address`, `user_agent`, `created_at`, `expires_at`, và `revoked_at` để phục vụ đối soát, thống kê đăng nhập bất thường và cho phép người dùng kiểm tra lịch sử thiết bị.
-7. **Thời hạn tồn tại ngắn của Access Token (Short-lived Tokens)**:
-   - Access token chỉ có hiệu lực trong **15 phút**. Kể cả khi access token bị lộ qua đường truyền mạng, thiệt hại được giới hạn trong khoảng thời gian rất ngắn.
-8. **Chống dò quét tài khoản (Anti-User Enumeration)**:
-   - Endpoint quên mật khẩu luôn phản hồi thành công một thông điệp thống nhất để ngăn chặn kẻ tấn công lợi dụng phản hồi nhằm lập danh sách email có trong hệ thống.
-
-
+1. **Session-Bound JWT & Thu hồi 0 giây**: `access_token` nhúng `sid` đối chiếu trực tiếp với `user_sessions` qua 1 câu truy vấn JOIN duy nhất, triệt tiêu khoảng trễ 15 phút sau khi đăng xuất hoặc đổi mật khẩu.
+2. **Refresh Token Reuse Detection**: Phát hiện ngay hành vi phát lại refresh token cũ đã xoay vòng để phong tỏa toàn bộ phiên của tài khoản bị đe dọa.
+3. **Chính sách mật khẩu mạnh & Giới hạn 72 UTF-8 Bytes**: Chặn cả lỗi cắt cụt ngầm của Bcrypt lẫn mật khẩu yếu/dễ đoán/chứa định danh cá nhân.
+4. **Bounded Sliding-Window Rate Limiter & Trusted Proxy IP**: Chống tấn công cạn kiệt CPU (Bcrypt DoS), chống tràn bộ nhớ RAM (LRU 10.000 khóa) và chống giả mạo `X-Forwarded-For`.
+5. **Temporary Brute-Force Lockout không xâm phạm Schema**: Tận dụng bảng kiểm toán `audit_logs` (index `ix_audit_logs_entity`) kết hợp `users.last_login_at` để tạm khóa 15 phút sau 5 lần sai liên tiếp mà không làm khóa vĩnh viễn tài khoản.
+6. **Anti-User Enumeration & Timing Equalization**: Sử dụng `DUMMY_PASSWORD_HASH` trên `/auth/login` và gửi SMTP qua `BackgroundTasks` trên `/auth/forgot-password`.
+7. **HTTP Security Headers & No-Store Cache**: Tự động gắn `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` (bảo vệ `?token=` trên URL reset) và `Cache-Control: no-store` cho toàn bộ nhóm endpoint xác thực.
 
 ---
 
