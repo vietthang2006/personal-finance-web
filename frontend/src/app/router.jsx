@@ -4,6 +4,7 @@ import AppLayout from "@/app/layouts/AppLayout";
 import { PlaceholderPage } from "@/shared/components";
 import { authRoutes, passwordRoutes, GuestRoute, ProtectedRoute, RoleRoute } from "@/features/auth";
 import { profileRoutes } from "@/features/profile";
+import { dashboardRoutes } from "@/features/dashboard";
 import { accountsRoutes } from "@/features/accounts";
 import { transactionsRoutes } from "@/features/transactions";
 import { importsRoutes } from "@/features/imports";
@@ -34,7 +35,7 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { path: "/", element: <Navigate to="/dashboard" replace /> },
-          { path: "/dashboard", element: <PlaceholderPage title="Tổng quan" /> },
+          ...dashboardRoutes,
           ...accountsRoutes,
           ...transactionsRoutes,
           ...importsRoutes,

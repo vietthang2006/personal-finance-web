@@ -33,3 +33,6 @@ coverage/
 .DS_Store
 Thumbs.db
 .vscode/
+
+.agents/
+skills-lock.json
