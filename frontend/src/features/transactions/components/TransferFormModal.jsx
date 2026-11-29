@@ -1,9 +1,17 @@
 import { useMemo, useState } from "react";
+import { useLatestExchangeRate } from "@/features/accounts";
 import { Button, FormError, Input, Modal, Select } from "@/shared/components";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { todayISODate, TRANSFER_PURPOSES } from "../constants";
 import { transactionErrorMessage } from "../errorMessages";
 import { useCreateTransfer } from "../hooks";
+
+function makeIdempotencyKey() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `tr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export default function TransferFormModal({ accounts = [], onClose }) {
   const activeAccounts = useMemo(
@@ -11,10 +19,12 @@ export default function TransferFormModal({ accounts = [], onClose }) {
     [accounts]
   );
 
+  const [idempotencyKey] = useState(makeIdempotencyKey);
   const [form, setForm] = useState(() => ({
     from_account_id: activeAccounts[0]?.id ?? "",
     to_account_id: activeAccounts[1]?.id ?? "",
     amount: "",
+    to_amount: "",
     exchange_rate: "",
     transaction_date: todayISODate(),
     purpose: "normal",
@@ -27,8 +37,26 @@ export default function TransferFormModal({ accounts = [], onClose }) {
 
   const fromAcc = activeAccounts.find((a) => a.id === form.from_account_id);
   const toAcc = activeAccounts.find((a) => a.id === form.to_account_id);
-  const isCrossCurrency =
-    fromAcc && toAcc && fromAcc.currency_code !== toAcc.currency_code;
+  const isCrossCurrency = Boolean(
+    fromAcc && toAcc && fromAcc.currency_code !== toAcc.currency_code
+  );
+
+  // VCB lưu tỷ giá ngoại tệ -> VND
+  const fxLookupParams = useMemo(() => {
+    if (!isCrossCurrency) return null;
+    if (toAcc.currency_code === "VND") {
+      return { baseCurrency: fromAcc.currency_code, targetCurrency: "VND" };
+    }
+    if (fromAcc.currency_code === "VND") {
+      return { baseCurrency: toAcc.currency_code, targetCurrency: "VND" };
+    }
+    return {
+      baseCurrency: fromAcc.currency_code,
+      targetCurrency: toAcc.currency_code,
+    };
+  }, [isCrossCurrency, fromAcc, toAcc]);
+
+  const { data: vcbRate } = useLatestExchangeRate(fxLookupParams, isCrossCurrency);
 
   function onChange(e) {
     const { name, value } = e.target;
@@ -54,7 +82,14 @@ export default function TransferFormModal({ accounts = [], onClose }) {
       errs.amount = "Số tiền chuyển phải lớn hơn 0";
     }
 
-    if (isCrossCurrency && form.exchange_rate) {
+    if (isCrossCurrency && form.to_amount.trim()) {
+      const toAmt = Number(form.to_amount);
+      if (Number.isNaN(toAmt) || toAmt <= 0) {
+        errs.to_amount = "Số tiền nhận phải lớn hơn 0";
+      }
+    }
+
+    if (isCrossCurrency && form.exchange_rate.trim()) {
       const rate = Number(form.exchange_rate);
       if (Number.isNaN(rate) || rate <= 0) {
         errs.exchange_rate = "Tỷ giá phải lớn hơn 0";
@@ -83,7 +118,11 @@ export default function TransferFormModal({ accounts = [], onClose }) {
       transaction_date: form.transaction_date,
       purpose: form.purpose,
       description: form.description.trim() || null,
+      idempotency_key: idempotencyKey,
     };
+    if (isCrossCurrency && form.to_amount.trim()) {
+      payload.to_amount = String(form.to_amount).trim();
+    }
     if (isCrossCurrency && form.exchange_rate.trim()) {
       payload.exchange_rate = String(form.exchange_rate).trim();
     }
@@ -167,23 +206,52 @@ export default function TransferFormModal({ accounts = [], onClose }) {
         </div>
 
         {isCrossCurrency && (
-          <div className="mb-4 rounded-xl border border-brand-border bg-brand-soft/60 p-3.5">
-            <p className="mb-2.5 text-xs text-brand">
-              Chuyển khoản khác tiền tệ ({fromAcc.currency_code} → {toAcc.currency_code}
-              ). Để trống tỷ giá để hệ thống tự tra cứu từ VCB.
-            </p>
-            <Input
-              label="Tỷ giá quy đổi (tùy chọn)"
-              name="exchange_rate"
-              type="number"
-              min="0.000001"
-              step="any"
-              placeholder="Ví dụ: 25400"
-              containerClassName="mb-0"
-              value={form.exchange_rate}
-              onChange={onChange}
-              error={fieldErrors.exchange_rate}
-            />
+          <div className="mb-4 space-y-3 rounded-xl border border-brand-border bg-brand-soft/60 p-3.5">
+            <div className="text-xs text-brand">
+              <p className="font-medium">
+                Chuyển khoản khác tiền tệ ({fromAcc.currency_code} → {toAcc.currency_code})
+              </p>
+              {vcbRate ? (
+                <p className="mt-0.5 text-ink-secondary">
+                  Tham khảo VCB: 1 {vcbRate.base_currency} ={" "}
+                  <strong className="font-semibold text-ink-primary tabular-nums">
+                    {Number(vcbRate.rate).toLocaleString("vi-VN")} {vcbRate.target_currency}
+                  </strong>
+                </p>
+              ) : (
+                <p className="mt-0.5 text-ink-secondary">
+                  Nhập một trong hai ô bên dưới (hoặc để trống nếu đã đồng bộ tỷ giá
+                  trực tiếp trong hệ thống).
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label={`Số tiền ví đích nhận (${toAcc.currency_code})`}
+                name="to_amount"
+                type="number"
+                min="0.01"
+                step="any"
+                placeholder="Tự tính nếu để trống"
+                containerClassName="mb-0"
+                value={form.to_amount}
+                onChange={onChange}
+                error={fieldErrors.to_amount}
+              />
+              <Input
+                label="Tỷ giá quy đổi (tùy chọn)"
+                name="exchange_rate"
+                type="number"
+                min="0.000001"
+                step="any"
+                placeholder="Ví dụ: 25400"
+                containerClassName="mb-0"
+                value={form.exchange_rate}
+                onChange={onChange}
+                error={fieldErrors.exchange_rate}
+              />
+            </div>
           </div>
         )}
 

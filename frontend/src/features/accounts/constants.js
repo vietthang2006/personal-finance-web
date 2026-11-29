@@ -1,3 +1,7 @@
+import { SUPPORTED_CURRENCIES } from "@/shared/lib/currencies";
+
+export { SUPPORTED_CURRENCIES };
+
 export const ACCOUNT_KINDS = [
   {
     value: "cash",
@@ -30,11 +34,8 @@ export const ACCOUNT_KIND_MAP = Object.fromEntries(
   ACCOUNT_KINDS.map((item) => [item.value, item])
 );
 
-export const SUPPORTED_CURRENCIES = [
-  { code: "VND", label: "VND - Việt Nam Đồng (₫)" },
-  { code: "USD", label: "USD - Đô la Mỹ ($)" },
-  { code: "EUR", label: "EUR - Euro (€)" },
-  { code: "GBP", label: "GBP - Bảng Anh (£)" },
-  { code: "JPY", label: "JPY - Yên Nhật (¥)" },
-  { code: "KRW", label: "KRW - Won Hàn Quốc (₩)" },
+export const RATE_TYPES = [
+  { value: "transfer_buy", label: "Mua chuyển khoản" },
+  { value: "cash_buy", label: "Mua tiền mặt" },
+  { value: "sell", label: "Bán ra" },
 ];

@@ -8,6 +8,7 @@ import {
   useCreateTransaction,
   useSubcategories,
   useTags,
+  useTransactionTags,
   useUpdateTransaction,
 } from "../hooks";
 
@@ -22,7 +23,6 @@ function buildInitialForm(tx, accounts) {
       transaction_date: tx.transaction_date ?? todayISODate(),
       merchant: tx.merchant ?? "",
       description: tx.description ?? "",
-      tag_ids: [],
     };
   }
   const firstActive = accounts.find((a) => !a.is_archived);
@@ -35,7 +35,6 @@ function buildInitialForm(tx, accounts) {
     transaction_date: todayISODate(),
     merchant: "",
     description: "",
-    tag_ids: [],
   };
 }
 
@@ -49,6 +48,7 @@ export default function TransactionFormModal({
     isEdit && (transaction.source === "goal" || transaction.source === "loan");
 
   const [form, setForm] = useState(() => buildInitialForm(transaction, accounts));
+  const [editedTagIds, setEditedTagIds] = useState(null); // null = chưa chỉnh nhãn
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState("");
 
@@ -57,6 +57,16 @@ export default function TransactionFormModal({
     form.category_id ? Number(form.category_id) : null
   );
   const { data: tags = [] } = useTags();
+  const { data: existingTxTags = [] } = useTransactionTags(
+    transaction?.id,
+    isEdit
+  );
+
+  const selectedTagIds = useMemo(() => {
+    if (editedTagIds !== null) return editedTagIds;
+    if (isEdit) return existingTxTags.map((t) => t.id);
+    return [];
+  }, [editedTagIds, isEdit, existingTxTags]);
 
   const createMutation = useCreateTransaction();
   const updateMutation = useUpdateTransaction();
@@ -93,14 +103,14 @@ export default function TransactionFormModal({
   }
 
   function toggleTag(tagId) {
-    setForm((prev) => {
-      const exists = prev.tag_ids.includes(tagId);
-      if (exists) {
-        return { ...prev, tag_ids: prev.tag_ids.filter((id) => id !== tagId) };
-      }
-      if (prev.tag_ids.length >= 10) return prev;
-      return { ...prev, tag_ids: [...prev.tag_ids, tagId] };
-    });
+    const current = selectedTagIds;
+    const exists = current.includes(tagId);
+    if (exists) {
+      setEditedTagIds(current.filter((id) => id !== tagId));
+      return;
+    }
+    if (current.length >= 10) return;
+    setEditedTagIds([...current, tagId]);
   }
 
   function validate() {
@@ -141,7 +151,7 @@ export default function TransactionFormModal({
         transaction_date: form.transaction_date,
         merchant: form.merchant.trim() || null,
         description: form.description.trim() || null,
-        tag_ids: form.tag_ids,
+        tag_ids: selectedTagIds,
       };
       createMutation.mutate(payload, {
         onSuccess: () => onClose(),
@@ -182,6 +192,9 @@ export default function TransactionFormModal({
     if (nextDesc !== (transaction.description ?? null)) {
       updatePayload.description = nextDesc;
     }
+    if (editedTagIds !== null) {
+      updatePayload.tag_ids = editedTagIds;
+    }
 
     if (Object.keys(updatePayload).length === 0) {
       onClose();
@@ -205,7 +218,7 @@ export default function TransactionFormModal({
       {isLockedSource && (
         <p className="mb-4 rounded-lg border border-warning-border bg-warning-soft px-3 py-2.5 text-xs text-warning">
           Giao dịch thuộc nguồn <strong>{transaction.source}</strong> nên chỉ được phép
-          chỉnh sửa danh mục, ngày, nhà cung cấp hoặc mô tả.
+          chỉnh sửa danh mục, ngày, nhà cung cấp, mô tả hoặc nhãn.
         </p>
       )}
 
@@ -326,14 +339,14 @@ export default function TransactionFormModal({
           />
         </div>
 
-        {!isEdit && tags.length > 0 && (
+        {tags.length > 0 && (
           <div className="mb-4">
             <p className="mb-1.5 text-[13px] font-medium text-ink-primary">
-              Nhãn ({form.tag_ids.length}/10)
+              Nhãn ({selectedTagIds.length}/10)
             </p>
             <div className="flex flex-wrap gap-1.5">
               {tags.map((tag) => {
-                const active = form.tag_ids.includes(tag.id);
+                const active = selectedTagIds.includes(tag.id);
                 return (
                   <button
                     key={tag.id}

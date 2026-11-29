@@ -1,10 +1,10 @@
 import { api } from "@/shared/api/client";
 
 export async function listAccounts({ includeArchived = false } = {}) {
-  const qs = includeArchived ? "?include_archived=true" : "";
-  const data = await api.get(`/accounts${qs}`);
+  const data = await api.get("/accounts", {
+    params: { include_archived: includeArchived ? true : undefined },
+  });
 
-  // Tương thích phòng hờ nếu backend trả về mảng trực tiếp thay vì AccountSummaryResponse
   if (Array.isArray(data)) {
     return {
       default_currency: "VND",
@@ -34,12 +34,33 @@ export const unarchiveAccount = (accountId) =>
   api.post(`/accounts/${accountId}/unarchive`);
 
 export function getAccountHistory(accountId, { startDate, endDate } = {}) {
-  const params = new URLSearchParams();
-  if (startDate) params.set("start_date", startDate);
-  if (endDate) params.set("end_date", endDate);
-  const qs = params.toString();
-  return api.get(`/accounts/${accountId}/history${qs ? `?${qs}` : ""}`);
+  return api.get(`/accounts/${accountId}/history`, {
+    params: {
+      start_date: startDate || undefined,
+      end_date: endDate || undefined,
+    },
+  });
 }
 
 export const snapshotAccount = (accountId) =>
   api.post(`/accounts/${accountId}/snapshot`);
+
+// ==================== Exchange Rates ====================
+
+export function getLatestExchangeRate({
+  baseCurrency,
+  targetCurrency = "VND",
+  rateType = "transfer_buy",
+  source = "VCB",
+}) {
+  return api.get("/exchange-rates/latest", {
+    params: {
+      base_currency: baseCurrency,
+      target_currency: targetCurrency,
+      rate_type: rateType,
+      source,
+    },
+  });
+}
+
+export const syncExchangeRates = () => api.post("/exchange-rates/sync");

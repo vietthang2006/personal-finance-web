@@ -1,15 +1,8 @@
 import { useState } from "react";
 import { Button, FormError, Input, Select } from "@/shared/components";
+import { SUPPORTED_CURRENCIES } from "@/shared/lib/currencies";
 import { useAuth } from "@/features/auth";
 import { useUpdateProfile } from "../hooks";
-
-// Danh sách tiền tệ hợp lệ khớp với database backend
-const SUPPORTED_CURRENCIES = [
-  { code: "VND", symbol: "₫", label: "VND - Vietnamese Dong (₫)" },
-  { code: "USD", symbol: "$", label: "USD - US Dollar ($)" },
-  { code: "EUR", symbol: "€", label: "EUR - Euro (€)" },
-  { code: "GBP", symbol: "£", label: "GBP - British Pound (£)" },
-];
 
 export default function ProfileForm() {
   const { user } = useAuth();

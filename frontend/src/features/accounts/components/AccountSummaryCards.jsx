@@ -1,6 +1,7 @@
+import { Button } from "@/shared/components";
 import { formatMoney } from "@/shared/lib/formatMoney";
 
-export default function AccountSummaryCards({ summary }) {
+export default function AccountSummaryCards({ summary, onSyncRates, syncingRates }) {
   const {
     default_currency = "VND",
     total_assets_base = 0,
@@ -71,24 +72,37 @@ export default function AccountSummaryCards({ summary }) {
       {(warnings.length > 0 || missingRateAccounts.length > 0) && (
         <div
           role="status"
-          className="rounded-lg border border-warning-border bg-warning-soft px-4 py-3 text-xs text-warning"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-soft px-4 py-3 text-xs text-warning"
         >
-          <p className="font-semibold">Lưu ý quy đổi tỷ giá:</p>
-          <ul className="mt-1 list-inside list-disc space-y-0.5">
-            {warnings.map((w, idx) => (
-              <li key={idx}>
-                {typeof w === "string" ? w : w.message ?? w.code}
-              </li>
-            ))}
-            {warnings.length === 0 &&
-              missingRateAccounts.map((acc) => (
-                <li key={acc.id}>
-                  Ví <strong>{acc.name}</strong> ({acc.currency_code}) chưa có tỷ
-                  giá quy đổi sang {default_currency}, tạm chưa tính vào tổng tài
-                  sản.
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">Lưu ý quy đổi tỷ giá:</p>
+            <ul className="mt-1 list-inside list-disc space-y-0.5">
+              {warnings.map((w, idx) => (
+                <li key={idx}>
+                  {typeof w === "string" ? w : w.message ?? w.code}
                 </li>
               ))}
-          </ul>
+              {warnings.length === 0 &&
+                missingRateAccounts.map((acc) => (
+                  <li key={acc.id}>
+                    Ví <strong>{acc.name}</strong> ({acc.currency_code}) chưa có tỷ
+                    giá quy đổi sang {default_currency}, tạm chưa tính vào tổng tài
+                    sản.
+                  </li>
+                ))}
+            </ul>
+          </div>
+
+          {onSyncRates && (
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={syncingRates}
+              onClick={onSyncRates}
+            >
+              Đồng bộ tỷ giá VCB
+            </Button>
+          )}
         </div>
       )}
     </div>

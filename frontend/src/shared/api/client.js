@@ -75,9 +75,10 @@ export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn;
 }
 
-// Chấp nhận cả hai dạng lỗi:
-//  - FastAPI mặc định: { detail: "..." } hoặc { detail: [{ loc, msg }] }
-//  - Theo kế hoạch:    { error: { code, message, details } }
+// Chấp nhận đủ 3 dạng lỗi từ backend:
+//  1. AppError / IntegrityError (app/core/errors.py): { error_code, message, details }
+//  2. Chuẩn lồng:                                     { error: { code, message, details } }
+//  3. FastAPI / Pydantic mặc định:                    { detail: "..." } hoặc { detail: [{ loc, msg }] }
 function parseError(status, data) {
   if (data?.error) {
     return new ApiError(
@@ -85,6 +86,15 @@ function parseError(status, data) {
       data.error.code ?? null,
       data.error.message ?? "Có lỗi xảy ra",
       data.error.details ?? null
+    );
+  }
+
+  if (data?.error_code || (typeof data?.message === "string" && !data?.detail)) {
+    return new ApiError(
+      status,
+      data.error_code ?? null,
+      data.message ?? "Có lỗi xảy ra",
+      data.details && Object.keys(data.details).length > 0 ? data.details : null
     );
   }
 
@@ -106,7 +116,7 @@ function parseError(status, data) {
   return new ApiError(status, null, "Có lỗi xảy ra", null);
 }
 
-export async function request(path, options = {}) {
+async function fetchWithAuthRetry(path, options = {}) {
   const tokens = tokenStorage.get();
   let res = await rawFetch(path, options, tokens?.[ACCESS_FIELD]);
 
@@ -122,11 +132,34 @@ export async function request(path, options = {}) {
     }
   }
 
+  return res;
+}
+
+export async function request(path, options = {}) {
+  const res = await fetchWithAuthRetry(path, options);
+
   if (res.status === 204) return null;
 
   const data = await res.json().catch(() => null);
   if (!res.ok) throw parseError(res.status, data);
   return data;
+}
+
+export async function downloadBlob(path, fileName = "download") {
+  const res = await fetchWithAuthRetry(path, { method: "GET" });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw parseError(res.status, data);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 // Biến { page: 1, q: "" } thành "?page=1" (bỏ giá trị rỗng)
