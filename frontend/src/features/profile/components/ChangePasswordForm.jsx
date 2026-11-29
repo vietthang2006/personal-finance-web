@@ -1,47 +1,88 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Check } from "lucide-react";
-import { Button, FormError, Input } from "@/shared/components";
-import { passwordError } from "@/shared/lib/validators";
+import { useAuth } from "@/features/auth";
+import { Button, FormError, Input, RateLimitBanner } from "@/shared/components";
+import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
+import {
+  passwordError,
+  translatePasswordServerError,
+} from "@/shared/lib/validators";
 import { useChangePassword } from "../hooks";
 
 const EMPTY = { old_password: "", new_password: "", confirm: "" };
 
 export default function ChangePasswordForm() {
+  const { user, checkSession } = useAuth();
+  const navigate = useNavigate();
   const change = useChangePassword();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState(false);
+  const { isCoolingDown, cooldownMessage, startFromError } = useRateLimitCountdown();
 
   const onChange = (e) => {
     setDone(false);
     setForm({ ...form, [e.target.name]: e.target.value });
+    setErrors((prev) => ({ ...prev, [e.target.name]: "" }));
   };
 
   function handleSubmit(e) {
     e.preventDefault();
+    if (isCoolingDown) return;
     setDone(false);
     setFormError("");
 
     const found = {};
-    if (!form.old_password) found.old_password = "Vui lòng nhập mật khẩu hiện tại";
-    const pe = passwordError(form.new_password);
+    if (!form.old_password) {
+      found.old_password = "Vui lòng nhập mật khẩu hiện tại";
+    }
+    const pe = passwordError(form.new_password, {
+      email: user?.email,
+      username: user?.username,
+      oldPassword: form.old_password,
+    });
     if (pe) found.new_password = pe;
-    if (form.confirm !== form.new_password) found.confirm = "Mật khẩu xác nhận không khớp";
+    if (form.confirm !== form.new_password) {
+      found.confirm = "Mật khẩu xác nhận không khớp";
+    }
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
     change.mutate(
       { old_password: form.old_password, new_password: form.new_password },
       {
-        onSuccess: () => {
-          setDone(true);
+        onSuccess: async () => {
           setForm(EMPTY);
+          const sessionStillValid = await checkSession();
+          if (!sessionStillValid) {
+            navigate("/login", {
+              replace: true,
+              state: { passwordChanged: true },
+            });
+            return;
+          }
+          setDone(true);
         },
         onError: (err) => {
-          if (err.status === 400) setErrors({ old_password: "Mật khẩu hiện tại không đúng" });
-          else if (err.details?.new_password) setErrors({ new_password: err.details.new_password });
-          else setFormError(err.message);
+          if (startFromError(err)) return;
+
+          if (err.status === 400) {
+            setErrors({ old_password: "Mật khẩu hiện tại không đúng" });
+            return;
+          }
+
+          const pwdRuleMsg =
+            translatePasswordServerError(err.details?.new_password) ||
+            translatePasswordServerError(err.details?.body) ||
+            translatePasswordServerError(err.message);
+
+          if (pwdRuleMsg) {
+            setErrors({ new_password: pwdRuleMsg });
+          } else {
+            setFormError(err.message || "Không thể đổi mật khẩu");
+          }
         },
       }
     );
@@ -54,15 +95,18 @@ export default function ChangePasswordForm() {
           Đổi mật khẩu
         </h2>
         <p className="mt-0.5 text-[13px] text-ink-muted">
-          Sử dụng mật khẩu mạnh để bảo vệ tài khoản của bạn.
+          Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, chữ số, ký tự đặc biệt và khác mật khẩu cũ.
         </p>
       </div>
 
+      <RateLimitBanner message={cooldownMessage} />
       <FormError message={formError} />
       {done && (
         <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-          <span>Đã đổi mật khẩu.</span>
+          <span>
+            Đã đổi mật khẩu thành công. Các phiên đăng nhập trên thiết bị khác đã được thu hồi.
+          </span>
         </p>
       )}
 
@@ -70,6 +114,7 @@ export default function ChangePasswordForm() {
         label="Mật khẩu hiện tại"
         name="old_password"
         type="password"
+        maxLength={72}
         autoComplete="current-password"
         className="bg-shell"
         value={form.old_password}
@@ -81,6 +126,7 @@ export default function ChangePasswordForm() {
           label="Mật khẩu mới"
           name="new_password"
           type="password"
+          maxLength={72}
           autoComplete="new-password"
           className="bg-shell"
           value={form.new_password}
@@ -91,6 +137,7 @@ export default function ChangePasswordForm() {
           label="Nhập lại mật khẩu mới"
           name="confirm"
           type="password"
+          maxLength={72}
           autoComplete="new-password"
           className="bg-shell"
           value={form.confirm}
@@ -100,7 +147,7 @@ export default function ChangePasswordForm() {
       </div>
 
       <div className="mt-2 flex justify-end">
-        <Button type="submit" loading={change.isPending}>
+        <Button type="submit" loading={change.isPending} disabled={isCoolingDown}>
           Đổi mật khẩu
         </Button>
       </div>

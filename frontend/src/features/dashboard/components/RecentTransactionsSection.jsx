@@ -121,6 +121,7 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
       subtitle="5 phát sinh mới nhất gồm thu, chi và chuyển khoản"
       actionLabel="Xem tất cả"
       actionTo="/transactions"
+      className="h-full"
     >
       {isLoading ? (
         <RecentListSkeleton />
@@ -224,15 +225,13 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
                     cat?.name ??
                     (item.source === "goal"
                       ? "Trích quỹ mục tiêu"
-                      : "Chưa phân loại");
-                  const titleText =
-                    item.merchant?.trim() ||
-                    item.description?.trim() ||
-                    categoryLabel;
-                  const secondaryDesc =
-                    item.merchant?.trim() && item.description?.trim()
-                      ? item.description.trim()
-                      : null;
+                      : item.entryType === "expense"
+                        ? "Chi tiêu"
+                        : "Thu nhập");
+                  const merchantText = item.merchant?.trim() || "";
+                  const subParts = [];
+                  if (merchantText) subParts.push(merchantText);
+                  subParts.push(acc?.name ?? "Ví cá nhân");
 
                   return (
                     <li
@@ -246,12 +245,11 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
                           size="md"
                         />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-ink-primary">
-                            {titleText}
+                          <p className="truncate text-sm font-semibold text-ink-primary">
+                            {categoryLabel}
                           </p>
                           <p className="mt-0.5 truncate text-xs text-ink-muted">
-                            {categoryLabel} · {acc?.name ?? "Ví cá nhân"}
-                            {secondaryDesc ? ` · ${secondaryDesc}` : ""}
+                            {subParts.join(" · ")}
                           </p>
                         </div>
                       </div>

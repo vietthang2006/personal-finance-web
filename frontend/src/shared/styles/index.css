@@ -233,3 +233,26 @@
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
+
+.goal-scroll-row {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-brand-200) var(--color-brand-50);
+}
+
+.goal-scroll-row::-webkit-scrollbar {
+  height: 8px;
+}
+
+.goal-scroll-row::-webkit-scrollbar-track {
+  background: var(--color-brand-50);
+  border-radius: 999px;
+}
+
+.goal-scroll-row::-webkit-scrollbar-thumb {
+  background: var(--color-brand-200);
+  border-radius: 999px;
+}
+
+.goal-scroll-row::-webkit-scrollbar-thumb:hover {
+  background: var(--color-brand-400);
+}

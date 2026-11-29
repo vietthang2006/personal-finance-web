@@ -1,19 +1,33 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Button, ErrorState, FormError, Input } from "@/shared/components";
-import { passwordError } from "@/shared/lib/validators";
+import {
+  Button,
+  ErrorState,
+  FormError,
+  Input,
+  RateLimitBanner,
+} from "@/shared/components";
+import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
+import {
+  passwordError,
+  translatePasswordServerError,
+} from "@/shared/lib/validators";
 import * as authApi from "../api";
+import { useAuth } from "../authContext";
+import { resetPasswordErrorMessage } from "../errorMessages";
 
 export default function ResetPasswordPage() {
   const [params] = useSearchParams();
   const token = params.get("token");
   const navigate = useNavigate();
+  const { clearSession } = useAuth();
 
   const [form, setForm] = useState({ password: "", confirm: "" });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [expired, setExpired] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const { isCoolingDown, cooldownMessage, startFromError } = useRateLimitCountdown();
 
   if (!token || expired) {
     return (
@@ -31,10 +45,14 @@ export default function ResetPasswordPage() {
     );
   }
 
-  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const onChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+    setErrors((prev) => ({ ...prev, [e.target.name]: "" }));
+  };
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (isCoolingDown) return;
     setFormError("");
 
     const found = {};
@@ -47,10 +65,26 @@ export default function ResetPasswordPage() {
     setSubmitting(true);
     try {
       await authApi.resetPassword(token, form.password);
+      // Backend thu hồi toàn bộ phiên cũ khi đặt lại mật khẩu thành công
+      clearSession();
       navigate("/login", { replace: true, state: { resetDone: true } });
     } catch (err) {
-      if (err.status === 401) setExpired(true);
-      else setFormError(err.message);
+      if (startFromError(err)) {
+        setSubmitting(false);
+        return;
+      }
+      const pwdRuleMsg =
+        translatePasswordServerError(err.details?.new_password) ||
+        translatePasswordServerError(err.details?.body) ||
+        translatePasswordServerError(err.message);
+
+      if (pwdRuleMsg) {
+        setErrors({ password: pwdRuleMsg });
+      } else if (err.status === 401) {
+        setExpired(true);
+      } else {
+        setFormError(resetPasswordErrorMessage(err));
+      }
       setSubmitting(false);
     }
   }
@@ -62,16 +96,19 @@ export default function ResetPasswordPage() {
           Đặt lại mật khẩu
         </h2>
         <p className="mt-1.5 text-[13px] text-ink-muted">
-          Thiết lập mật khẩu mới cho tài khoản của bạn.
+          Thiết lập mật khẩu mới đủ mạnh cho tài khoản của bạn.
         </p>
       </div>
 
+      <RateLimitBanner message={cooldownMessage} />
       <FormError message={formError} />
       <Input
         label="Mật khẩu mới"
         name="password"
         type="password"
+        maxLength={72}
         autoComplete="new-password"
+        placeholder="Tối thiểu 8 ký tự, gồm hoa, thường, số & ký tự đặc biệt…"
         value={form.password}
         onChange={onChange}
         error={errors.password}
@@ -80,12 +117,19 @@ export default function ResetPasswordPage() {
         label="Nhập lại mật khẩu mới"
         name="confirm"
         type="password"
+        maxLength={72}
         autoComplete="new-password"
         value={form.confirm}
         onChange={onChange}
         error={errors.confirm}
       />
-      <Button type="submit" block loading={submitting} className="mt-2">
+      <Button
+        type="submit"
+        block
+        loading={submitting}
+        disabled={isCoolingDown}
+        className="mt-2"
+      >
         Đặt lại mật khẩu
       </Button>
     </form>

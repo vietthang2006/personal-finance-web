@@ -94,7 +94,7 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-primary xl:p-5">
+    <div className="min-h-screen w-full bg-shell text-ink-primary">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-glow"
@@ -102,11 +102,11 @@ export default function AppLayout() {
         Chuyển đến nội dung chính
       </a>
 
-      <div className="mx-auto flex min-h-screen w-full max-w-[1440px] flex-col bg-shell lg:flex-row xl:min-h-[calc(100vh-2.5rem)] xl:overflow-clip xl:rounded-[28px] xl:shadow-shell">
+      <div className="flex min-h-screen w-full flex-col bg-shell lg:flex-row">
         {/* Sidebar dọc trên desktop (>= 1024px) */}
         <aside
           aria-label="Thanh điều hướng bên"
-          className="hidden w-[248px] shrink-0 flex-col justify-between border-r border-border-soft bg-shell px-4 py-6 lg:flex"
+          className="hidden w-[240px] shrink-0 flex-col justify-between border-r border-border-soft bg-shell px-4 py-6 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto"
         >
           <div className="space-y-8">
             {/* Thương hiệu */}

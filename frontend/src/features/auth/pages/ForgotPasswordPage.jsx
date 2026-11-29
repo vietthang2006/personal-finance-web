@@ -1,24 +1,30 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
-import { Button, FormError, Input } from "@/shared/components";
+import { Button, FormError, Input, RateLimitBanner } from "@/shared/components";
+import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
 import * as authApi from "../api";
+import { forgotPasswordErrorMessage } from "../errorMessages";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const { isCoolingDown, cooldownMessage, startFromError } = useRateLimitCountdown();
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (isCoolingDown) return;
     setError("");
     setSubmitting(true);
     try {
       const res = await authApi.forgotPassword(email.trim());
-      setMessage(res?.message ?? "Nếu email hợp lệ, hướng dẫn đã được gửi.");
+      setMessage(res?.message ?? "Nếu email hợp lệ, hướng dẫn đặt lại mật khẩu đã được gửi.");
     } catch (err) {
-      setError(err.code === "NETWORK_ERROR" ? "Không kết nối được máy chủ" : err.message);
+      if (!startFromError(err)) {
+        setError(forgotPasswordErrorMessage(err));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -54,6 +60,7 @@ export default function ForgotPasswordPage() {
         </p>
       </div>
 
+      <RateLimitBanner message={cooldownMessage} />
       <FormError message={error} />
       <Input
         label="Email"
@@ -65,7 +72,7 @@ export default function ForgotPasswordPage() {
         onChange={(e) => setEmail(e.target.value)}
         required
       />
-      <Button type="submit" block loading={submitting}>
+      <Button type="submit" block loading={submitting} disabled={isCoolingDown}>
         Gửi hướng dẫn
       </Button>
       <p className="mt-6 border-t border-border-soft pt-5 text-center text-[13px]">

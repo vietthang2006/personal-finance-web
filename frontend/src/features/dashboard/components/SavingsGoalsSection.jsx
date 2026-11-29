@@ -62,6 +62,7 @@ const SavingsGoalsSection = memo(function SavingsGoalsSection({
       subtitle="Tiến độ tích lũy và hạn hoàn thành"
       actionLabel="Xem tất cả"
       actionTo="/goals"
+      className="h-full"
     >
       {isLoading ? (
         <GoalsSkeleton />

@@ -7,6 +7,7 @@ export { default as EmptyState } from "./EmptyState";
 export { default as ErrorState } from "./ErrorState";
 export { default as PlaceholderPage } from "./PlaceholderPage";
 export { default as FormError } from "./FormError";
+export { default as RateLimitBanner } from "./RateLimitBanner";
 export { default as Card } from "./Card";
 export { default as Badge } from "./Badge";
 export { default as SegmentedControl } from "./SegmentedControl";

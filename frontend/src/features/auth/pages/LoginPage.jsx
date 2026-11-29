@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Check } from "lucide-react";
-import { Button, FormError, Input } from "@/shared/components";
+import { Button, FormError, Input, RateLimitBanner } from "@/shared/components";
+import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
 import { useAuth } from "../authContext";
 import { loginErrorMessage } from "../errorMessages";
 
@@ -11,17 +12,21 @@ export default function LoginPage() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const { isCoolingDown, cooldownMessage, startFromError } = useRateLimitCountdown();
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (isCoolingDown) return;
     setError("");
     setSubmitting(true);
     try {
       await login({ email: form.email.trim(), password: form.password });
     } catch (err) {
-      setError(loginErrorMessage(err));
+      if (!startFromError(err)) {
+        setError(loginErrorMessage(err));
+      }
       setSubmitting(false);
     }
   }
@@ -43,6 +48,14 @@ export default function LoginPage() {
           <span>Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</span>
         </p>
       )}
+      {location.state?.passwordChanged && (
+        <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-xs font-medium text-income">
+          <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <span>Đã đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.</span>
+        </p>
+      )}
+
+      <RateLimitBanner message={cooldownMessage} />
       <FormError message={error} />
 
       <Input
@@ -76,7 +89,7 @@ export default function LoginPage() {
         </Link>
       </div>
 
-      <Button type="submit" block loading={submitting}>
+      <Button type="submit" block loading={submitting} disabled={isCoolingDown}>
         Đăng nhập
       </Button>
 

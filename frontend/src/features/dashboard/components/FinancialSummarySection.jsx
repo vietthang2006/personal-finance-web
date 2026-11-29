@@ -332,7 +332,7 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
               to="/accounts"
               className="shrink-0 rounded-full bg-shell px-3.5 py-1.5 text-xs font-semibold text-ink-primary shadow-2xs transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
-              Đồng bộ tỷ giá
+              Tra cứu tỷ giá
             </Link>
           ) : null}
         </div>

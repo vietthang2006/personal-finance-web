@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowDownLeft,
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  Eye,
   FileUp,
   Lock,
   Paperclip,
@@ -30,9 +31,11 @@ import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import CategoriesTab from "../components/CategoriesTab";
 import DeleteTransactionModal from "../components/DeleteTransactionModal";
+import DeleteTransactionsBulkModal from "../components/DeleteTransactionsBulkModal";
 import TagsTab from "../components/TagsTab";
 import TransactionDetailModal from "../components/TransactionDetailModal";
 import TransactionFormModal from "../components/TransactionFormModal";
+import TransactionInfoModal from "../components/TransactionInfoModal";
 import TransfersTab from "../components/TransfersTab";
 import { transactionErrorMessage } from "../errorMessages";
 import { useCategories, useTransactions } from "../hooks";
@@ -45,6 +48,12 @@ const TABS = [
 ];
 
 const TAB_OPTIONS = TABS.map((t) => ({ value: t.id, label: t.label }));
+
+const SOURCE_LABELS = {
+  import: "Sao kê",
+  goal: "Mục tiêu",
+  loan: "Khoản vay",
+};
 
 const PAGE_SIZE = 20;
 
@@ -66,8 +75,12 @@ export default function TransactionsPage() {
   const page = Math.max(1, Number(filters.page) || 1);
 
   const [formState, setFormState] = useState(null); // null | { transaction: tx | null }
+  const [viewingTx, setViewingTx] = useState(null);
   const [detailTx, setDetailTx] = useState(null);
   const [deletingTx, setDeletingTx] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkDeletingTxs, setBulkDeletingTxs] = useState(null);
+  const selectAllRef = useRef(null);
 
   const { data: accountsData } = useAccounts({ includeArchived: true });
   const accounts = useMemo(
@@ -97,6 +110,52 @@ export default function TransactionsPage() {
     error,
     refetch,
   } = useTransactions(queryParams);
+
+  const deletableTransactions = useMemo(
+    () =>
+      transactions.filter(
+        (tx) => tx.source !== "goal" && tx.source !== "loan"
+      ),
+    [transactions]
+  );
+
+  const selectedIdSet = useMemo(() => {
+    const allowed = new Set(deletableTransactions.map((t) => t.id));
+    return new Set(selectedIds.filter((id) => allowed.has(id)));
+  }, [deletableTransactions, selectedIds]);
+
+  const selectedTransactions = useMemo(
+    () => deletableTransactions.filter((t) => selectedIdSet.has(t.id)),
+    [deletableTransactions, selectedIdSet]
+  );
+
+  const allDeletableSelected =
+    deletableTransactions.length > 0 &&
+    selectedTransactions.length === deletableTransactions.length;
+  const someDeletableSelected =
+    selectedTransactions.length > 0 && !allDeletableSelected;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someDeletableSelected;
+    }
+  }, [someDeletableSelected]);
+
+  function toggleSelectAll() {
+    if (allDeletableSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(deletableTransactions.map((t) => t.id));
+    }
+  }
+
+  function toggleSelectRow(txId) {
+    setSelectedIds((prev) =>
+      prev.includes(txId)
+        ? prev.filter((id) => id !== txId)
+        : [...prev, txId]
+    );
+  }
 
   const accountMap = useMemo(
     () => Object.fromEntries(accounts.map((a) => [a.id, a])),
@@ -307,11 +366,51 @@ export default function TransactionsPage() {
 
           {!isLoading && !isError && transactions.length > 0 && (
             <Card tint="default" padding="none">
+              {selectedTransactions.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft bg-brand-50/75 px-5 py-3">
+                  <span className="text-[13px] font-medium text-ink-primary tabular-nums">
+                    Đã chọn{" "}
+                    <strong className="font-semibold text-brand-700">
+                      {selectedTransactions.length}
+                    </strong>{" "}
+                    giao dịch
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedIds([])}
+                    >
+                      Bỏ chọn
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => setBulkDeletingTxs(selectedTransactions)}
+                    >
+                      <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Xóa {selectedTransactions.length} giao dịch</span>
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="sticky top-0 z-10 bg-surface text-xs font-medium text-ink-muted">
                     <tr>
-                      <th className="px-5 py-4 font-medium">Giao dịch</th>
+                      <th className="w-11 py-4 pl-5 pr-2">
+                        <input
+                          ref={selectAllRef}
+                          type="checkbox"
+                          checked={allDeletableSelected}
+                          disabled={deletableTransactions.length === 0}
+                          onChange={toggleSelectAll}
+                          aria-label="Chọn tất cả giao dịch có thể xóa trên trang"
+                          className="size-4 cursor-pointer rounded border-border-strong accent-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        />
+                      </th>
+                      <th className="px-4 py-4 font-medium">Giao dịch</th>
                       <th className="hidden px-4 py-4 font-medium md:table-cell">Ví</th>
                       <th className="hidden px-4 py-4 font-medium sm:table-cell">Ngày</th>
                       <th className="px-4 py-4 text-right font-medium">Số tiền</th>
@@ -326,13 +425,36 @@ export default function TransactionsPage() {
                       const isLockedSource =
                         tx.source === "goal" || tx.source === "loan";
                       const TypeIcon = isExpense ? ArrowUpRight : ArrowDownLeft;
+                      const categoryLabel =
+                        cat?.name ?? (isExpense ? "Chi tiêu" : "Thu nhập");
+                      const merchantText = tx.merchant?.trim() || "";
+
+                      const isSelected = selectedIdSet.has(tx.id);
 
                       return (
                         <tr
                           key={tx.id}
-                          className="transition-colors duration-200 hover:bg-shell"
+                          className={[
+                            "transition-colors duration-200",
+                            isSelected ? "bg-brand-50/50 hover:bg-brand-50/80" : "hover:bg-shell",
+                          ].join(" ")}
                         >
-                          <td className="px-5 py-3.5">
+                          <td className="w-11 py-3.5 pl-5 pr-2">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              disabled={isLockedSource}
+                              onChange={() => toggleSelectRow(tx.id)}
+                              aria-label={`Chọn giao dịch ${categoryLabel}`}
+                              title={
+                                isLockedSource
+                                  ? "Giao dịch liên kết Mục tiêu / Khoản vay không thể xóa trực tiếp"
+                                  : "Chọn giao dịch"
+                              }
+                              className="size-4 cursor-pointer rounded border-border-strong accent-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                            />
+                          </td>
+                          <td className="px-4 py-3.5">
                             <div className="flex min-w-0 items-center gap-3.5">
                               <Avatar
                                 icon={<TypeIcon strokeWidth={1.85} />}
@@ -340,31 +462,39 @@ export default function TransactionsPage() {
                                 size="md"
                               />
                               <div className="min-w-0">
-                                <p className="truncate font-medium text-ink-primary">
-                                  {tx.merchant || tx.description || cat?.name || "—"}
+                                <p className="truncate font-semibold text-ink-primary">
+                                  {categoryLabel}
                                 </p>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
-                                  <span>{cat?.name ?? "Chưa phân loại"}</span>
-                                  <span className="md:hidden">
-                                    · {acc?.name ?? tx.account_id}
-                                  </span>
-                                  <span className="sm:hidden tabular-nums">
-                                    · {formatDate(tx.transaction_date)}
-                                  </span>
-                                  {tx.merchant && tx.description && (
-                                    <span className="truncate text-ink-secondary">
-                                      · {tx.description}
+                                {(merchantText || tx.source !== "manual") && (
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
+                                    {merchantText && (
+                                      <span className="truncate">{merchantText}</span>
+                                    )}
+                                    <span className="md:hidden">
+                                      {merchantText ? "· " : ""}
+                                      {acc?.name ?? tx.account_id}
                                     </span>
-                                  )}
-                                  {tx.source !== "manual" && (
-                                    <Badge
-                                      variant="neutral"
-                                      icon={isLockedSource ? <Lock strokeWidth={1.8} /> : null}
-                                    >
-                                      {tx.source}
-                                    </Badge>
-                                  )}
-                                </div>
+                                    <span className="sm:hidden tabular-nums">
+                                      · {formatDate(tx.transaction_date)}
+                                    </span>
+                                    {tx.source !== "manual" && (
+                                      <Badge
+                                        variant="neutral"
+                                        icon={isLockedSource ? <Lock strokeWidth={1.8} /> : null}
+                                      >
+                                        {SOURCE_LABELS[tx.source] ?? tx.source}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                )}
+                                {!merchantText && tx.source === "manual" && (
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted md:hidden">
+                                    <span>{acc?.name ?? tx.account_id}</span>
+                                    <span className="sm:hidden tabular-nums">
+                                      · {formatDate(tx.transaction_date)}
+                                    </span>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </td>
@@ -394,6 +524,16 @@ export default function TransactionsPage() {
 
                           <td className="whitespace-nowrap px-5 py-3.5 text-right">
                             <div className="inline-flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setViewingTx(tx)}
+                                aria-label="Chi tiết giao dịch"
+                                title="Chi tiết giao dịch"
+                              >
+                                <Eye className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                                <span className="hidden xl:inline">Chi tiết</span>
+                              </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -481,6 +621,19 @@ export default function TransactionsPage() {
         />
       )}
 
+      {viewingTx && (
+        <TransactionInfoModal
+          transaction={viewingTx}
+          account={accountMap[viewingTx.account_id]}
+          category={
+            viewingTx.category_id ? categoryMap[viewingTx.category_id] : null
+          }
+          onClose={() => setViewingTx(null)}
+          onEdit={(tx) => setFormState({ transaction: tx })}
+          onOpenAttachments={(tx) => setDetailTx(tx)}
+        />
+      )}
+
       {detailTx && (
         <TransactionDetailModal
           transaction={detailTx}
@@ -492,6 +645,20 @@ export default function TransactionsPage() {
         <DeleteTransactionModal
           transaction={deletingTx}
           onClose={() => setDeletingTx(null)}
+        />
+      )}
+
+      {bulkDeletingTxs && (
+        <DeleteTransactionsBulkModal
+          transactions={bulkDeletingTxs}
+          onClose={() => setBulkDeletingTxs(null)}
+          onDeleted={(deletedIds) => {
+            if (deletedIds?.length) {
+              setSelectedIds((prev) =>
+                prev.filter((id) => !deletedIds.includes(id))
+              );
+            }
+          }}
         />
       )}
     </section>

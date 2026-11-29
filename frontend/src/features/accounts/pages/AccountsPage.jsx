@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowLeftRight, Plus } from "lucide-react";
+import { useAuth } from "@/features/auth";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
 import {
   Button,
@@ -35,6 +36,9 @@ const ARCHIVE_OPTIONS = [
 ];
 
 export default function AccountsPage() {
+  const { user } = useAuth();
+  const isAdmin = Array.isArray(user?.roles) && user.roles.includes("admin");
+
   const [urlFilters, setUrlFilters] = useUrlFilters(URL_DEFAULTS);
   const showArchivedOnly = urlFilters.archived === "true";
   const kindFilter = urlFilters.kind || "all";
@@ -140,7 +144,7 @@ export default function AccountsPage() {
         <>
           <AccountSummaryCards
             summary={data}
-            onSyncRates={handleQuickSyncRates}
+            onSyncRates={isAdmin ? handleQuickSyncRates : undefined}
             syncingRates={syncRatesMutation.isPending}
           />
 

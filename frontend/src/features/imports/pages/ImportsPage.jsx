@@ -7,10 +7,13 @@ import {
   Clock,
   Download,
   FileSpreadsheet,
+  RotateCcw,
+  Trash2,
   UploadCloud,
   X,
 } from "lucide-react";
 import { useAccounts } from "@/features/accounts";
+import { useAuth } from "@/features/auth";
 import {
   Badge,
   Button,
@@ -18,6 +21,7 @@ import {
   EmptyState,
   ErrorState,
   FormError,
+  Modal,
   Select,
   Spinner,
 } from "@/shared/components";
@@ -32,6 +36,13 @@ import {
   useImportBatches,
   usePreviewImport,
 } from "../hooks";
+import {
+  STATEMENT_TEMPLATES,
+  buildNormalizedImportFile,
+  buildVietcombankSampleXlsxBlob,
+  getStatementTemplate,
+  parseVietcombankFile,
+} from "../statementTemplates";
 
 const PAGE_SIZE = 20;
 
@@ -120,21 +131,28 @@ function BatchStepper({ status }) {
   );
 }
 
-function downloadSampleCsv() {
-  const sample = [
-    "transaction_date,kind,amount,merchant,description",
-    "2026-11-25,expense,65000,Highlands Coffee,Cafe sang",
-    "2026-11-26,expense,185000,Grab,Di chuyen cong tac",
-    "2026-11-27,income,15000000,Cong ty ABC,Luong thang 11",
-  ].join("\n");
+function downloadSampleFile(templateId = "standard") {
+  const isVcb = templateId === "vietcombank";
+  const blob = isVcb
+    ? buildVietcombankSampleXlsxBlob()
+    : new Blob(
+        [
+          `\uFEFF${[
+            "transaction_date,kind,amount,merchant,description",
+            "2026-11-25,expense,65000,Highlands Coffee,Cafe sang",
+            "2026-11-26,expense,185000,Grab,Di chuyen cong tac",
+            "2026-11-27,income,15000000,Cong ty ABC,Luong thang 11",
+          ].join("\n")}`,
+        ],
+        { type: "text/csv;charset=utf-8;" }
+      );
 
-  const blob = new Blob([`\uFEFF${sample}`], {
-    type: "text/csv;charset=utf-8;",
-  });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "mau-sao-ke-giao-dich.csv";
+  a.download = isVcb
+    ? "mau-sao-ke-vietcombank.xlsx"
+    : "mau-sao-ke-giao-dich.csv";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -142,6 +160,9 @@ function downloadSampleCsv() {
 }
 
 export default function ImportsPage() {
+  const { user } = useAuth();
+  const hiddenStorageKey = `pf_hidden_import_batches_${user?.id || "anon"}`;
+
   const [filters, setFilters, resetFilters] = useUrlFilters(URL_DEFAULTS);
   const page = Math.max(1, Number(filters.page) || 1);
 
@@ -165,12 +186,32 @@ export default function ImportsPage() {
   const effectiveUploadAccountId =
     selectedAccountId || activeAccounts[0]?.id || "";
 
+  const [selectedTemplateId, setSelectedTemplateId] = useState(
+    STATEMENT_TEMPLATES[0].id
+  );
+  const selectedTemplate = useMemo(
+    () => getStatementTemplate(selectedTemplateId),
+    [selectedTemplateId]
+  );
+
   const [selectedFile, setSelectedFile] = useState(null);
+  const [parsedTemplateInfo, setParsedTemplateInfo] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [confirmBanner, setConfirmBanner] = useState("");
   const [reviewingBatchId, setReviewingBatchId] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
+  const [hiddenBatchIds, setHiddenBatchIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem(hiddenStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [deleteConfirmState, setDeleteConfirmState] = useState(null); // null | { mode: "single", batch } | { mode: "all" }
+  const [isClearingHistory, setIsClearingHistory] = useState(false);
 
   const previewMutation = usePreviewImport();
   const cancelMutation = useCancelImport();
@@ -192,15 +233,60 @@ export default function ImportsPage() {
     refetch,
   } = useImportBatches(batchQueryParams);
 
-  function validateAndSetFile(file, resetInput) {
+  const visibleBatches = useMemo(() => {
+    if (hiddenBatchIds.length === 0) return batches;
+    const hiddenSet = new Set(hiddenBatchIds);
+    return batches.filter((b) => !hiddenSet.has(b.id));
+  }, [batches, hiddenBatchIds]);
+
+  function persistHiddenBatchIds(nextIds) {
+    setHiddenBatchIds(nextIds);
+    try {
+      localStorage.setItem(hiddenStorageKey, JSON.stringify(nextIds));
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn storage
+    }
+  }
+
+  async function parseTemplateFile(file, templateId) {
+    if (templateId !== "vietcombank") {
+      setParsedTemplateInfo(null);
+      return true;
+    }
+
+    try {
+      const { transactions, summary } = await parseVietcombankFile(file);
+      const normalizedFile = buildNormalizedImportFile(transactions, file.name);
+      setParsedTemplateInfo({ summary, normalizedFile });
+      return true;
+    } catch (err) {
+      setParsedTemplateInfo(null);
+      setSelectedFile(null);
+      setUploadError(
+        err?.message || "Không thể phân tích tệp sao kê theo mẫu Vietcombank."
+      );
+      return false;
+    }
+  }
+
+  async function validateAndSetFile(file, resetInput) {
     setUploadError("");
     setConfirmBanner("");
+    setParsedTemplateInfo(null);
     if (!file) {
       setSelectedFile(null);
       return;
     }
     const lower = file.name.toLowerCase();
-    if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
+    if (selectedTemplateId === "vietcombank") {
+      if (!lower.endsWith(".xlsx") && !lower.endsWith(".xls") && !lower.endsWith(".csv")) {
+        setUploadError(
+          "Mẫu sao kê Vietcombank hỗ trợ tệp định dạng .xlsx, .xls hoặc .csv."
+        );
+        if (resetInput) resetInput();
+        return;
+      }
+    } else if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
       setUploadError("Chỉ hỗ trợ tệp sao kê định dạng .csv hoặc .xlsx.");
       if (resetInput) resetInput();
       return;
@@ -211,6 +297,16 @@ export default function ImportsPage() {
       return;
     }
     setSelectedFile(file);
+    const ok = await parseTemplateFile(file, selectedTemplateId);
+    if (!ok && resetInput) resetInput();
+  }
+
+  function handleTemplateChange(nextTemplateId) {
+    setSelectedTemplateId(nextTemplateId);
+    setUploadError("");
+    setConfirmBanner("");
+    setSelectedFile(null);
+    setParsedTemplateInfo(null);
   }
 
   function handleFileChange(e) {
@@ -237,15 +333,28 @@ export default function ImportsPage() {
       return;
     }
     if (!selectedFile) {
-      setUploadError("Vui lòng chọn tệp CSV hoặc XLSX cần tải lên.");
+      setUploadError("Vui lòng chọn tệp sao kê cần tải lên.");
+      return;
+    }
+
+    const fileToUpload =
+      selectedTemplateId === "vietcombank"
+        ? parsedTemplateInfo?.normalizedFile
+        : selectedFile;
+
+    if (!fileToUpload) {
+      setUploadError(
+        "Chưa thể chuẩn hóa dữ liệu từ tệp sao kê đã chọn. Vui lòng chọn lại tệp."
+      );
       return;
     }
 
     previewMutation.mutate(
-      { accountId: effectiveUploadAccountId, file: selectedFile },
+      { accountId: effectiveUploadAccountId, file: fileToUpload },
       {
         onSuccess: (preview) => {
           setSelectedFile(null);
+          setParsedTemplateInfo(null);
           setReviewingBatchId(preview.id);
         },
         onError: (err) => setUploadError(importErrorMessage(err)),
@@ -262,6 +371,49 @@ export default function ImportsPage() {
     });
   }
 
+  async function handleConfirmDeleteHistory() {
+    if (!deleteConfirmState) return;
+    setUploadError("");
+
+    if (deleteConfirmState.mode === "single") {
+      const target = deleteConfirmState.batch;
+      if (target.status !== "confirmed") {
+        setCancellingId(target.id);
+        cancelMutation.mutate(target.id, {
+          onSuccess: () => setDeleteConfirmState(null),
+          onError: (err) => setUploadError(importErrorMessage(err)),
+          onSettled: () => setCancellingId(null),
+        });
+      } else {
+        const nextHidden = Array.from(new Set([...hiddenBatchIds, target.id]));
+        persistHiddenBatchIds(nextHidden);
+        setDeleteConfirmState(null);
+      }
+      return;
+    }
+
+    if (deleteConfirmState.mode === "all") {
+      setIsClearingHistory(true);
+      const nextHidden = new Set(hiddenBatchIds);
+      try {
+        for (let i = 0; i < visibleBatches.length; i += 1) {
+          const b = visibleBatches[i];
+          if (b.status !== "confirmed") {
+            await cancelMutation.mutateAsync(b.id);
+          } else {
+            nextHidden.add(b.id);
+          }
+        }
+        persistHiddenBatchIds(Array.from(nextHidden));
+        setDeleteConfirmState(null);
+      } catch (err) {
+        setUploadError(importErrorMessage(err));
+      } finally {
+        setIsClearingHistory(false);
+      }
+    }
+  }
+
   return (
     <section className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -274,9 +426,16 @@ export default function ImportsPage() {
           </p>
         </div>
 
-        <Button variant="secondary" onClick={downloadSampleCsv}>
+        <Button
+          variant="secondary"
+          onClick={() => downloadSampleFile(selectedTemplateId)}
+        >
           <Download className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          <span>Tải tệp CSV mẫu</span>
+          <span>
+            {selectedTemplateId === "vietcombank"
+              ? "Tải mẫu XLSX Vietcombank"
+              : "Tải tệp CSV mẫu"}
+          </span>
         </Button>
       </header>
 
@@ -329,10 +488,7 @@ export default function ImportsPage() {
                     Kéo thả tệp sao kê vào đây hoặc bấm để chọn
                   </p>
                   <p className="mt-1 text-xs text-ink-muted">
-                    Hỗ trợ .csv (UTF-8) và .xlsx tối đa 10 MB · Cột bắt buộc:{" "}
-                    <span className="font-mono text-ink-secondary">
-                      transaction_date, kind, amount
-                    </span>
+                    {selectedTemplate.hint}
                   </p>
                 </>
               )}
@@ -340,14 +496,43 @@ export default function ImportsPage() {
               <input
                 id="imp-file"
                 type="file"
-                accept=".csv,.xlsx"
+                accept={selectedTemplate.accept}
                 onChange={handleFileChange}
                 className="sr-only"
               />
             </label>
+
+            {parsedTemplateInfo && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-income-bg/75 px-4 py-2.5 text-xs text-ink-primary">
+                <span className="font-medium text-income">
+                  Đã lọc {parsedTemplateInfo.summary.totalRows} giao dịch hợp lệ từ sao kê {selectedTemplate.shortLabel}
+                </span>
+                <span className="tabular-nums text-ink-secondary">
+                  {parsedTemplateInfo.summary.incomeCount} thu nhập ·{" "}
+                  {parsedTemplateInfo.summary.expenseCount} chi tiêu
+                  {parsedTemplateInfo.summary.skippedRows > 0
+                    ? ` · Bỏ qua ${parsedTemplateInfo.summary.skippedRows} dòng trống/khác`
+                    : ""}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col justify-between gap-4 lg:col-span-5">
+            <Select
+              id="imp-template"
+              label="Mẫu sao kê *"
+              className="bg-shell"
+              value={selectedTemplateId}
+              onChange={(e) => handleTemplateChange(e.target.value)}
+            >
+              {STATEMENT_TEMPLATES.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.name}
+                </option>
+              ))}
+            </Select>
+
             <Select
               id="imp-account"
               label="Ví nhận sao kê *"
@@ -414,6 +599,30 @@ export default function ImportsPage() {
               </Button>
             )}
           </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {hiddenBatchIds.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => persistHiddenBatchIds([])}
+              >
+                <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Hiện lại ({hiddenBatchIds.length})</span>
+              </Button>
+            )}
+
+            {visibleBatches.length > 0 && (
+              <Button
+                variant="danger-subtle"
+                size="sm"
+                onClick={() => setDeleteConfirmState({ mode: "all" })}
+              >
+                <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Xóa lịch sử sao kê</span>
+              </Button>
+            )}
+          </div>
         </div>
 
         {isLoading && <Spinner label="Đang tải lịch sử lô sao kê…" />}
@@ -425,13 +634,13 @@ export default function ImportsPage() {
           />
         )}
 
-        {!isLoading && !isError && batches.length === 0 && (
+        {!isLoading && !isError && visibleBatches.length === 0 && (
           <EmptyState text="Chưa có đợt nhập sao kê nào." />
         )}
 
-        {!isLoading && !isError && batches.length > 0 && (
+        {!isLoading && !isError && visibleBatches.length > 0 && (
           <div className="space-y-4">
-            {batches.map((b) => {
+            {visibleBatches.map((b) => {
               const acc = accountMap[b.account_id];
               const st = STATUS_BADGE[b.status] ?? {
                 label: b.status,
@@ -477,14 +686,26 @@ export default function ImportsPage() {
                       >
                         {b.status === "staged" ? "Duyệt & Ghi sổ" : "Xem chi tiết"}
                       </Button>
-                      {b.status !== "confirmed" && (
+                      {b.status !== "confirmed" ? (
                         <Button
                           variant="danger-subtle"
                           size="sm"
                           loading={cancellingId === b.id}
                           onClick={() => handleQuickCancel(b.id)}
                         >
-                          Hủy
+                          <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <span>{b.status === "staged" ? "Hủy" : "Xóa"}</span>
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="danger-subtle"
+                          size="sm"
+                          onClick={() =>
+                            setDeleteConfirmState({ mode: "single", batch: b })
+                          }
+                        >
+                          <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <span>Xóa lịch sử</span>
                         </Button>
                       )}
                     </div>
@@ -548,6 +769,43 @@ export default function ImportsPage() {
           </div>
         )}
       </div>
+
+      {deleteConfirmState && (
+        <Modal
+          title={
+            deleteConfirmState.mode === "all"
+              ? "Xóa lịch sử sao kê"
+              : "Xóa mục lịch sử sao kê"
+          }
+          titleId="delete-import-history-title"
+          size="sm"
+          onClose={() => setDeleteConfirmState(null)}
+          disableClose={isClearingHistory || cancelMutation.isPending}
+        >
+          <p className="text-sm leading-relaxed text-ink-secondary">
+            {deleteConfirmState.mode === "all"
+              ? "Các lô chưa ghi sổ sẽ bị xóa vĩnh viễn. Các lô đã ghi sổ sẽ được ẩn khỏi danh sách lịch sử (toàn bộ giao dịch đã ghi vào sổ cái vẫn được giữ nguyên)."
+              : `Bạn có muốn xóa "${deleteConfirmState.batch.file_name}" khỏi danh sách lịch sử sao kê? Toàn bộ giao dịch đã ghi sổ từ tệp này vẫn được giữ nguyên.`}
+          </p>
+
+          <div className="mt-5 flex justify-end gap-2.5 border-t border-border-soft pt-4">
+            <Button
+              variant="secondary"
+              onClick={() => setDeleteConfirmState(null)}
+              disabled={isClearingHistory || cancelMutation.isPending}
+            >
+              Hủy
+            </Button>
+            <Button
+              variant="danger"
+              loading={isClearingHistory || cancelMutation.isPending}
+              onClick={handleConfirmDeleteHistory}
+            >
+              Xóa lịch sử
+            </Button>
+          </div>
+        </Modal>
+      )}
 
       {reviewingBatchId && (
         <ImportBatchReviewModal

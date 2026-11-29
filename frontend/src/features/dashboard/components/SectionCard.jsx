@@ -7,25 +7,33 @@ export function SectionCard({
   subtitle,
   actionLabel,
   actionTo,
+  headerRight = null,
   className = "",
   children,
 }) {
   return (
-    <Card as="section" tint="default" padding="none" className={className}>
-      <header className="flex flex-wrap items-center justify-between gap-3 px-6 pt-6 pb-3">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold tracking-[-0.01em] text-ink-primary">
+    <Card
+      as="section"
+      tint="default"
+      padding="none"
+      className={["flex flex-col", className].filter(Boolean).join(" ")}
+    >
+      <header className="flex items-start justify-between gap-3 px-6 pt-5 pb-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-lg font-semibold tracking-[-0.01em] text-ink-primary">
             {title}
           </h2>
           {subtitle ? (
-            <p className="mt-0.5 text-[13px] text-ink-muted">{subtitle}</p>
+            <p className="mt-0.5 truncate text-[13px] text-ink-muted">{subtitle}</p>
           ) : null}
         </div>
 
-        {actionLabel && actionTo ? (
+        {headerRight ? (
+          <div className="shrink-0">{headerRight}</div>
+        ) : actionLabel && actionTo ? (
           <Link
             to={actionTo}
-            className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-[13px] font-medium text-brand-700 transition-colors duration-200 hover:bg-brand-100/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-brand-700 transition-colors duration-200 hover:bg-brand-100/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
             <span>{actionLabel}</span>
             <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
@@ -33,7 +41,7 @@ export function SectionCard({
         ) : null}
       </header>
 
-      <div>{children}</div>
+      <div className="flex flex-1 flex-col">{children}</div>
     </Card>
   );
 }

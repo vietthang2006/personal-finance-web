@@ -4,6 +4,7 @@ import { Button, EmptyState, FormError, Modal, Select, Spinner } from "@/shared/
 import { formatDateTime } from "@/shared/lib/formatDate";
 import { downloadAttachment } from "../api";
 import {
+  ALLOWED_ATTACHMENT_EXTENSIONS,
   ALLOWED_ATTACHMENT_TYPES,
   MAX_ATTACHMENT_SIZE_BYTES,
   MAX_ATTACHMENTS_PER_TX,
@@ -77,12 +78,23 @@ export default function TransactionDetailModal({ transaction, onClose }) {
       setError(`Mỗi giao dịch chỉ đính kèm tối đa ${MAX_ATTACHMENTS_PER_TX} tệp.`);
       return;
     }
-    if (!ALLOWED_ATTACHMENT_TYPES.includes(file.type)) {
-      setError("Chỉ hỗ trợ tệp JPG, PNG hoặc PDF.");
+    if (file.size === 0) {
+      setError("Không thể tải lên tệp rỗng (0 byte).");
       return;
     }
     if (file.size > MAX_ATTACHMENT_SIZE_BYTES) {
-      setError("Dung lượng tệp tối đa là 10MB.");
+      setError("Dung lượng tệp vượt quá giới hạn tối đa 10MB.");
+      return;
+    }
+
+    const lowerName = (file.name || "").toLowerCase();
+    const hasAllowedExt = ALLOWED_ATTACHMENT_EXTENSIONS.some((ext) =>
+      lowerName.endsWith(ext)
+    );
+    const normalizedMime = (file.type || "").split(";")[0].trim().toLowerCase();
+
+    if (!hasAllowedExt || !ALLOWED_ATTACHMENT_TYPES.includes(normalizedMime)) {
+      setError("Chỉ hỗ trợ tệp .jpg, .jpeg, .png hoặc .pdf hợp lệ.");
       return;
     }
 
@@ -202,7 +214,7 @@ export default function TransactionDetailModal({ transaction, onClose }) {
               Hóa đơn / Chứng từ ({attachments.length}/{MAX_ATTACHMENTS_PER_TX})
             </h3>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Hỗ trợ JPG, PNG, PDF — tối đa 10 MB/tệp
+              Hỗ trợ .jpg, .jpeg, .png, .pdf — tối đa 10 MB/tệp
             </p>
           </div>
 
@@ -218,7 +230,7 @@ export default function TransactionDetailModal({ transaction, onClose }) {
             <span>{uploadMutation.isPending ? "Đang tải lên…" : "Tải hóa đơn"}</span>
             <input
               type="file"
-              accept=".jpg,.jpeg,.png,.pdf"
+              accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
               onChange={handleFileChange}
               disabled={uploadDisabled}
               className="sr-only"

@@ -27,8 +27,11 @@ export const TRANSFER_PURPOSE_MAP = {
   credit_card_payment: "Thanh toán thẻ tín dụng",
 };
 
+export const ALLOWED_ATTACHMENT_EXTENSIONS = [".jpg", ".jpeg", ".png", ".pdf"];
+
 export const ALLOWED_ATTACHMENT_TYPES = [
   "image/jpeg",
+  "image/jpg",
   "image/png",
   "application/pdf",
 ];

@@ -64,7 +64,13 @@ function ValidRowCategoryPicker({
         aria-label={`Danh mục dòng ${row.row_number}`}
         className="h-8 min-w-36 rounded-full border border-border-strong/70 bg-shell px-3 text-xs text-ink-primary focus:border-brand-600 focus:outline-none disabled:bg-brand-50"
       >
-        <option value="">-- Không gắn danh mục --</option>
+        <option value="">
+          {row.kind === "expense"
+            ? "-- Mặc định (Chi tiêu) --"
+            : row.kind === "income"
+              ? "-- Mặc định (Thu nhập) --"
+              : "-- Mặc định theo loại giao dịch --"}
+        </option>
         {matchingCategories.map((c) => (
           <option key={c.id} value={c.id}>
             {c.icon ? `${c.icon} ` : ""}

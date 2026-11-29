@@ -111,6 +111,7 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
       }
       actionLabel="Quản lý"
       actionTo="/budgets"
+      className="h-full"
     >
       {isLoading ? (
         <BudgetSkeleton />
@@ -147,7 +148,7 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
               value={overallPercent}
               label="hạn mức"
               status={overallState.gaugeStatus}
-              size={164}
+              size={152}
             />
 
             <p className="mt-3 text-sm font-semibold text-ink-primary tabular-nums">

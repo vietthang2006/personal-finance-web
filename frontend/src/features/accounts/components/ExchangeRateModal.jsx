@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Info, RefreshCw } from "lucide-react";
+import { useAuth } from "@/features/auth";
 import {
   Badge,
   Button,
@@ -18,6 +19,9 @@ import { useLatestExchangeRate, useSyncExchangeRates } from "../hooks";
 const FOREIGN_CURRENCIES = SUPPORTED_CURRENCIES.filter((c) => c.code !== "VND");
 
 export default function ExchangeRateModal({ onClose }) {
+  const { user } = useAuth();
+  const isAdmin = Array.isArray(user?.roles) && user.roles.includes("admin");
+
   const [baseCurrency, setBaseCurrency] = useState("USD");
   const [targetCurrency, setTargetCurrency] = useState("VND");
   const [rateType, setRateType] = useState("transfer_buy");
@@ -40,6 +44,7 @@ export default function ExchangeRateModal({ onClose }) {
   const syncMutation = useSyncExchangeRates();
 
   function handleSync() {
+    if (!isAdmin) return;
     setSyncError("");
     setSyncResult(null);
     syncMutation.mutate(undefined, {
@@ -54,34 +59,46 @@ export default function ExchangeRateModal({ onClose }) {
 
   return (
     <Modal
-      title="Tỷ giá ngoại tệ & Đồng bộ VCB"
-      subtitle="Tra cứu tỷ giá quy đổi và cập nhật trực tiếp từ Vietcombank"
+      title={isAdmin ? "Tỷ giá ngoại tệ & Đồng bộ VCB" : "Tra cứu tỷ giá ngoại tệ VCB"}
+      subtitle={
+        isAdmin
+          ? "Tra cứu tỷ giá quy đổi và cập nhật trực tiếp từ Vietcombank"
+          : "Tra cứu tỷ giá quy đổi từ Vietcombank đang áp dụng trên hệ thống"
+      }
       titleId="exchange-rate-modal-title"
       size="lg"
       onClose={onClose}
       disableClose={syncMutation.isPending}
     >
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-ink-primary">
-            Đồng bộ tỷ giá Vietcombank (VCB)
-          </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
-            Cập nhật tỷ giá ngoại tệ sang VND và tính lại tổng tài sản ròng (giãn
-            cách tối thiểu 5 phút/lần).
-          </p>
-        </div>
+      {isAdmin ? (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink-primary">
+              Đồng bộ tỷ giá Vietcombank (VCB)
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+              Cập nhật tỷ giá ngoại tệ sang VND và tính lại tổng tài sản ròng cho hệ thống.
+            </p>
+          </div>
 
-        <Button
-          variant="primary"
-          size="sm"
-          loading={syncMutation.isPending}
-          onClick={handleSync}
-        >
-          <RefreshCw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>Đồng bộ ngay</span>
-        </Button>
-      </div>
+          <Button
+            variant="primary"
+            size="sm"
+            loading={syncMutation.isPending}
+            onClick={handleSync}
+          >
+            <RefreshCw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span>Đồng bộ ngay</span>
+          </Button>
+        </div>
+      ) : (
+        <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-brand-50 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
+          <Info className="mt-0.5 size-4 shrink-0 text-brand-700" strokeWidth={1.75} aria-hidden="true" />
+          <span>
+            Dữ liệu tỷ giá Vietcombank (VCB) được cập nhật bởi quản trị viên hệ thống.
+          </span>
+        </div>
+      )}
 
       <FormError message={syncError} />
 
@@ -147,6 +164,7 @@ export default function ExchangeRateModal({ onClose }) {
             <EmptyState
               text={`Chưa có dữ liệu tỷ giá ${baseCurrency} → ${targetCurrency} trong hệ thống.`}
               action={
+                isAdmin &&
                 targetCurrency === "VND" && (
                   <Button
                     size="sm"

@@ -34,9 +34,11 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
   const [isEditing, setIsEditing] = useState(false);
   const [draftName, setDraftName] = useState(subcategory.name);
   const updateSubMutation = useUpdateSubcategory();
+  const canEdit = subcategory.user_id !== null && subcategory.user_id !== undefined;
 
   function handleSaveRename(e) {
     e.preventDefault();
+    if (!canEdit) return;
     const trimmed = draftName.trim();
     if (!trimmed || trimmed === subcategory.name) {
       setIsEditing(false);
@@ -58,6 +60,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
   }
 
   function handleToggleActive() {
+    if (!canEdit) return;
     onError("");
     updateSubMutation.mutate(
       {
@@ -71,7 +74,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
     );
   }
 
-  if (isEditing) {
+  if (isEditing && canEdit) {
     return (
       <form
         onSubmit={handleSaveRename}
@@ -124,27 +127,33 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
         )}
       </span>
 
-      <span className="h-3 w-px bg-border-soft" aria-hidden="true" />
+      {canEdit ? (
+        <>
+          <span className="h-3 w-px bg-border-soft" aria-hidden="true" />
 
-      <button
-        type="button"
-        onClick={() => {
-          setDraftName(subcategory.name);
-          setIsEditing(true);
-        }}
-        className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
-      >
-        Sửa
-      </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDraftName(subcategory.name);
+              setIsEditing(true);
+            }}
+            className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+          >
+            Sửa
+          </button>
 
-      <button
-        type="button"
-        disabled={updateSubMutation.isPending}
-        onClick={handleToggleActive}
-        className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-50"
-      >
-        {subcategory.is_active ? "Ẩn" : "Hiện"}
-      </button>
+          <button
+            type="button"
+            disabled={updateSubMutation.isPending}
+            onClick={handleToggleActive}
+            className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-50"
+          >
+            {subcategory.is_active ? "Ẩn" : "Hiện"}
+          </button>
+        </>
+      ) : (
+        <span className="text-[11px] text-ink-muted">Mặc định</span>
+      )}
     </div>
   );
 }

@@ -60,6 +60,31 @@ export function useDeleteTransaction() {
   });
 }
 
+export function useBulkDeleteTransactions() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (transactionIds) => {
+      const deletedIds = [];
+      const failed = [];
+      for (let i = 0; i < transactionIds.length; i += 1) {
+        const id = transactionIds[i];
+        try {
+          await api.deleteTransaction(id);
+          deletedIds.push(id);
+        } catch (err) {
+          failed.push({ id, error: err });
+        }
+      }
+      return { deletedIds, failed };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: txKeys.all });
+      qc.invalidateQueries({ queryKey: ["accounts"] });
+      qc.invalidateQueries({ queryKey: ["budgets"] });
+    },
+  });
+}
+
 // ==================== Transaction Tags ====================
 
 export function useTransactionTags(transactionId, enabled = true) {
