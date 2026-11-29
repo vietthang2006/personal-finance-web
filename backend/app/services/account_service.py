@@ -133,10 +133,11 @@ class AccountService:
             read_item.balance_base = base_bal
             account_reads.append(read_item)
 
-            if acc.current_balance < 0:
-                total_liabilities += abs(base_bal)
-            else:
-                total_assets += base_bal
+            if base_bal is not None:
+                if acc.current_balance < 0:
+                    total_liabilities += abs(base_bal)
+                else:
+                    total_assets += base_bal
 
         total_assets = round_currency(total_assets, decimal_places)
         total_liabilities = round_currency(total_liabilities, decimal_places)
