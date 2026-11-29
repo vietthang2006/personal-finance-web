@@ -167,6 +167,73 @@ class ModuleCDAdvancedTests(unittest.TestCase):
         # Net worth = 35,700,000 - 5,000,000 = 30,700,000 VND
         self.assertEqual(summary.net_worth_base, Decimal("30700000"))
 
+    # --- [ISSUE-C04] Missing Exchange Rate Returns None Instead of 1:1 ---
+    def test_issue_c04_missing_exchange_rate_returns_none_and_skips_totals(self) -> None:
+        """[ISSUE-C04] Missing rate in exchange_rates returns balance_base=None instead of 1:1 fallback."""
+        from app.repositories.accounts.currency_repository import CurrencyRepository
+
+        real_curr_repo = CurrencyRepository(self.db)
+        real_curr_repo.get_by_code = Mock(return_value=SimpleNamespace(code="EUR", decimal_places=2))
+        real_curr_repo.get_exchange_rate = Mock(return_value=None)
+
+        converted = real_curr_repo.convert_currency(Decimal("1000000.00"), "KRW", "EUR")
+        self.assertIsNone(converted)
+
+        acc_eur = SimpleNamespace(
+            id=uuid4(),
+            user_id=self.user_id,
+            name="Ví EUR",
+            kind="bank",
+            currency_code="EUR",
+            bank_name=None,
+            opening_balance=Decimal("100.00"),
+            current_balance=Decimal("100.00"),
+            allow_negative=False,
+            credit_limit=None,
+            billing_day=None,
+            due_day=None,
+            is_archived=False,
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
+        )
+        acc_krw = SimpleNamespace(
+            id=uuid4(),
+            user_id=self.user_id,
+            name="Ví KRW",
+            kind="bank",
+            currency_code="KRW",
+            bank_name=None,
+            opening_balance=Decimal("1000000.00"),
+            current_balance=Decimal("1000000.00"),
+            allow_negative=False,
+            credit_limit=None,
+            billing_day=None,
+            due_day=None,
+            is_archived=False,
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
+        )
+
+        account_repo = Mock()
+        account_repo.list_by_user.return_value = [acc_eur, acc_krw]
+
+        currency_repo = Mock()
+        currency_repo.get_by_code.return_value = SimpleNamespace(code="EUR", decimal_places=2)
+        currency_repo.convert_currency.side_effect = [Decimal("100.00"), None]
+
+        service = AccountService(
+            db=self.db,
+            account_repo=account_repo,
+            currency_repo=currency_repo,
+        )
+        summary = service.list_accounts_summary(self.user_id, default_currency="EUR")
+
+        self.assertEqual(summary.accounts[0].balance_base, Decimal("100.00"))
+        self.assertIsNone(summary.accounts[1].balance_base)
+        self.assertEqual(summary.total_assets_base, Decimal("100.00"))
+        self.assertEqual(summary.total_liabilities_base, Decimal("0.00"))
+        self.assertEqual(summary.net_worth_base, Decimal("100.00"))
+
     # --- [ISSUE-C03] Account Modification & Deletion Restrictions ---
     def test_issue_c03_account_deletion_and_modification_restrictions(self) -> None:
         """[ISSUE-C03] Block modification of kind/currency/opening_balance and block physical delete if transaction history exists."""
