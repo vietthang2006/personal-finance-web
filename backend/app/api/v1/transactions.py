@@ -17,6 +17,7 @@ from app.schemas.attachment import AttachmentRead
 from app.schemas.tag import TagRead, TransactionTagAssign
 from app.schemas.transaction import TransactionCreate, TransactionRead, TransactionUpdate
 from app.services.attachment_service import (
+    MAX_ATTACHMENT_SIZE_BYTES,
     AttachmentNotFoundError,
     AttachmentPayloadTooLargeError,
     AttachmentValidationError,
@@ -209,7 +210,7 @@ async def upload_transaction_attachment(
     db: DbSession,
     file: UploadFile = File(...),
 ) -> TransactionAttachment:
-    content = await file.read()
+    content = await file.read(MAX_ATTACHMENT_SIZE_BYTES + 1)
     try:
         return attachment_service.upload_attachment(
             user_id=user.id,
@@ -227,6 +228,8 @@ async def upload_transaction_attachment(
     except AttachmentValidationError as exc:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    finally:
+        await file.close()
 
 
 @router.get("/{transaction_id}/attachments/{attachment_id}/download")
@@ -247,6 +250,8 @@ def download_transaction_attachment(
         )
     except AttachmentNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except AttachmentValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
 
 @router.delete(
@@ -265,3 +270,6 @@ def delete_transaction_attachment(
     except AttachmentNotFoundError as exc:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except AttachmentValidationError as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc

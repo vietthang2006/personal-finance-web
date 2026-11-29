@@ -3,7 +3,12 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 from uuid import uuid4
 
-from app.schemas.category import CategoryCreate, CategoryUpdate, SubcategoryCreate
+from app.schemas.category import (
+    CategoryCreate,
+    CategoryUpdate,
+    SubcategoryCreate,
+    SubcategoryUpdate,
+)
 from app.services.category_service import (
     CategoryConflictError,
     CategoryService,
@@ -74,8 +79,57 @@ class CategoryServiceTests(unittest.TestCase):
 
         created = self.service.category_repo.create_subcategory.call_args.args[0]
         self.assertEqual(created.category_id, 10)
+        self.assertEqual(created.user_id, self.user_id)
         self.assertEqual(created.name, "Cà phê")
         self.assertIs(subcategory, created)
+        self.service.category_repo.commit.assert_called_once()
+
+    def test_update_system_default_subcategory_is_rejected(self) -> None:
+        self.service.category_repo.get_visible.return_value = SimpleNamespace(
+            id=10,
+            user_id=None,
+        )
+        self.service.category_repo.get_subcategory.return_value = SimpleNamespace(
+            id=100,
+            category_id=10,
+            user_id=None,
+            name="Ăn ngoài",
+            is_active=True,
+        )
+
+        with self.assertRaises(CategoryValidationError):
+            self.service.update_subcategory(
+                self.user_id,
+                10,
+                100,
+                SubcategoryUpdate(name="Tên khác"),
+            )
+
+        self.service.category_repo.update.assert_not_called()
+
+    def test_update_user_owned_subcategory_under_system_category_succeeds(self) -> None:
+        self.service.category_repo.get_visible.return_value = SimpleNamespace(
+            id=10,
+            user_id=None,
+        )
+        sub = SimpleNamespace(
+            id=101,
+            category_id=10,
+            user_id=self.user_id,
+            name="Trà sữa",
+            is_active=True,
+        )
+        self.service.category_repo.get_subcategory.return_value = sub
+
+        updated = self.service.update_subcategory(
+            self.user_id,
+            10,
+            101,
+            SubcategoryUpdate(name="Trà sữa ít đường", is_active=False),
+        )
+
+        self.assertEqual(updated.name, "Trà sữa ít đường")
+        self.assertFalse(updated.is_active)
         self.service.category_repo.commit.assert_called_once()
 
     def test_create_subcategory_rejects_duplicate_name(self) -> None:

@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+from collections.abc import Awaitable, Callable
+
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
@@ -18,6 +20,8 @@ origins = [
     # Thêm domain production khi bạn deploy frontend, ví dụ: "https://yourdomain.com"
 ]
 
+SENSITIVE_NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/users/me")
+
 
 app = FastAPI(
     title=settings.app_name,
@@ -30,12 +34,33 @@ app.add_exception_handler(AppError, app_error_handler)
 app.add_exception_handler(IntegrityError, integrity_error_handler)
 app.add_exception_handler(DBAPIError, dbapi_error_handler)
 
+
+@app.middleware("http")
+async def security_headers_middleware(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault(
+        "Permissions-Policy",
+        "geolocation=(), microphone=(), camera=()",
+    )
+    if request.url.path.startswith(SENSITIVE_NO_STORE_PREFIXES):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
+    expose_headers=["Retry-After"],
 )
 
 app.include_router(api_v1_router, prefix="/api/v1")

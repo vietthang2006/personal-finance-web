@@ -31,6 +31,7 @@ from app.services.attachment_service import AttachmentService
 from app.services.auth_service import AuthService
 from app.services.budget_service import BudgetService
 from app.services.category_service import CategoryService
+from app.services.email_service import EmailService
 from app.services.goal_service import GoalService
 from app.services.import_service import ImportService
 from app.services.tag_service import TagService
@@ -106,6 +107,10 @@ def get_audit_log_repository(db: DbSession) -> AuditLogRepository:
     return AuditLogRepository(db)
 
 
+def get_email_service() -> EmailService:
+    return EmailService()
+
+
 UserRepositoryDep = Annotated[UserRepository, Depends(get_user_repository)]
 UserSessionRepositoryDep = Annotated[UserSessionRepository, Depends(get_user_session_repository)]
 PasswordResetTokenRepositoryDep = Annotated[
@@ -126,6 +131,7 @@ BudgetRepositoryDep = Annotated[BudgetRepository, Depends(get_budget_repository)
 GoalRepositoryDep = Annotated[GoalRepository, Depends(get_goal_repository)]
 NotificationRepositoryDep = Annotated[NotificationRepository, Depends(get_notification_repository)]
 AuditLogRepositoryDep = Annotated[AuditLogRepository, Depends(get_audit_log_repository)]
+EmailServiceDep = Annotated[EmailService, Depends(get_email_service)]
 
 
 def get_auth_service(
@@ -134,6 +140,8 @@ def get_auth_service(
     session_repo: UserSessionRepositoryDep,
     currency_repo: CurrencyRepositoryDep,
     reset_token_repo: PasswordResetTokenRepositoryDep,
+    audit_repo: AuditLogRepositoryDep,
+    email_service: EmailServiceDep,
 ) -> AuthService:
     return AuthService(
         db=db,
@@ -141,6 +149,8 @@ def get_auth_service(
         session_repo=session_repo,
         currency_repo=currency_repo,
         reset_token_repo=reset_token_repo,
+        audit_repo=audit_repo,
+        email_service=email_service,
     )
 
 
@@ -148,11 +158,17 @@ def get_user_service(
     db: DbSession,
     user_repo: UserRepositoryDep,
     currency_repo: CurrencyRepositoryDep,
+    session_repo: UserSessionRepositoryDep,
+    audit_repo: AuditLogRepositoryDep,
+    email_service: EmailServiceDep,
 ) -> UserService:
     return UserService(
         db=db,
         user_repo=user_repo,
         currency_repo=currency_repo,
+        session_repo=session_repo,
+        audit_repo=audit_repo,
+        email_service=email_service,
     )
 
 
@@ -330,12 +346,14 @@ def get_current_user(
     try:
         payload = decode_token(credentials.credentials, "access")
         user_id = UUID(str(payload["sub"]))
+        session_id = UUID(str(payload["sid"]))
     except (InvalidTokenError, ValueError, KeyError) as exc:
         raise unauthorized from exc
 
-    user = user_repo.get_active_by_id_with_roles(user_id)
+    user = user_repo.get_active_by_id_and_session(user_id, session_id)
     if user is None:
         raise unauthorized
+    setattr(user, "_current_session_id", session_id)
     return user
 
 

@@ -1,5 +1,4 @@
 from datetime import datetime, timezone
-from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import select, update
@@ -32,14 +31,20 @@ class UserSessionRepository(BaseRepository[UserSession]):
         session.refresh_token_hash = new_hash
         self.db.flush()
 
-    def revoke_all_by_user_id(self, user_id: UUID, revoked_at: datetime | None = None) -> int:
+    def revoke_all_by_user_id(
+        self,
+        user_id: UUID,
+        revoked_at: datetime | None = None,
+        exclude_session_id: UUID | None = None,
+    ) -> int:
         now = revoked_at or datetime.now(timezone.utc)
-        stmt = (
-            update(UserSession)
-            .where(UserSession.user_id == user_id, UserSession.revoked_at.is_(None))
-            .values(revoked_at=now)
+        stmt = update(UserSession).where(
+            UserSession.user_id == user_id,
+            UserSession.revoked_at.is_(None),
         )
+        if exclude_session_id is not None:
+            stmt = stmt.where(UserSession.id != exclude_session_id)
+        stmt = stmt.values(revoked_at=now)
         result = self.db.execute(stmt)
         self.db.flush()
         return result.rowcount
-

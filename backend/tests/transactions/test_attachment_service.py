@@ -32,7 +32,7 @@ class AttachmentServiceTests(unittest.TestCase):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def test_upload_attachment_success(self) -> None:
-        content = b"sample receipt data"
+        content = b"%PDF-1.4\nsample receipt data"
         attachment = self.service.upload_attachment(
             user_id=self.user_id,
             transaction_id=self.tx_id,
@@ -53,6 +53,36 @@ class AttachmentServiceTests(unittest.TestCase):
         file_path = self.service.storage_dir / created.storage_key
         self.assertTrue(file_path.exists())
         self.assertEqual(file_path.read_bytes(), content)
+
+    def test_upload_attachment_rejects_spoofed_magic_bytes(self) -> None:
+        with self.assertRaises(AttachmentValidationError):
+            self.service.upload_attachment(
+                user_id=self.user_id,
+                transaction_id=self.tx_id,
+                file_name="fake.jpg",
+                mime_type="image/jpeg",
+                content=b"<script>alert(1)</script>",
+            )
+
+    def test_upload_attachment_rejects_disallowed_mime_type(self) -> None:
+        with self.assertRaises(AttachmentValidationError):
+            self.service.upload_attachment(
+                user_id=self.user_id,
+                transaction_id=self.tx_id,
+                file_name="receipt.pdf",
+                mime_type="text/html",
+                content=b"%PDF-1.4\nbody",
+            )
+
+    def test_get_attachment_blocks_path_traversal(self) -> None:
+        att_id = uuid4()
+        self.service.attachment_repo.get_by_id.return_value = SimpleNamespace(
+            id=att_id,
+            transaction_id=self.tx_id,
+            storage_key="../../.env",
+        )
+        with self.assertRaises(AttachmentValidationError):
+            self.service.get_attachment(self.user_id, self.tx_id, att_id)
 
     def test_upload_attachment_empty_file_rejected(self) -> None:
         with self.assertRaises(AttachmentValidationError):

@@ -64,46 +64,66 @@ class CategoryRepository(BaseRepository[TransactionCategory]):
         return category
 
     def list_subcategories(
-        self, category_id: int, include_inactive: bool = False
+        self,
+        category_id: int,
+        include_inactive: bool = False,
+        user_id: UUID | None = None,
     ) -> list[TransactionSubcategory]:
         stmt = select(TransactionSubcategory).where(
             TransactionSubcategory.category_id == category_id
         )
+        if user_id is not None:
+            stmt = stmt.where(
+                or_(
+                    TransactionSubcategory.user_id == user_id,
+                    TransactionSubcategory.user_id.is_(None),
+                )
+            )
         if not include_inactive:
             stmt = stmt.where(TransactionSubcategory.is_active.is_(True))
         stmt = stmt.order_by(TransactionSubcategory.name)
         return list(self.db.scalars(stmt).all())
 
     def get_subcategory(
-        self, category_id: int, subcategory_id: int
+        self,
+        category_id: int,
+        subcategory_id: int,
+        user_id: UUID | None = None,
     ) -> TransactionSubcategory | None:
         stmt = select(TransactionSubcategory).where(
             TransactionSubcategory.category_id == category_id,
             TransactionSubcategory.id == subcategory_id,
         )
+        if user_id is not None:
+            stmt = stmt.where(
+                or_(
+                    TransactionSubcategory.user_id == user_id,
+                    TransactionSubcategory.user_id.is_(None),
+                )
+            )
         return self.db.scalar(stmt)
 
     def subcategory_name_exists(
-        self, category_id: int, name: str, exclude_id: int | None = None
+        self,
+        category_id: int,
+        name: str,
+        exclude_id: int | None = None,
+        user_id: UUID | None = None,
     ) -> bool:
-        stmt = select(
-            select(TransactionSubcategory.id)
-            .where(
-                TransactionSubcategory.category_id == category_id,
-                func.lower(TransactionSubcategory.name) == name.strip().lower(),
-            )
-            .exists()
-        )
-        if exclude_id is not None:
-            stmt = select(
-                select(TransactionSubcategory.id)
-                .where(
-                    TransactionSubcategory.category_id == category_id,
-                    func.lower(TransactionSubcategory.name) == name.strip().lower(),
-                    TransactionSubcategory.id != exclude_id,
+        conditions = [
+            TransactionSubcategory.category_id == category_id,
+            func.lower(TransactionSubcategory.name) == name.strip().lower(),
+        ]
+        if user_id is not None:
+            conditions.append(
+                or_(
+                    TransactionSubcategory.user_id == user_id,
+                    TransactionSubcategory.user_id.is_(None),
                 )
-                .exists()
             )
+        if exclude_id is not None:
+            conditions.append(TransactionSubcategory.id != exclude_id)
+        stmt = select(select(TransactionSubcategory.id).where(*conditions).exists())
         return bool(self.db.scalar(stmt))
 
     def create_subcategory(self, subcategory: TransactionSubcategory) -> TransactionSubcategory:

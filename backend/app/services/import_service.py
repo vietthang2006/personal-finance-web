@@ -229,7 +229,9 @@ class ImportService:
                 category = self.category_repo.get_visible(cat_id, user_id)
                 if category is None or category.kind != r.kind:
                     raise ImportValidationError(f"Invalid category for row {r.row_number}")
-                subcategory = self.category_repo.get_subcategory(cat_id, subcat_id)
+                subcategory = self.category_repo.get_subcategory(
+                    cat_id, subcat_id, user_id=user_id
+                )
                 if subcategory is None:
                     raise ImportValidationError(f"Invalid subcategory for row {r.row_number}")
                 r.chosen_category_id = cat_id

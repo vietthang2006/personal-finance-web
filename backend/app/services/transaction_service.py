@@ -92,7 +92,9 @@ class TransactionService:
             raise TransactionValidationError("Invalid category or category kind mismatch")
 
         if subcategory_id is not None:
-            subcategory = self.category_repo.get_subcategory(category_id, subcategory_id)
+            subcategory = self.category_repo.get_subcategory(
+                category_id, subcategory_id, user_id=user_id
+            )
             if subcategory is None or not subcategory.is_active:
                 raise TransactionValidationError("Invalid subcategory")
 

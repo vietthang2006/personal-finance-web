@@ -1,10 +1,10 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models.user import Role, User
+from app.models.user import Role, User, UserSession
 from app.repositories.base import BaseRepository
 
 
@@ -32,6 +32,27 @@ class UserRepository(BaseRepository[User]):
             select(User)
             .options(selectinload(User.roles))
             .where(User.id == user_id, User.status == "active")
+        )
+        return self.db.scalar(stmt)
+
+    def get_active_by_id_and_session(
+        self,
+        user_id: UUID,
+        session_id: UUID,
+        now: datetime | None = None,
+    ) -> User | None:
+        check_time = now or datetime.now(timezone.utc)
+        stmt = (
+            select(User)
+            .join(UserSession, UserSession.user_id == User.id)
+            .options(selectinload(User.roles))
+            .where(
+                User.id == user_id,
+                User.status == "active",
+                UserSession.id == session_id,
+                UserSession.revoked_at.is_(None),
+                UserSession.expires_at > check_time,
+            )
         )
         return self.db.scalar(stmt)
 
@@ -74,4 +95,3 @@ class UserRepository(BaseRepository[User]):
     def update(self, user: User) -> User:
         self.db.flush()
         return user
-

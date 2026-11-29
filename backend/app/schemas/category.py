@@ -66,6 +66,7 @@ class SubcategoryRead(BaseModel):
 
     id: int
     category_id: int
+    user_id: UUID | None = None
     name: str
     is_active: bool
 

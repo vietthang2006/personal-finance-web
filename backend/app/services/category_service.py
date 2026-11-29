@@ -94,7 +94,9 @@ class CategoryService:
         category = self.category_repo.get_visible(category_id, user_id)
         if category is None:
             raise CategoryNotFoundError("Category not found")
-        return self.category_repo.list_subcategories(category.id, include_inactive)
+        return self.category_repo.list_subcategories(
+            category.id, include_inactive=include_inactive, user_id=user_id
+        )
 
     def create_subcategory(
         self, user_id: UUID, category_id: int, data: SubcategoryCreate
@@ -102,9 +104,13 @@ class CategoryService:
         category = self.category_repo.get_visible(category_id, user_id)
         if category is None:
             raise CategoryNotFoundError("Category not found")
-        if self.category_repo.subcategory_name_exists(category.id, data.name):
+        if self.category_repo.subcategory_name_exists(category.id, data.name, user_id=user_id):
             raise CategoryConflictError("Subcategory name already exists")
-        subcategory = TransactionSubcategory(category_id=category.id, name=data.name)
+        subcategory = TransactionSubcategory(
+            category_id=category.id,
+            user_id=user_id,
+            name=data.name,
+        )
         self.category_repo.create_subcategory(subcategory)
         self.category_repo.commit()
         self.category_repo.refresh(subcategory)
@@ -120,12 +126,16 @@ class CategoryService:
         category = self.category_repo.get_visible(category_id, user_id)
         if category is None:
             raise CategoryNotFoundError("Category not found")
-        subcategory = self.category_repo.get_subcategory(category.id, subcategory_id)
+        subcategory = self.category_repo.get_subcategory(
+            category.id, subcategory_id, user_id=user_id
+        )
         if subcategory is None:
             raise CategoryNotFoundError("Subcategory not found")
+        if subcategory.user_id is None or subcategory.user_id != user_id:
+            raise CategoryValidationError("System subcategories are read-only")
         if data.name is not None:
             if self.category_repo.subcategory_name_exists(
-                category.id, data.name, exclude_id=subcategory.id
+                category.id, data.name, exclude_id=subcategory.id, user_id=user_id
             ):
                 raise CategoryConflictError("Subcategory name already exists")
             subcategory.name = data.name

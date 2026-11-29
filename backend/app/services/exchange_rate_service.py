@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+import re
 from xml.etree import ElementTree
 
 import httpx
@@ -12,6 +13,8 @@ from app.models.currency import Currency, ExchangeRate
 VCB_RATE_URL = "https://portal.vietcombank.com.vn/Usercontrols/TVPortal.TyGia/pXML.aspx"
 VCB_SOURCE = "VCB"
 VCB_MIN_REQUEST_INTERVAL = timedelta(minutes=5)
+MAX_VCB_XML_BYTES = 1 * 1024 * 1024  # 1MB safety cap against XML bombs
+_UNSAFE_XML_DECL_RE = re.compile(rb"<!\s*(DOCTYPE|ENTITY)\b", re.IGNORECASE)
 VCB_RATE_TYPES = {
     "Buy": "cash_buy",
     "Transfer": "transfer_buy",
@@ -20,6 +23,11 @@ VCB_RATE_TYPES = {
 
 
 def _parse_vcb_rates(content: bytes) -> tuple[datetime, dict[str, dict[str, Decimal]]]:
+    if len(content) > MAX_VCB_XML_BYTES:
+        raise ValueError("Exchange rate XML payload exceeds maximum allowed size")
+    if _UNSAFE_XML_DECL_RE.search(content):
+        raise ValueError("Unsafe XML declaration (DOCTYPE/ENTITY) is not permitted")
+
     root = ElementTree.fromstring(content)
     source_time = datetime.strptime(
         root.findtext("DateTime", ""),

@@ -1,12 +1,13 @@
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from xml.etree.ElementTree import ParseError
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import CurrentUser, DbSession, require_role
 from app.models.currency import ExchangeRate
+from app.models.user import User
 from app.schemas.exchange_rate import ExchangeRateRead, ExchangeRateSyncResult, RateType
 from app.services.exchange_rate_service import VCB_SOURCE, sync_vcb_exchange_rates
 
@@ -40,7 +41,7 @@ def get_latest_exchange_rate(
 
 
 @router.post("/sync", response_model=ExchangeRateSyncResult)
-def sync_exchange_rates(user: CurrentUser) -> ExchangeRateSyncResult:
+def sync_exchange_rates(user: User = Depends(require_role("admin"))) -> ExchangeRateSyncResult:
     try:
         inserted = sync_vcb_exchange_rates()
     except (httpx.HTTPError, ParseError, ValueError) as exc:
