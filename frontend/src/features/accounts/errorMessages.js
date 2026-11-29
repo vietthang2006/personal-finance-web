@@ -7,7 +7,7 @@ const CODE_MESSAGES = {
   ACCOUNT_HAS_HISTORY:
     "Ví đã có lịch sử giao dịch nên không thể xóa vĩnh viễn. Bạn có thể chuyển sang Lưu trữ.",
   ACCOUNT_HAS_TRANSACTIONS:
-    "Ví đã có lịch sử giao dịch nên không thể xóa vĩnh viễn. Bạn có thể chuyển sang Lưu trữ.",
+    "Ví đã có lịch sử giao dịch nên không thể thay đổi trường khóa hoặc xóa vĩnh viễn. Bạn có thể chuyển sang Lưu trữ.",
   ACCOUNT_ARCHIVED: "Ví đã được lưu trữ.",
   UNSUPPORTED_CURRENCY: "Mã tiền tệ này hiện chưa được hệ thống hỗ trợ.",
   MISSING_RATE: "Chưa có tỷ giá quy đổi cho loại tiền tệ này.",
@@ -18,13 +18,25 @@ export function accountErrorMessage(err) {
   if (err.code && CODE_MESSAGES[err.code]) {
     return CODE_MESSAGES[err.code];
   }
+  if (err.status === 502) {
+    return "Không kết nối được cổng tỷ giá Vietcombank. Vui lòng thử lại sau ít phút.";
+  }
+  if (err.status === 404 && /exchange rate/i.test(err.message ?? "")) {
+    return "Chưa có dữ liệu tỷ giá cho cặp tiền tệ này. Hãy bấm Đồng bộ tỷ giá VCB.";
+  }
   if (err.status === 409) {
+    if (/already exists/i.test(err.message ?? "")) {
+      return "Tên ví này đã tồn tại. Vui lòng chọn tên khác.";
+    }
     return err.message || "Xung đột dữ liệu tài khoản.";
   }
   if (err.status === 422) {
     if (err.details && typeof err.details === "object") {
       const firstMsg = Object.values(err.details)[0];
       if (typeof firstMsg === "string") return firstMsg;
+    }
+    if (/credit_limit cannot be lower/i.test(err.message ?? "")) {
+      return "Hạn mức tín dụng mới không được thấp hơn dư nợ hiện tại của thẻ.";
     }
     return err.message || "Dữ liệu nhập không hợp lệ.";
   }

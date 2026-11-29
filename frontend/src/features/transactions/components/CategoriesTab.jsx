@@ -16,7 +16,127 @@ import {
   useCreateSubcategory,
   useSubcategories,
   useUpdateCategory,
+  useUpdateSubcategory,
 } from "../hooks";
+
+function SubcategoryItem({ categoryId, subcategory, onError }) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draftName, setDraftName] = useState(subcategory.name);
+  const updateSubMutation = useUpdateSubcategory();
+
+  function handleSaveRename(e) {
+    e.preventDefault();
+    const trimmed = draftName.trim();
+    if (!trimmed || trimmed === subcategory.name) {
+      setIsEditing(false);
+      setDraftName(subcategory.name);
+      return;
+    }
+    onError("");
+    updateSubMutation.mutate(
+      {
+        categoryId,
+        subcategoryId: subcategory.id,
+        data: { name: trimmed },
+      },
+      {
+        onSuccess: () => setIsEditing(false),
+        onError: (err) => onError(transactionErrorMessage(err)),
+      }
+    );
+  }
+
+  function handleToggleActive() {
+    onError("");
+    updateSubMutation.mutate(
+      {
+        categoryId,
+        subcategoryId: subcategory.id,
+        data: { is_active: !subcategory.is_active },
+      },
+      {
+        onError: (err) => onError(transactionErrorMessage(err)),
+      }
+    );
+  }
+
+  if (isEditing) {
+    return (
+      <form
+        onSubmit={handleSaveRename}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-brand bg-surface px-2 py-1"
+      >
+        <input
+          type="text"
+          value={draftName}
+          onChange={(e) => setDraftName(e.target.value)}
+          maxLength={80}
+          className="h-6 w-36 rounded border border-border-strong bg-surface px-2 text-xs text-ink-primary focus:border-brand focus:outline-none"
+          aria-label="Tên danh mục con"
+          autoFocus
+        />
+        <Button
+          type="submit"
+          size="sm"
+          className="h-6 px-2 text-[11px]"
+          loading={updateSubMutation.isPending}
+        >
+          Lưu
+        </Button>
+        <button
+          type="button"
+          onClick={() => {
+            setIsEditing(false);
+            setDraftName(subcategory.name);
+          }}
+          className="cursor-pointer px-1 text-xs text-ink-secondary hover:text-ink-primary"
+        >
+          Hủy
+        </button>
+      </form>
+    );
+  }
+
+  return (
+    <div
+      className={[
+        "inline-flex items-center gap-2 rounded-lg border border-border bg-surface-subtle px-2.5 py-1 text-xs",
+        !subcategory.is_active ? "opacity-65" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <span className="font-medium text-ink-primary">
+        {subcategory.name}
+        {!subcategory.is_active && (
+          <span className="ml-1 text-ink-muted">(đã ẩn)</span>
+        )}
+      </span>
+
+      <span className="h-3 w-px bg-border" aria-hidden="true" />
+
+      <button
+        type="button"
+        onClick={() => {
+          setDraftName(subcategory.name);
+          setIsEditing(true);
+        }}
+        className="cursor-pointer text-[11px] font-medium text-ink-secondary hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+      >
+        Sửa
+      </button>
+
+      <button
+        type="button"
+        disabled={updateSubMutation.isPending}
+        onClick={handleToggleActive}
+        className="cursor-pointer text-[11px] font-medium text-ink-secondary hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+      >
+        {subcategory.is_active ? "Ẩn" : "Hiện"}
+      </button>
+    </div>
+  );
+}
 
 function CategoryRow({ category, onEdit }) {
   const [expanded, setExpanded] = useState(false);
@@ -63,6 +183,11 @@ function CategoryRow({ category, onEdit }) {
         <div className="flex flex-wrap items-center gap-2">
           {category.icon && <span className="text-base">{category.icon}</span>}
           <span className="font-medium text-ink-primary">{category.name}</span>
+          {category.code && (
+            <span className="rounded border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] text-ink-muted">
+              {category.code}
+            </span>
+          )}
           <span
             className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${kindInfo.badgeClass}`}
           >
@@ -119,46 +244,40 @@ function CategoryRow({ category, onEdit }) {
               {subcategories.length === 0 ? (
                 <p className="text-xs text-ink-muted">Chưa có danh mục con nào.</p>
               ) : (
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {subcategories.map((sub) => (
-                    <span
+                    <SubcategoryItem
                       key={sub.id}
-                      className="rounded-md border border-border bg-surface-subtle px-2.5 py-1 text-xs text-ink-primary"
-                    >
-                      {sub.name}
-                      {!sub.is_active && " (ẩn)"}
-                    </span>
+                      categoryId={category.id}
+                      subcategory={sub}
+                      onError={setSubError}
+                    />
                   ))}
                 </div>
               )}
 
               <FormError message={subError} />
 
-              {isSystem ? (
-                <p className="text-xs text-ink-secondary">
-                  Danh mục hệ thống chỉ xem, không thể thêm danh mục con. Bạn có thể tạo
-                  danh mục cá nhân ở trên để thêm danh mục con riêng.
-                </p>
-              ) : (
-                <form onSubmit={handleAddSub} className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={subName}
-                    onChange={(e) => setSubName(e.target.value)}
-                    placeholder="Tên danh mục con mới..."
-                    className="h-8 flex-1 rounded-lg border border-border-strong bg-surface px-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-                  />
-                  <Button
-                    type="submit"
-                    variant="secondary"
-                    size="sm"
-                    loading={createSubMutation.isPending}
-                    disabled={!subName.trim()}
-                  >
-                    + Thêm mục con
-                  </Button>
-                </form>
-              )}
+              {/* Phương án 2A: Cho phép thêm danh mục con cho cả Danh mục hệ thống và Danh mục cá nhân */}
+              <form onSubmit={handleAddSub} className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={subName}
+                  onChange={(e) => setSubName(e.target.value)}
+                  maxLength={80}
+                  placeholder="Tên danh mục con mới..."
+                  className="h-8 min-w-52 flex-1 rounded-lg border border-border-strong bg-surface px-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                />
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  size="sm"
+                  loading={createSubMutation.isPending}
+                  disabled={!subName.trim()}
+                >
+                  + Thêm mục con
+                </Button>
+              </form>
             </div>
           )}
         </div>
@@ -167,12 +286,15 @@ function CategoryRow({ category, onEdit }) {
   );
 }
 
+const CODE_RE = /^[a-z0-9_]{2,50}$/;
+
 export default function CategoriesTab() {
   const [kindFilter, setKindFilter] = useState("");
   const [includeInactive, setIncludeInactive] = useState(false);
 
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState("");
+  const [code, setCode] = useState("");
   const [kind, setKind] = useState("expense");
   const [icon, setIcon] = useState("");
   const [formError, setFormError] = useState("");
@@ -194,6 +316,7 @@ export default function CategoriesTab() {
   function startEdit(cat) {
     setEditing(cat);
     setName(cat.name);
+    setCode(cat.code ?? "");
     setKind(cat.kind);
     setIcon(cat.icon ?? "");
     setFormError("");
@@ -202,6 +325,7 @@ export default function CategoriesTab() {
   function resetForm() {
     setEditing(null);
     setName("");
+    setCode("");
     setKind("expense");
     setIcon("");
     setFormError("");
@@ -213,6 +337,12 @@ export default function CategoriesTab() {
     const trimmed = name.trim();
     if (!trimmed) {
       setFormError("Vui lòng nhập tên danh mục");
+      return;
+    }
+
+    const normalizedCode = code.trim().toLowerCase();
+    if (!editing && normalizedCode && !CODE_RE.test(normalizedCode)) {
+      setFormError("Mã code phải từ 2–50 ký tự gồm chữ thường, số hoặc dấu gạch dưới (_)");
       return;
     }
 
@@ -229,7 +359,12 @@ export default function CategoriesTab() {
       );
     } else {
       createMutation.mutate(
-        { name: trimmed, kind, icon: icon.trim() || null },
+        {
+          name: trimmed,
+          code: normalizedCode || null,
+          kind,
+          icon: icon.trim() || null,
+        },
         {
           onSuccess: () => resetForm(),
           onError: (err) => setFormError(transactionErrorMessage(err)),
@@ -249,13 +384,22 @@ export default function CategoriesTab() {
           {editing ? `Sửa danh mục: ${editing.name}` : "Tạo danh mục cá nhân mới"}
         </h3>
         <FormError message={formError} />
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-5">
           <div className="sm:col-span-2">
             <Input
               label="Tên danh mục *"
               placeholder="Ví dụ: Cafe, Thú cưng, Thưởng..."
               value={name}
               onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <div>
+            <Input
+              label="Mã code (tùy chọn)"
+              placeholder="vd: pet_care"
+              value={code}
+              disabled={Boolean(editing)}
+              onChange={(e) => setCode(e.target.value)}
             />
           </div>
           <div>

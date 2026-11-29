@@ -1,7 +1,4 @@
-import { api, request } from "@/shared/api/client";
-import { tokenStorage } from "@/shared/lib/tokenStorage";
-
-const BASE = import.meta.env.VITE_API_URL ?? "/api/v1";
+import { api, downloadBlob, request } from "@/shared/api/client";
 
 // ==================== Transactions ====================
 
@@ -45,28 +42,11 @@ export function uploadAttachment(transactionId, file) {
 export const deleteAttachment = (transactionId, attachmentId) =>
   api.del(`/transactions/${transactionId}/attachments/${attachmentId}`);
 
-export async function downloadAttachment(transactionId, attachmentId, fileName) {
-  const tokens = tokenStorage.get();
-  const headers = {};
-  if (tokens?.access_token) {
-    headers.Authorization = `Bearer ${tokens.access_token}`;
-  }
-  const res = await fetch(
-    `${BASE}/transactions/${transactionId}/attachments/${attachmentId}/download`,
-    { headers }
+export function downloadAttachment(transactionId, attachmentId, fileName) {
+  return downloadBlob(
+    `/transactions/${transactionId}/attachments/${attachmentId}/download`,
+    fileName || "attachment"
   );
-  if (!res.ok) {
-    throw new Error("Không thể tải tệp đính kèm");
-  }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName || "attachment";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
 }
 
 // ==================== Categories & Subcategories ====================
@@ -112,5 +92,7 @@ export const deleteTag = (tagId) => api.del(`/tags/${tagId}`);
 export function listTransfers(params = {}) {
   return api.get("/transfers", { params });
 }
+
+export const getTransfer = (transferId) => api.get(`/transfers/${transferId}`);
 
 export const createTransfer = (data) => api.post("/transfers", data);

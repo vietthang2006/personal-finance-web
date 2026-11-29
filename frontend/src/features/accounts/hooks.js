@@ -8,10 +8,23 @@ export const accountKeys = {
   history: (id, filters) => ["accounts", "history", id, filters],
 };
 
+export const exchangeRateKeys = {
+  all: ["exchange-rates"],
+  latest: (params) => ["exchange-rates", "latest", params],
+};
+
 export function useAccounts({ includeArchived = false } = {}) {
   return useQuery({
     queryKey: accountKeys.list(includeArchived),
     queryFn: () => api.listAccounts({ includeArchived }),
+  });
+}
+
+export function useAccount(accountId, enabled = true) {
+  return useQuery({
+    queryKey: accountKeys.detail(accountId),
+    queryFn: () => api.getAccount(accountId),
+    enabled: Boolean(accountId) && enabled,
   });
 }
 
@@ -79,6 +92,31 @@ export function useSnapshotAccount() {
     mutationFn: api.snapshotAccount,
     onSuccess: (_data, accountId) => {
       qc.invalidateQueries({ queryKey: ["accounts", "history", accountId] });
+      qc.invalidateQueries({ queryKey: accountKeys.all });
+    },
+  });
+}
+
+export function useLatestExchangeRate(params, enabled = true) {
+  const isValid =
+    Boolean(params?.baseCurrency) &&
+    Boolean(params?.targetCurrency) &&
+    params.baseCurrency !== params.targetCurrency;
+
+  return useQuery({
+    queryKey: exchangeRateKeys.latest(params),
+    queryFn: () => api.getLatestExchangeRate(params),
+    enabled: isValid && enabled,
+    retry: false,
+  });
+}
+
+export function useSyncExchangeRates() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.syncExchangeRates,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: exchangeRateKeys.all });
       qc.invalidateQueries({ queryKey: accountKeys.all });
     },
   });

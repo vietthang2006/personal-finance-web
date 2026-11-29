@@ -1,25 +1,37 @@
 import { useMemo, useState } from "react";
+import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
 import { Button, EmptyState, ErrorState, FormError, Spinner } from "@/shared/components";
 import AccountCard from "../components/AccountCard";
 import AccountFormModal from "../components/AccountFormModal";
 import AccountHistoryModal from "../components/AccountHistoryModal";
 import AccountSummaryCards from "../components/AccountSummaryCards";
 import DeleteAccountModal from "../components/DeleteAccountModal";
+import ExchangeRateModal from "../components/ExchangeRateModal";
 import { ACCOUNT_KINDS } from "../constants";
 import { accountErrorMessage } from "../errorMessages";
 import {
   useAccounts,
   useArchiveAccount,
+  useSyncExchangeRates,
   useUnarchiveAccount,
 } from "../hooks";
 
+const URL_DEFAULTS = {
+  kind: "all",
+  archived: "false",
+};
+
 export default function AccountsPage() {
-  const [showArchivedOnly, setShowArchivedOnly] = useState(false);
-  const [kindFilter, setKindFilter] = useState("all");
+  const [urlFilters, setUrlFilters] = useUrlFilters(URL_DEFAULTS);
+  const showArchivedOnly = urlFilters.archived === "true";
+  const kindFilter = urlFilters.kind || "all";
+
   const [formModalState, setFormModalState] = useState(null); // null | { account: Account | null }
   const [deletingAccount, setDeletingAccount] = useState(null);
   const [historyAccount, setHistoryAccount] = useState(null);
+  const [showFxModal, setShowFxModal] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [syncNotice, setSyncNotice] = useState("");
   const [archivingId, setArchivingId] = useState(null);
 
   const { data, isLoading, isError, error, refetch } = useAccounts({
@@ -28,6 +40,7 @@ export default function AccountsPage() {
 
   const archiveMutation = useArchiveAccount();
   const unarchiveMutation = useUnarchiveAccount();
+  const syncRatesMutation = useSyncExchangeRates();
 
   const accountsByArchive = useMemo(() => {
     const raw = data?.accounts ?? [];
@@ -53,6 +66,21 @@ export default function AccountsPage() {
     });
   }
 
+  function handleQuickSyncRates() {
+    setActionError("");
+    setSyncNotice("");
+    syncRatesMutation.mutate(undefined, {
+      onSuccess: (res) => {
+        setSyncNotice(
+          res.inserted > 0
+            ? `Đã đồng bộ ${res.inserted} bản ghi tỷ giá mới từ Vietcombank.`
+            : "Tỷ giá VCB đã ở trạng thái mới nhất."
+        );
+      },
+      onError: (err) => setActionError(accountErrorMessage(err)),
+    });
+  }
+
   return (
     <section className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -65,9 +93,14 @@ export default function AccountsPage() {
           </p>
         </div>
 
-        <Button onClick={() => setFormModalState({ account: null })}>
-          + Thêm ví / thẻ
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" onClick={() => setShowFxModal(true)}>
+            Tỷ giá VCB
+          </Button>
+          <Button onClick={() => setFormModalState({ account: null })}>
+            + Thêm ví / thẻ
+          </Button>
+        </div>
       </header>
 
       {isLoading && <Spinner label="Đang tải danh sách ví..." />}
@@ -78,13 +111,23 @@ export default function AccountsPage() {
 
       {!isLoading && !isError && (
         <>
-          <AccountSummaryCards summary={data} />
+          <AccountSummaryCards
+            summary={data}
+            onSyncRates={handleQuickSyncRates}
+            syncingRates={syncRatesMutation.isPending}
+          />
+
+          {syncNotice && (
+            <p className="rounded-lg border border-income-border bg-income-soft px-3.5 py-2.5 text-xs font-medium text-income">
+              {syncNotice}
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
-                onClick={() => setKindFilter("all")}
+                onClick={() => setUrlFilters({ kind: "all" })}
                 className={[
                   "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                   kindFilter === "all"
@@ -100,7 +143,7 @@ export default function AccountsPage() {
                   <button
                     key={k.value}
                     type="button"
-                    onClick={() => setKindFilter(k.value)}
+                    onClick={() => setUrlFilters({ kind: k.value })}
                     className={[
                       "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                       kindFilter === k.value
@@ -118,7 +161,9 @@ export default function AccountsPage() {
               <input
                 type="checkbox"
                 checked={showArchivedOnly}
-                onChange={(e) => setShowArchivedOnly(e.target.checked)}
+                onChange={(e) =>
+                  setUrlFilters({ archived: e.target.checked ? "true" : "false" })
+                }
                 className="size-3.5 rounded border-border-strong accent-brand"
               />
               <span>Chỉ hiện ví đã lưu trữ</span>
@@ -184,6 +229,10 @@ export default function AccountsPage() {
           account={historyAccount}
           onClose={() => setHistoryAccount(null)}
         />
+      )}
+
+      {showFxModal && (
+        <ExchangeRateModal onClose={() => setShowFxModal(false)} />
       )}
     </section>
   );

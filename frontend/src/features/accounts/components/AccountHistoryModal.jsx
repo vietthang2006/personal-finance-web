@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import {
+  TRANSACTION_KIND_MAP,
   useCategories,
   useTransactions,
   useTransfers,
-} from "@/features/transactions/hooks";
-import { TRANSACTION_KIND_MAP } from "@/features/transactions/constants";
+} from "@/features/transactions";
 import {
   Button,
   EmptyState,

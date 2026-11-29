@@ -6,6 +6,9 @@ import { authRoutes, passwordRoutes, GuestRoute, ProtectedRoute, RoleRoute } fro
 import { profileRoutes } from "@/features/profile";
 import { accountsRoutes } from "@/features/accounts";
 import { transactionsRoutes } from "@/features/transactions";
+import { importsRoutes } from "@/features/imports";
+import { budgetsRoutes } from "@/features/budgets";
+import { goalsRoutes } from "@/features/goals";
 
 export const router = createBrowserRouter([
   // 1. Chỉ dành cho người CHƯA đăng nhập (Đăng nhập, Đăng ký)
@@ -34,8 +37,9 @@ export const router = createBrowserRouter([
           { path: "/dashboard", element: <PlaceholderPage title="Tổng quan" /> },
           ...accountsRoutes,
           ...transactionsRoutes,
-          { path: "/budgets", element: <PlaceholderPage title="Ngân sách" /> },
-          { path: "/goals", element: <PlaceholderPage title="Mục tiêu" /> },
+          ...importsRoutes,
+          ...budgetsRoutes,
+          ...goalsRoutes,
 
           // Các trang hồ sơ, đổi mật khẩu
           ...profileRoutes,

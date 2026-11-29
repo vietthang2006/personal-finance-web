@@ -1,4 +1,5 @@
-# Python
+# Python & Virtual Environment (root)
+.venv/
 .python-version
 .coverage
 coverage.xml
@@ -7,6 +8,13 @@ htmlcov/
 .ruff_cache/
 *.egg-info/
 build/
+*.pyc
+.pytest_cache/
+__pycache__/
+
+# Backend runtime uploads
+uploads/
+backend/uploads/
 
 # Frontend
 node_modules/
@@ -16,16 +24,12 @@ coverage/
 
 # Environment files
 .env
+**/.env
 !.env.example
+!**/.env.example
 
-# Logs and OS files
+# Logs, IDE and OS files
 *.log
 .DS_Store
 Thumbs.db
-*.pyc
-.pytest_cache/
-#vscode
 .vscode/
-
-#pycache
-__pycache__/

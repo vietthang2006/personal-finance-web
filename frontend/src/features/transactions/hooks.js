@@ -4,12 +4,14 @@ import * as api from "./api";
 export const txKeys = {
   all: ["transactions"],
   list: (filters) => ["transactions", "list", filters],
+  detail: (id) => ["transactions", "detail", id],
   tags: (txId) => ["transactions", "tags", txId],
   attachments: (txId) => ["transactions", "attachments", txId],
   categories: (filters) => ["categories", filters],
   subcategories: (catId, includeInactive) => ["subcategories", catId, includeInactive],
   tagsAll: ["tags"],
   transfers: (filters) => ["transfers", "list", filters],
+  transferDetail: (id) => ["transfers", "detail", id],
 };
 
 // ==================== Transactions ====================
@@ -28,6 +30,7 @@ export function useCreateTransaction() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: txKeys.all });
       qc.invalidateQueries({ queryKey: ["accounts"] });
+      qc.invalidateQueries({ queryKey: ["budgets"] });
     },
   });
 }
@@ -36,9 +39,11 @@ export function useUpdateTransaction() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }) => api.updateTransaction(id, data),
-    onSuccess: () => {
+    onSuccess: (_res, { id }) => {
       qc.invalidateQueries({ queryKey: txKeys.all });
+      qc.invalidateQueries({ queryKey: txKeys.tags(id) });
       qc.invalidateQueries({ queryKey: ["accounts"] });
+      qc.invalidateQueries({ queryKey: ["budgets"] });
     },
   });
 }
@@ -50,6 +55,7 @@ export function useDeleteTransaction() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: txKeys.all });
       qc.invalidateQueries({ queryKey: ["accounts"] });
+      qc.invalidateQueries({ queryKey: ["budgets"] });
     },
   });
 }
@@ -220,6 +226,14 @@ export function useTransfers(filters = {}) {
   return useQuery({
     queryKey: txKeys.transfers(filters),
     queryFn: () => api.listTransfers(filters),
+  });
+}
+
+export function useTransfer(transferId, enabled = true) {
+  return useQuery({
+    queryKey: txKeys.transferDetail(transferId),
+    queryFn: () => api.getTransfer(transferId),
+    enabled: Boolean(transferId) && enabled,
   });
 }
 
