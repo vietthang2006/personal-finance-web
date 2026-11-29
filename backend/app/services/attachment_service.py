@@ -56,6 +56,36 @@ class AttachmentService:
         cleaned = re.sub(r"[^A-Za-z0-9_.-]", "_", name)
         return cleaned[:200] or "attachment.bin"
 
+    def _validate_file_signature(self, ext: str, mime_type: str, content: bytes) -> str:
+        normalized_mime = (mime_type or "").split(";", 1)[0].strip().lower()
+        if normalized_mime not in ALLOWED_MIME_TYPES:
+            raise AttachmentValidationError("Unsupported attachment MIME type")
+
+        if ext in {".jpg", ".jpeg"}:
+            if not content.startswith(b"\xff\xd8\xff"):
+                raise AttachmentValidationError("File content does not match JPEG format")
+            if normalized_mime not in {"image/jpeg", "image/jpg"}:
+                raise AttachmentValidationError("MIME type does not match JPEG extension")
+        elif ext == ".png":
+            if not content.startswith(b"\x89PNG\r\n\x1a\n"):
+                raise AttachmentValidationError("File content does not match PNG format")
+            if normalized_mime != "image/png":
+                raise AttachmentValidationError("MIME type does not match PNG extension")
+        elif ext == ".pdf":
+            if not content.startswith(b"%PDF-"):
+                raise AttachmentValidationError("File content does not match PDF format")
+            if normalized_mime != "application/pdf":
+                raise AttachmentValidationError("MIME type does not match PDF extension")
+
+        return normalized_mime
+
+    def _resolve_safe_path(self, storage_key: str) -> Path:
+        base_dir = self.storage_dir.resolve()
+        candidate = (base_dir / storage_key).resolve()
+        if not candidate.is_relative_to(base_dir) or candidate == base_dir:
+            raise AttachmentValidationError("Invalid attachment storage path")
+        return candidate
+
     def upload_attachment(
         self,
         user_id: UUID,
@@ -80,14 +110,15 @@ class AttachmentService:
         if size_bytes == 0:
             raise AttachmentValidationError("Cannot upload an empty file")
 
-        # Validate format
+        # Validate format, MIME type, and file magic bytes
         safe_name = self._sanitize_filename(file_name)
         ext = os.path.splitext(safe_name)[1].lower()
         if ext not in ALLOWED_EXTENSIONS:
             raise AttachmentValidationError("Only jpg, jpeg, png, and pdf files are allowed")
+        validated_mime = self._validate_file_signature(ext, mime_type, content)
 
         storage_key = f"{uuid4().hex}_{safe_name}"
-        file_path = self.storage_dir / storage_key
+        file_path = self._resolve_safe_path(storage_key)
 
         with open(file_path, "wb") as f:
             f.write(content)
@@ -96,7 +127,7 @@ class AttachmentService:
             transaction_id=transaction_id,
             storage_key=storage_key,
             file_name=safe_name,
-            mime_type=mime_type or "application/octet-stream",
+            mime_type=validated_mime,
             size_bytes=size_bytes,
         )
 
@@ -123,7 +154,7 @@ class AttachmentService:
         if attachment is None or attachment.transaction_id != transaction_id:
             raise AttachmentNotFoundError("Attachment not found")
 
-        file_path = self.storage_dir / attachment.storage_key
+        file_path = self._resolve_safe_path(attachment.storage_key)
         if not file_path.exists():
             raise AttachmentNotFoundError("Attachment file not found on disk")
 
@@ -149,7 +180,7 @@ class AttachmentService:
         if attachment is None or attachment.transaction_id != transaction_id:
             raise AttachmentNotFoundError("Attachment not found")
 
-        file_path = self.storage_dir / attachment.storage_key
+        file_path = self._resolve_safe_path(attachment.storage_key)
         self.attachment_repo.delete_attachment(attachment)
         self.attachment_repo.commit()
 

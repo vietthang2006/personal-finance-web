@@ -51,12 +51,29 @@ class TransactionSubcategory(Base):
     __tablename__ = "transaction_subcategories"
     __table_args__ = (
         UniqueConstraint("category_id", "id", name="uq_transaction_subcategories_category_id"),
-        UniqueConstraint("category_id", "name", name="uq_transaction_subcategories_category_name"),
+        Index(
+            "uq_subcategories_system_name",
+            "category_id",
+            "name",
+            unique=True,
+            postgresql_where=text("user_id IS NULL"),
+        ),
+        Index(
+            "uq_subcategories_user_name",
+            "category_id",
+            "user_id",
+            "name",
+            unique=True,
+            postgresql_where=text("user_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     category_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("transaction_categories.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[UUIDType | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     is_active: Mapped[bool] = mapped_column(nullable=False, server_default="true")

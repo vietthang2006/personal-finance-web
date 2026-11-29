@@ -3,6 +3,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.system import AuditLog
@@ -47,3 +48,20 @@ class AuditLogRepository(BaseRepository[AuditLog]):
         self.db.add(audit)
         self.db.flush()
         return audit
+
+    def count_recent_failed_logins(self, user_id: UUID, since: datetime) -> int:
+        """
+        Counts LOGIN_FAILED events for user_id since the given timestamp.
+        Uses composite B-Tree index ix_audit_logs_entity (entity_type, entity_id, created_at).
+        """
+        stmt = (
+            select(func.count())
+            .select_from(AuditLog)
+            .where(
+                AuditLog.entity_type == "user_auth",
+                AuditLog.entity_id == str(user_id),
+                AuditLog.action == "LOGIN_FAILED",
+                AuditLog.created_at >= since,
+            )
+        )
+        return int(self.db.scalar(stmt) or 0)

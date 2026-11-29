@@ -18,7 +18,10 @@ class ExchangeRateApiTests(unittest.TestCase):
         self.db = Mock()
         self.previous_overrides = dict(app.dependency_overrides)
         app.dependency_overrides[get_db] = lambda: self.db
-        app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=uuid4())
+        app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(
+            id=uuid4(),
+            roles=[SimpleNamespace(code="admin")],
+        )
         self.client = TestClient(app)
 
     def tearDown(self) -> None:
@@ -80,6 +83,17 @@ class ExchangeRateApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 502)
         self.assertEqual(response.json()["detail"], "Could not retrieve valid exchange rates from VCB")
         sync_rates.assert_called_once_with()
+
+    @patch("app.api.v1.exchange_rates.sync_vcb_exchange_rates", return_value=5)
+    def test_sync_returns_403_for_non_admin_user(self, sync_rates: Mock) -> None:
+        app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(
+            id=uuid4(),
+            roles=[SimpleNamespace(code="user")],
+        )
+        response = self.client.post("/api/v1/exchange-rates/sync")
+
+        self.assertEqual(response.status_code, 403)
+        sync_rates.assert_not_called()
 
 
 if __name__ == "__main__":

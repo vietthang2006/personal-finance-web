@@ -25,6 +25,19 @@ class PasswordResetTokenRepository(BaseRepository[PasswordResetToken]):
             stmt = stmt.with_for_update()
         return self.db.scalar(stmt)
 
+    def has_recent_active_token(self, user_id: UUID, since: datetime) -> bool:
+        stmt = select(
+            select(PasswordResetToken)
+            .where(
+                PasswordResetToken.user_id == user_id,
+                PasswordResetToken.used_at.is_(None),
+                PasswordResetToken.revoked_at.is_(None),
+                PasswordResetToken.created_at >= since,
+            )
+            .exists()
+        )
+        return bool(self.db.scalar(stmt))
+
     def revoke_active_for_user(self, user_id: UUID, revoked_at: datetime) -> int:
         stmt = (
             update(PasswordResetToken)
