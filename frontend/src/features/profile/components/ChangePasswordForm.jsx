@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Check } from "lucide-react";
 import { Button, FormError, Input } from "@/shared/components";
 import { passwordError } from "@/shared/lib/validators";
 import { useChangePassword } from "../hooks";
@@ -38,7 +39,6 @@ export default function ChangePasswordForm() {
           setForm(EMPTY);
         },
         onError: (err) => {
-          // Backend: 400 chỉ xảy ra khi sai mật khẩu hiện tại (InvalidPasswordError)
           if (err.status === 400) setErrors({ old_password: "Mật khẩu hiện tại không đúng" });
           else if (err.details?.new_password) setErrors({ new_password: err.details.new_password });
           else setFormError(err.message);
@@ -49,19 +49,20 @@ export default function ChangePasswordForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <div className="mb-5 border-b border-border pb-3">
-        <h2 className="text-base font-semibold tracking-tight text-ink-primary">
+      <div className="mb-5">
+        <h2 className="text-lg font-semibold tracking-[-0.01em] text-ink-primary">
           Đổi mật khẩu
         </h2>
-        <p className="mt-0.5 text-xs text-ink-secondary">
+        <p className="mt-0.5 text-[13px] text-ink-muted">
           Sử dụng mật khẩu mạnh để bảo vệ tài khoản của bạn.
         </p>
       </div>
 
       <FormError message={formError} />
       {done && (
-        <p className="mb-4 rounded-lg border border-income-border bg-income-soft px-3 py-2.5 text-xs font-medium text-income">
-          Đã đổi mật khẩu.
+        <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
+          <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <span>Đã đổi mật khẩu.</span>
         </p>
       )}
 
@@ -70,6 +71,7 @@ export default function ChangePasswordForm() {
         name="old_password"
         type="password"
         autoComplete="current-password"
+        className="bg-shell"
         value={form.old_password}
         onChange={onChange}
         error={errors.old_password}
@@ -80,6 +82,7 @@ export default function ChangePasswordForm() {
           name="new_password"
           type="password"
           autoComplete="new-password"
+          className="bg-shell"
           value={form.new_password}
           onChange={onChange}
           error={errors.new_password}
@@ -89,13 +92,14 @@ export default function ChangePasswordForm() {
           name="confirm"
           type="password"
           autoComplete="new-password"
+          className="bg-shell"
           value={form.confirm}
           onChange={onChange}
           error={errors.confirm}
         />
       </div>
 
-      <div className="mt-1 flex justify-end">
+      <div className="mt-2 flex justify-end">
         <Button type="submit" loading={change.isPending}>
           Đổi mật khẩu
         </Button>

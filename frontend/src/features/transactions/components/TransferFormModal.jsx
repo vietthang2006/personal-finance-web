@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ArrowRightLeft } from "lucide-react";
 import { useLatestExchangeRate } from "@/features/accounts";
 import { Button, FormError, Input, Modal, Select } from "@/shared/components";
 import { formatMoney } from "@/shared/lib/formatMoney";
@@ -41,7 +42,6 @@ export default function TransferFormModal({ accounts = [], onClose }) {
     fromAcc && toAcc && fromAcc.currency_code !== toAcc.currency_code
   );
 
-  // VCB lưu tỷ giá ngoại tệ -> VND
   const fxLookupParams = useMemo(() => {
     if (!isCrossCurrency) return null;
     if (toAcc.currency_code === "VND") {
@@ -206,24 +206,26 @@ export default function TransferFormModal({ accounts = [], onClose }) {
         </div>
 
         {isCrossCurrency && (
-          <div className="mb-4 space-y-3 rounded-xl border border-brand-border bg-brand-soft/60 p-3.5">
-            <div className="text-xs text-brand">
-              <p className="font-medium">
-                Chuyển khoản khác tiền tệ ({fromAcc.currency_code} → {toAcc.currency_code})
-              </p>
-              {vcbRate ? (
-                <p className="mt-0.5 text-ink-secondary">
-                  Tham khảo VCB: 1 {vcbRate.base_currency} ={" "}
-                  <strong className="font-semibold text-ink-primary tabular-nums">
-                    {Number(vcbRate.rate).toLocaleString("vi-VN")} {vcbRate.target_currency}
-                  </strong>
+          <div className="mb-4 space-y-3 rounded-2xl bg-brand-50 p-4">
+            <div className="flex items-start gap-2.5 text-xs text-brand-700">
+              <ArrowRightLeft className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <div>
+                <p className="font-semibold">
+                  Chuyển khoản khác tiền tệ ({fromAcc.currency_code} → {toAcc.currency_code})
                 </p>
-              ) : (
-                <p className="mt-0.5 text-ink-secondary">
-                  Nhập một trong hai ô bên dưới (hoặc để trống nếu đã đồng bộ tỷ giá
-                  trực tiếp trong hệ thống).
-                </p>
-              )}
+                {vcbRate ? (
+                  <p className="mt-0.5 text-ink-secondary">
+                    Tham khảo VCB: 1 {vcbRate.base_currency} ={" "}
+                    <strong className="font-semibold text-ink-primary tabular-nums">
+                      {Number(vcbRate.rate).toLocaleString("vi-VN")} {vcbRate.target_currency}
+                    </strong>
+                  </p>
+                ) : (
+                  <p className="mt-0.5 text-ink-secondary">
+                    Nhập một trong hai ô bên dưới hoặc để trống nếu đã đồng bộ tỷ giá.
+                  </p>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -235,6 +237,7 @@ export default function TransferFormModal({ accounts = [], onClose }) {
                 step="any"
                 placeholder="Tự tính nếu để trống"
                 containerClassName="mb-0"
+                className="bg-shell"
                 value={form.to_amount}
                 onChange={onChange}
                 error={fieldErrors.to_amount}
@@ -247,6 +250,7 @@ export default function TransferFormModal({ accounts = [], onClose }) {
                 step="any"
                 placeholder="Ví dụ: 25400"
                 containerClassName="mb-0"
+                className="bg-shell"
                 value={form.exchange_rate}
                 onChange={onChange}
                 error={fieldErrors.exchange_rate}
@@ -273,17 +277,17 @@ export default function TransferFormModal({ accounts = [], onClose }) {
         <Input
           label="Ghi chú (tùy chọn)"
           name="description"
-          placeholder="Ví dụ: Nạp tiền vào thẻ, chuyển tiết kiệm..."
+          placeholder="Ví dụ: Nạp tiền vào thẻ, chuyển tiết kiệm…"
           value={form.description}
           onChange={onChange}
         />
 
-        <p className="mb-4 rounded-lg border border-border bg-surface-subtle px-3 py-2.5 text-xs text-ink-secondary">
+        <p className="mb-4 rounded-2xl bg-surface px-4 py-3 text-xs leading-relaxed text-ink-secondary">
           Lưu ý: Giao dịch chuyển khoản mang tính bất biến (không thể sửa hoặc xóa sau
           khi tạo).
         </p>
 
-        <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <div className="flex justify-end gap-2.5 border-t border-border-soft pt-4">
           <Button
             variant="secondary"
             onClick={onClose}

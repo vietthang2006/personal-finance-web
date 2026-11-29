@@ -1,16 +1,18 @@
 import { useMemo, useState } from "react";
+import { Camera } from "lucide-react";
 import {
-  TRANSACTION_KIND_MAP,
   useCategories,
   useTransactions,
   useTransfers,
 } from "@/features/transactions";
 import {
+  Badge,
   Button,
   EmptyState,
   ErrorState,
   FormError,
   Modal,
+  SegmentedControl,
   Spinner,
 } from "@/shared/components";
 import { formatDate, formatDateTime } from "@/shared/lib/formatDate";
@@ -103,17 +105,13 @@ export default function AccountHistoryModal({ account, onClose }) {
   const combinedItems = useMemo(() => {
     const txItems = transactions.map((tx) => {
       const cat = tx.category_id ? categoryMap[tx.category_id] : null;
-      const kindInfo = TRANSACTION_KIND_MAP[tx.kind] ?? {
-        label: tx.kind,
-        badgeClass: "border-border bg-surface-subtle text-ink-secondary",
-      };
       return {
         key: `tx-${tx.id}`,
         date: tx.transaction_date,
         createdAt: tx.created_at,
-        badgeLabel: kindInfo.label,
-        badgeClass: kindInfo.badgeClass,
-        subLabel: cat ? `${cat.icon ? `${cat.icon} ` : ""}${cat.name}` : "",
+        badgeLabel: tx.kind === "income" ? "Thu nhập" : "Chi tiêu",
+        badgeVariant: tx.kind === "income" ? "income" : "expense",
+        subLabel: cat ? cat.name : "",
         description: tx.merchant || tx.description || "—",
         isNegative: tx.kind === "expense",
         amount: tx.amount,
@@ -127,7 +125,7 @@ export default function AccountHistoryModal({ account, onClose }) {
         date: tr.transaction_date,
         createdAt: tr.created_at,
         badgeLabel: "Chuyển đi",
-        badgeClass: "border-warning-border bg-warning-soft text-warning",
+        badgeVariant: "warning",
         subLabel: `Đến: ${toAcc?.name ?? tr.to_account_id}`,
         description: tr.description || "Chuyển tiền giữa hai ví",
         isNegative: true,
@@ -142,7 +140,7 @@ export default function AccountHistoryModal({ account, onClose }) {
         date: tr.transaction_date,
         createdAt: tr.created_at,
         badgeLabel: "Nhận chuyển",
-        badgeClass: "border-brand-border bg-brand-soft text-brand",
+        badgeVariant: "transfer",
         subLabel: `Từ: ${fromAcc?.name ?? tr.from_account_id}`,
         description: tr.description || "Nhận tiền từ ví khác",
         isNegative: false,
@@ -190,80 +188,21 @@ export default function AccountHistoryModal({ account, onClose }) {
       size="xl"
       onClose={onClose}
     >
-      {/* Tabs */}
-      <div className="mb-4 flex gap-4 border-b border-border">
-        <button
-          type="button"
-          onClick={() => setActiveTab("transactions")}
-          className={[
-            "-mb-px cursor-pointer border-b-2 pb-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-            activeTab === "transactions"
-              ? "border-brand text-ink-primary"
-              : "border-transparent text-ink-secondary hover:text-ink-primary",
-          ].join(" ")}
-        >
-          Lịch sử giao dịch ({combinedItems.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("balance")}
-          className={[
-            "-mb-px cursor-pointer border-b-2 pb-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-            activeTab === "balance"
-              ? "border-brand text-ink-primary"
-              : "border-transparent text-ink-secondary hover:text-ink-primary",
-          ].join(" ")}
-        >
-          Lịch sử số dư
-        </button>
-      </div>
-
-      {/* Bộ lọc ngày dùng chung */}
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-surface-subtle p-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label
-              htmlFor="hist-start"
-              className="block text-xs font-medium text-ink-secondary"
-            >
-              Từ ngày
-            </label>
-            <input
-              id="hist-start"
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="mt-1 h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="hist-end"
-              className="block text-xs font-medium text-ink-secondary"
-            >
-              Đến ngày
-            </label>
-            <input
-              id="hist-end"
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="mt-1 h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-            />
-          </div>
-          {(startDate || endDate) && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setStartDate("");
-                setEndDate("");
-              }}
-            >
-              Xóa lọc
-            </Button>
-          )}
-        </div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl
+          ariaLabel="Chế độ xem lịch sử ví"
+          size="sm"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            {
+              value: "transactions",
+              label: "Giao dịch",
+              count: combinedItems.length,
+            },
+            { value: "balance", label: "Lịch sử số dư" },
+          ]}
+        />
 
         {activeTab === "balance" && (
           <Button
@@ -272,15 +211,61 @@ export default function AccountHistoryModal({ account, onClose }) {
             loading={snapshotMutation.isPending}
             onClick={handleTakeSnapshot}
           >
-            Chụp snapshot hôm nay
+            <Camera className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span>Chụp snapshot hôm nay</span>
           </Button>
         )}
       </div>
 
-      {/* Tab 1: Lịch sử giao dịch + chuyển khoản của ví */}
+      {/* Bộ lọc ngày */}
+      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl bg-surface p-3.5">
+        <div>
+          <label
+            htmlFor="hist-start"
+            className="block text-xs font-medium text-ink-secondary"
+          >
+            Từ ngày
+          </label>
+          <input
+            id="hist-start"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="mt-1 h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="hist-end"
+            className="block text-xs font-medium text-ink-secondary"
+          >
+            Đến ngày
+          </label>
+          <input
+            id="hist-end"
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="mt-1 h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+          />
+        </div>
+        {(startDate || endDate) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setStartDate("");
+              setEndDate("");
+            }}
+          >
+            Xóa lọc
+          </Button>
+        )}
+      </div>
+
       {activeTab === "transactions" && (
         <>
-          {loadingCombined && <Spinner label="Đang tải lịch sử giao dịch..." />}
+          {loadingCombined && <Spinner label="Đang tải lịch sử giao dịch…" />}
 
           {isCombinedError && (
             <ErrorState
@@ -298,32 +283,30 @@ export default function AccountHistoryModal({ account, onClose }) {
           )}
 
           {!loadingCombined && !isCombinedError && combinedItems.length > 0 && (
-            <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-surface-subtle text-[11px] font-medium tracking-wider uppercase text-ink-secondary">
+            <div className="overflow-x-auto">
+              <table className="w-full border-separate border-spacing-y-2 text-left text-sm">
+                <thead className="text-xs font-medium text-ink-muted">
                   <tr>
-                    <th className="px-3.5 py-2.5">Ngày</th>
-                    <th className="px-3.5 py-2.5">Loại / Chi tiết</th>
-                    <th className="px-3.5 py-2.5">Mô tả</th>
-                    <th className="px-3.5 py-2.5 text-right">Số tiền</th>
+                    <th className="px-3.5 pb-1 font-medium">Ngày</th>
+                    <th className="px-3.5 pb-1 font-medium">Loại & Chi tiết</th>
+                    <th className="px-3.5 pb-1 font-medium">Mô tả</th>
+                    <th className="px-3.5 pb-1 text-right font-medium">Số tiền</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody>
                   {combinedItems.map((item) => (
                     <tr
                       key={item.key}
-                      className="transition-colors hover:bg-surface-hover/60"
+                      className="rounded-2xl bg-surface transition-colors hover:bg-brand-50"
                     >
-                      <td className="whitespace-nowrap px-3.5 py-2.5 text-ink-secondary tabular-nums">
+                      <td className="whitespace-nowrap rounded-l-2xl px-3.5 py-3 text-ink-secondary tabular-nums">
                         {formatDate(item.date)}
                       </td>
-                      <td className="px-3.5 py-2.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${item.badgeClass}`}
-                          >
+                      <td className="px-3.5 py-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant={item.badgeVariant}>
                             {item.badgeLabel}
-                          </span>
+                          </Badge>
                           {item.subLabel && (
                             <span className="text-xs font-medium text-ink-primary">
                               {item.subLabel}
@@ -331,16 +314,16 @@ export default function AccountHistoryModal({ account, onClose }) {
                           )}
                         </div>
                       </td>
-                      <td className="px-3.5 py-2.5 text-ink-primary">
+                      <td className="px-3.5 py-3 text-ink-primary">
                         {item.description}
                       </td>
                       <td
                         className={[
-                          "whitespace-nowrap px-3.5 py-2.5 text-right font-semibold tabular-nums",
+                          "whitespace-nowrap rounded-r-2xl px-3.5 py-3 text-right font-semibold tabular-nums",
                           item.isNegative ? "text-expense" : "text-income",
                         ].join(" ")}
                       >
-                        {item.isNegative ? "-" : "+"}
+                        {item.isNegative ? "−" : "+"}
                         {formatMoney(item.amount, account.currency_code)}
                       </td>
                     </tr>
@@ -352,17 +335,16 @@ export default function AccountHistoryModal({ account, onClose }) {
         </>
       )}
 
-      {/* Tab 2: Lịch sử số dư (Snapshot) */}
       {activeTab === "balance" && (
         <>
           <FormError message={snapshotErr} />
           {snapshotMsg && (
-            <p className="mb-3 rounded-lg border border-income-border bg-income-soft px-3 py-2 text-xs font-medium text-income">
+            <p className="mb-3 rounded-2xl bg-income-bg px-4 py-3 text-xs font-medium text-income">
               {snapshotMsg}
             </p>
           )}
 
-          {loadingBalance && <Spinner label="Đang tải lịch sử số dư..." />}
+          {loadingBalance && <Spinner label="Đang tải lịch sử số dư…" />}
 
           {isBalanceError && (
             <ErrorState
@@ -376,28 +358,28 @@ export default function AccountHistoryModal({ account, onClose }) {
           )}
 
           {!loadingBalance && !isBalanceError && history.length > 0 && (
-            <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-surface-subtle text-[11px] font-medium tracking-wider uppercase text-ink-secondary">
+            <div className="overflow-x-auto">
+              <table className="w-full border-separate border-spacing-y-2 text-left text-sm">
+                <thead className="text-xs font-medium text-ink-muted">
                   <tr>
-                    <th className="px-4 py-2.5">Ngày ghi nhận</th>
-                    <th className="px-4 py-2.5 text-right">Số dư</th>
-                    <th className="px-4 py-2.5 text-right">Cập nhật lúc</th>
+                    <th className="px-4 pb-1 font-medium">Ngày ghi nhận</th>
+                    <th className="px-4 pb-1 text-right font-medium">Số dư</th>
+                    <th className="px-4 pb-1 text-right font-medium">Cập nhật lúc</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody>
                   {history.map((item) => (
                     <tr
                       key={item.snapshot_date}
-                      className="transition-colors hover:bg-surface-hover/60"
+                      className="rounded-2xl bg-surface transition-colors hover:bg-brand-50"
                     >
-                      <td className="px-4 py-2.5 font-medium text-ink-primary tabular-nums">
+                      <td className="rounded-l-2xl px-4 py-3 font-medium text-ink-primary tabular-nums">
                         {formatDate(item.snapshot_date)}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-semibold text-ink-primary tabular-nums">
+                      <td className="px-4 py-3 text-right font-semibold text-ink-primary tabular-nums">
                         {formatMoney(item.balance, account.currency_code)}
                       </td>
-                      <td className="px-4 py-2.5 text-right text-xs text-ink-muted tabular-nums">
+                      <td className="rounded-r-2xl px-4 py-3 text-right text-xs text-ink-muted tabular-nums">
                         {formatDateTime(item.created_at)}
                       </td>
                     </tr>
@@ -409,7 +391,7 @@ export default function AccountHistoryModal({ account, onClose }) {
         </>
       )}
 
-      <div className="mt-5 flex justify-end border-t border-border pt-4">
+      <div className="mt-5 flex justify-end border-t border-border-soft pt-4">
         <Button variant="secondary" onClick={onClose}>
           Đóng
         </Button>

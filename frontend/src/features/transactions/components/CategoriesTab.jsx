@@ -1,14 +1,19 @@
 import { useState } from "react";
+import { ChevronDown, ChevronUp, Folder, Pencil, Plus } from "lucide-react";
 import {
+  Avatar,
+  Badge,
   Button,
+  Card,
   EmptyState,
   ErrorState,
   FormError,
   Input,
+  SegmentedControl,
   Select,
   Spinner,
 } from "@/shared/components";
-import { TRANSACTION_KIND_MAP, TRANSACTION_KINDS } from "../constants";
+import { TRANSACTION_KINDS } from "../constants";
 import { transactionErrorMessage } from "../errorMessages";
 import {
   useCategories,
@@ -18,6 +23,12 @@ import {
   useUpdateCategory,
   useUpdateSubcategory,
 } from "../hooks";
+
+const KIND_FILTER_OPTIONS = [
+  { value: "", label: "Tất cả" },
+  { value: "expense", label: "Chi tiêu" },
+  { value: "income", label: "Thu nhập" },
+];
 
 function SubcategoryItem({ categoryId, subcategory, onError }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -64,21 +75,21 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
     return (
       <form
         onSubmit={handleSaveRename}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-brand bg-surface px-2 py-1"
+        className="inline-flex items-center gap-1.5 rounded-full bg-shell px-2.5 py-1 shadow-xs ring-2 ring-brand-600/20"
       >
         <input
           type="text"
           value={draftName}
           onChange={(e) => setDraftName(e.target.value)}
           maxLength={80}
-          className="h-6 w-36 rounded border border-border-strong bg-surface px-2 text-xs text-ink-primary focus:border-brand focus:outline-none"
+          className="h-7 w-36 rounded-full bg-surface px-2.5 text-xs text-ink-primary focus:outline-none"
           aria-label="Tên danh mục con"
           autoFocus
         />
         <Button
           type="submit"
           size="sm"
-          className="h-6 px-2 text-[11px]"
+          className="h-7 px-3 text-xs"
           loading={updateSubMutation.isPending}
         >
           Lưu
@@ -89,7 +100,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
             setIsEditing(false);
             setDraftName(subcategory.name);
           }}
-          className="cursor-pointer px-1 text-xs text-ink-secondary hover:text-ink-primary"
+          className="cursor-pointer rounded-full px-2 py-1 text-xs font-medium text-ink-secondary hover:bg-brand-50 hover:text-ink-primary"
         >
           Hủy
         </button>
@@ -100,7 +111,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
   return (
     <div
       className={[
-        "inline-flex items-center gap-2 rounded-lg border border-border bg-surface-subtle px-2.5 py-1 text-xs",
+        "inline-flex items-center gap-2 rounded-full bg-shell px-3.5 py-1.5 text-xs shadow-2xs",
         !subcategory.is_active ? "opacity-65" : "",
       ]
         .filter(Boolean)
@@ -113,7 +124,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
         )}
       </span>
 
-      <span className="h-3 w-px bg-border" aria-hidden="true" />
+      <span className="h-3 w-px bg-border-soft" aria-hidden="true" />
 
       <button
         type="button"
@@ -121,7 +132,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
           setDraftName(subcategory.name);
           setIsEditing(true);
         }}
-        className="cursor-pointer text-[11px] font-medium text-ink-secondary hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
+        className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
       >
         Sửa
       </button>
@@ -130,7 +141,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
         type="button"
         disabled={updateSubMutation.isPending}
         onClick={handleToggleActive}
-        className="cursor-pointer text-[11px] font-medium text-ink-secondary hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+        className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-50"
       >
         {subcategory.is_active ? "Ẩn" : "Hiện"}
       </button>
@@ -151,10 +162,7 @@ function CategoryRow({ category, onEdit }) {
   const updateCatMutation = useUpdateCategory();
 
   const isSystem = category.user_id === null;
-  const kindInfo = TRANSACTION_KIND_MAP[category.kind] ?? {
-    label: category.kind,
-    badgeClass: "border-border bg-surface-subtle text-ink-secondary",
-  };
+  const isExpense = category.kind === "expense";
 
   function handleAddSub(e) {
     e.preventDefault();
@@ -178,52 +186,58 @@ function CategoryRow({ category, onEdit }) {
   }
 
   return (
-    <div className="px-4 py-3.5 transition-colors hover:bg-surface-hover/40">
+    <div className="px-5 py-4 transition-colors duration-200 hover:bg-shell/75">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {category.icon && <span className="text-base">{category.icon}</span>}
-          <span className="font-medium text-ink-primary">{category.name}</span>
-          {category.code && (
-            <span className="rounded border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] text-ink-muted">
-              {category.code}
-            </span>
-          )}
-          <span
-            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${kindInfo.badgeClass}`}
-          >
-            {kindInfo.label}
-          </span>
-          {isSystem ? (
-            <span className="inline-flex items-center rounded-md border border-border bg-surface-subtle px-2 py-0.5 text-xs text-ink-secondary">
-              Hệ thống
-            </span>
-          ) : (
-            <span className="inline-flex items-center rounded-md border border-brand-border bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand">
-              Cá nhân
-            </span>
-          )}
-          {!category.is_active && (
-            <span className="inline-flex items-center rounded-md border border-border bg-surface-hover px-2 py-0.5 text-xs text-ink-muted">
-              Đã ẩn
-            </span>
-          )}
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar
+            icon={
+              category.icon ? (
+                <span className="text-base">{category.icon}</span>
+              ) : (
+                <Folder strokeWidth={1.75} />
+              )
+            }
+            tone={isExpense ? "expense" : "income"}
+            size="sm"
+          />
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-ink-primary">{category.name}</span>
+              <Badge variant={isExpense ? "expense" : "income"}>
+                {isExpense ? "Chi tiêu" : "Thu nhập"}
+              </Badge>
+              {!category.is_active && <Badge variant="neutral">Đã ẩn</Badge>}
+            </div>
+
+            <p className="mt-0.5 text-xs text-ink-muted">
+              {isSystem ? "Hệ thống" : "Cá nhân"}
+              {category.code ? ` · ${category.code}` : ""}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             variant="secondary"
             size="sm"
             onClick={() => setExpanded((v) => !v)}
           >
-            {expanded ? "Thu gọn" : "Danh mục con"}
+            {expanded ? (
+              <ChevronUp className="size-3.5" strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <ChevronDown className="size-3.5" strokeWidth={2} aria-hidden="true" />
+            )}
+            <span>{expanded ? "Thu gọn" : "Danh mục con"}</span>
           </Button>
           {!isSystem && (
             <>
-              <Button variant="secondary" size="sm" onClick={() => onEdit(category)}>
-                Sửa
+              <Button variant="ghost" size="sm" onClick={() => onEdit(category)}>
+                <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Sửa</span>
               </Button>
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 loading={updateCatMutation.isPending}
                 onClick={handleToggleActive}
@@ -236,9 +250,9 @@ function CategoryRow({ category, onEdit }) {
       </div>
 
       {expanded && (
-        <div className="mt-3.5 border-t border-border pt-3">
+        <div className="mt-4 rounded-2xl bg-brand-50/70 p-4">
           {isLoading ? (
-            <Spinner label="Đang tải danh mục con..." />
+            <Spinner label="Đang tải danh mục con…" />
           ) : (
             <div className="space-y-3">
               {subcategories.length === 0 ? (
@@ -258,15 +272,14 @@ function CategoryRow({ category, onEdit }) {
 
               <FormError message={subError} />
 
-              {/* Phương án 2A: Cho phép thêm danh mục con cho cả Danh mục hệ thống và Danh mục cá nhân */}
               <form onSubmit={handleAddSub} className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
                   value={subName}
                   onChange={(e) => setSubName(e.target.value)}
                   maxLength={80}
-                  placeholder="Tên danh mục con mới..."
-                  className="h-8 min-w-52 flex-1 rounded-lg border border-border-strong bg-surface px-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                  placeholder="Tên danh mục con mới…"
+                  className="h-9 min-w-52 flex-1 rounded-full border border-border-strong/70 bg-shell px-4 text-xs text-ink-primary placeholder:text-ink-muted focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
                 />
                 <Button
                   type="submit"
@@ -275,7 +288,8 @@ function CategoryRow({ category, onEdit }) {
                   loading={createSubMutation.isPending}
                   disabled={!subName.trim()}
                 >
-                  + Thêm mục con
+                  <Plus className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                  <span>Thêm mục con</span>
                 </Button>
               </form>
             </div>
@@ -374,21 +388,18 @@ export default function CategoriesTab() {
   }
 
   return (
-    <div className="space-y-4">
-      {/* Form tạo / sửa danh mục */}
-      <form
-        onSubmit={handleSubmit}
-        className="rounded-xl border border-border bg-surface p-5"
-      >
-        <h3 className="mb-3.5 text-sm font-semibold text-ink-primary">
+    <div className="space-y-5">
+      <Card as="form" onSubmit={handleSubmit} tint="default" padding="md">
+        <h3 className="mb-4 text-base font-semibold tracking-[-0.01em] text-ink-primary">
           {editing ? `Sửa danh mục: ${editing.name}` : "Tạo danh mục cá nhân mới"}
         </h3>
         <FormError message={formError} />
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-5">
+        <div className="grid grid-cols-1 items-end gap-3.5 sm:grid-cols-5">
           <div className="sm:col-span-2">
             <Input
               label="Tên danh mục *"
-              placeholder="Ví dụ: Cafe, Thú cưng, Thưởng..."
+              placeholder="Ví dụ: Cafe, Thú cưng, Thưởng…"
+              className="bg-shell"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -397,6 +408,7 @@ export default function CategoriesTab() {
             <Input
               label="Mã code (tùy chọn)"
               placeholder="vd: pet_care"
+              className="bg-shell"
               value={code}
               disabled={Boolean(editing)}
               onChange={(e) => setCode(e.target.value)}
@@ -407,6 +419,7 @@ export default function CategoriesTab() {
               id="cat-kind"
               label="Loại"
               containerClassName="mb-4"
+              className="bg-shell"
               value={kind}
               disabled={Boolean(editing)}
               onChange={(e) => setKind(e.target.value)}
@@ -420,14 +433,15 @@ export default function CategoriesTab() {
           </div>
           <div>
             <Input
-              label="Biểu tượng (emoji)"
-              placeholder="☕"
+              label="Ký hiệu (tùy chọn)"
+              placeholder="Tùy chọn"
+              className="bg-shell"
               value={icon}
               onChange={(e) => setIcon(e.target.value)}
             />
           </div>
         </div>
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-2.5">
           {editing && (
             <Button variant="secondary" onClick={resetForm}>
               Hủy sửa
@@ -437,47 +451,33 @@ export default function CategoriesTab() {
             type="submit"
             loading={createMutation.isPending || updateMutation.isPending}
           >
-            {editing ? "Lưu thay đổi" : "+ Thêm danh mục"}
+            <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+            <span>{editing ? "Lưu thay đổi" : "Thêm danh mục"}</span>
           </Button>
         </div>
-      </form>
+      </Card>
 
-      {/* Bộ lọc */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3.5 py-2.5">
-        <div className="flex items-center gap-1">
-          {[
-            { value: "", label: "Tất cả" },
-            { value: "expense", label: "Chi tiêu" },
-            { value: "income", label: "Thu nhập" },
-          ].map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => setKindFilter(item.value)}
-              className={[
-                "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                kindFilter === item.value
-                  ? "bg-brand-soft text-brand"
-                  : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
-              ].join(" ")}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl
+          ariaLabel="Lọc danh mục theo loại"
+          size="sm"
+          options={KIND_FILTER_OPTIONS}
+          value={kindFilter}
+          onChange={setKindFilter}
+        />
 
-        <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-secondary select-none hover:text-ink-primary">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-brand-50 px-3.5 py-2 text-xs font-medium text-ink-secondary select-none hover:text-ink-primary">
           <input
             type="checkbox"
             checked={includeInactive}
             onChange={(e) => setIncludeInactive(e.target.checked)}
-            className="size-3.5 rounded border-border-strong accent-brand"
+            className="size-3.5 rounded accent-brand-600"
           />
           <span>Hiện danh mục đã ẩn</span>
         </label>
       </div>
 
-      {isLoading && <Spinner label="Đang tải danh mục..." />}
+      {isLoading && <Spinner label="Đang tải danh mục…" />}
       {isError && (
         <ErrorState message={transactionErrorMessage(error)} onRetry={() => refetch()} />
       )}
@@ -485,11 +485,11 @@ export default function CategoriesTab() {
         <EmptyState text="Không có danh mục nào." />
       )}
       {!isLoading && !isError && categories.length > 0 && (
-        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+        <Card tint="default" padding="none" className="divide-y divide-border-soft/60">
           {categories.map((cat) => (
             <CategoryRow key={cat.id} category={cat} onEdit={startEdit} />
           ))}
-        </div>
+        </Card>
       )}
     </div>
   );

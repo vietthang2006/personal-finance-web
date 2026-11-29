@@ -1,22 +1,36 @@
 import { useMemo, useState } from "react";
 import {
-  TRANSACTION_KIND_MAP,
   useCategories,
   useSubcategories,
 } from "@/features/transactions";
 import {
+  Badge,
   Button,
   EmptyState,
   ErrorState,
   FormError,
   Modal,
+  SegmentedControl,
   Spinner,
 } from "@/shared/components";
 import { formatDate, formatDateTime } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
-import { BATCH_STATUS_MAP, ROW_STATUS_MAP } from "../constants";
 import { importErrorMessage } from "../errorMessages";
 import { useCancelImport, useConfirmImport, useImportBatch } from "../hooks";
+
+const BATCH_BADGE = {
+  staged: { label: "Chờ duyệt", variant: "warning" },
+  confirmed: { label: "Đã ghi sổ", variant: "income" },
+  expired: { label: "Hết hạn", variant: "neutral" },
+  failed: { label: "Lỗi", variant: "danger" },
+};
+
+const ROW_BADGE = {
+  valid: { label: "Hợp lệ", variant: "income" },
+  imported: { label: "Đã ghi sổ", variant: "brand" },
+  duplicate: { label: "Trùng lặp", variant: "warning" },
+  invalid: { label: "Không hợp lệ", variant: "danger" },
+};
 
 function ValidRowCategoryPicker({
   row,
@@ -48,7 +62,7 @@ function ValidRowCategoryPicker({
           });
         }}
         aria-label={`Danh mục dòng ${row.row_number}`}
-        className="h-8 min-w-36 rounded-lg border border-border-strong bg-surface px-2 text-xs text-ink-primary focus:border-brand focus:outline-none disabled:bg-surface-subtle"
+        className="h-8 min-w-36 rounded-full border border-border-strong/70 bg-shell px-3 text-xs text-ink-primary focus:border-brand-600 focus:outline-none disabled:bg-brand-50"
       >
         <option value="">-- Không gắn danh mục --</option>
         {matchingCategories.map((c) => (
@@ -71,15 +85,15 @@ function ValidRowCategoryPicker({
           }}
           aria-label={`Danh mục con dòng ${row.row_number}`}
           className={[
-            "h-8 min-w-36 rounded-lg border bg-surface px-2 text-xs text-ink-primary focus:border-brand focus:outline-none disabled:bg-surface-subtle",
-            !choice?.subcategory_id ? "border-warning" : "border-border-strong",
+            "h-8 min-w-36 rounded-full border bg-shell px-3 text-xs text-ink-primary focus:border-brand-600 focus:outline-none disabled:bg-brand-50",
+            !choice?.subcategory_id ? "border-warning" : "border-border-strong/70",
           ].join(" ")}
         >
           <option value="">
             {loadingSubs
-              ? "Đang tải..."
+              ? "Đang tải…"
               : subcategories.length === 0
-                ? "Chưa có mục con (cần tạo ở Danh mục)"
+                ? "Chưa có mục con"
                 : "-- Chọn mục con * --"}
           </option>
           {subcategories.map((s) => (
@@ -186,10 +200,7 @@ export default function ImportBatchReviewModal({
   if (!batchId) return null;
 
   const batchStatusInfo = batch
-    ? BATCH_STATUS_MAP[batch.status] ?? {
-        label: batch.status,
-        badgeClass: "border-border bg-surface-subtle text-ink-secondary",
-      }
+    ? BATCH_BADGE[batch.status] ?? { label: batch.status, variant: "neutral" }
     : null;
 
   return (
@@ -199,8 +210,13 @@ export default function ImportBatchReviewModal({
         batch ? (
           <span className="inline-flex flex-wrap items-center gap-2">
             <span>Ví: {account?.name ?? batch.account_id}</span>
-            <span>•</span>
+            <span>·</span>
             <span>Hết hạn nháp: {formatDateTime(batch.expires_at)}</span>
+            {batchStatusInfo && (
+              <Badge variant={batchStatusInfo.variant}>
+                {batchStatusInfo.label}
+              </Badge>
+            )}
           </span>
         ) : undefined
       }
@@ -209,7 +225,7 @@ export default function ImportBatchReviewModal({
       onClose={onClose}
       disableClose={isBusy}
     >
-      {isLoading && <Spinner label="Đang tải dữ liệu lô sao kê..." />}
+      {isLoading && <Spinner label="Đang tải dữ liệu lô sao kê…" />}
 
       {isError && (
         <ErrorState
@@ -220,74 +236,54 @@ export default function ImportBatchReviewModal({
 
       {!isLoading && !isError && batch && (
         <div className="space-y-4">
-          {/* Thống kê tổng quan 4 chỉ số */}
-          <div className="grid grid-cols-2 divide-y divide-border rounded-xl border border-border bg-surface sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            <div className="px-4 py-3">
-              <div className="flex items-center justify-between gap-1">
-                <p className="text-xs text-ink-secondary">Tổng số dòng</p>
-                {batchStatusInfo && (
-                  <span
-                    className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${batchStatusInfo.badgeClass}`}
-                  >
-                    {batchStatusInfo.label}
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 text-xl font-semibold text-ink-primary tabular-nums">
-                {batch.total_rows}
+          {/* 3 ô thống kê pastel mint / amber / red */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl bg-income-bg px-4 py-3.5">
+              <p className="text-xs font-medium text-ink-secondary">
+                Hợp lệ (Sẵn sàng ghi)
               </p>
-            </div>
-
-            <div className="px-4 py-3">
-              <p className="text-xs text-ink-secondary">Hợp lệ (Sẵn sàng ghi)</p>
-              <p className="mt-1 text-xl font-semibold text-income tabular-nums">
+              <p className="mt-1 text-2xl font-semibold text-income tabular-nums">
                 {batch.valid_rows}
               </p>
             </div>
 
-            <div className="px-4 py-3">
-              <p className="text-xs text-ink-secondary">Trùng lặp (Bỏ qua)</p>
-              <p className="mt-1 text-xl font-semibold text-warning tabular-nums">
+            <div className="rounded-2xl bg-warning-bg px-4 py-3.5">
+              <p className="text-xs font-medium text-ink-secondary">
+                Trùng lặp (Bỏ qua)
+              </p>
+              <p className="mt-1 text-2xl font-semibold text-warning tabular-nums">
                 {batch.duplicate_rows}
               </p>
             </div>
 
-            <div className="px-4 py-3">
-              <p className="text-xs text-ink-secondary">Lỗi định dạng</p>
-              <p className="mt-1 text-xl font-semibold text-danger tabular-nums">
+            <div className="rounded-2xl bg-danger-bg px-4 py-3.5">
+              <p className="text-xs font-medium text-ink-secondary">
+                Lỗi định dạng
+              </p>
+              <p className="mt-1 text-2xl font-semibold text-danger tabular-nums">
                 {batch.invalid_rows}
               </p>
             </div>
           </div>
 
-          {/* Thanh lọc trạng thái dòng */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-subtle px-3 py-2">
-            <div className="flex flex-wrap items-center gap-1">
-              {[
-                { id: "all", label: `Tất cả (${rows.length})` },
-                { id: "valid", label: `Hợp lệ (${batch.valid_rows})` },
-                { id: "duplicate", label: `Trùng (${batch.duplicate_rows})` },
-                { id: "invalid", label: `Lỗi (${batch.invalid_rows})` },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setRowStatusFilter(tab.id)}
-                  className={[
-                    "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium transition-colors",
-                    rowStatusFilter === tab.id
-                      ? "bg-brand-soft text-brand"
-                      : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
-                  ].join(" ")}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
+          {/* Bộ lọc dòng dạng SegmentedControl */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SegmentedControl
+              ariaLabel="Lọc dòng sao kê theo trạng thái"
+              size="sm"
+              value={rowStatusFilter}
+              onChange={setRowStatusFilter}
+              options={[
+                { value: "all", label: "Tất cả", count: rows.length },
+                { value: "valid", label: "Hợp lệ", count: batch.valid_rows },
+                { value: "duplicate", label: "Trùng", count: batch.duplicate_rows },
+                { value: "invalid", label: "Lỗi", count: batch.invalid_rows },
+              ]}
+            />
 
             {isStaged && batch.valid_rows > 0 && (
-              <p className="text-xs text-ink-secondary">
-                Tùy chọn gắn Danh mục + Danh mục con trước khi xác nhận ghi sổ
+              <p className="text-xs text-ink-muted">
+                Có thể gắn Danh mục + Mục con trước khi xác nhận
               </p>
             )}
           </div>
@@ -297,62 +293,46 @@ export default function ImportBatchReviewModal({
           {filteredRows.length === 0 ? (
             <EmptyState text="Không có dòng dữ liệu nào ở bộ lọc này." />
           ) : (
-            <div className="max-h-96 overflow-auto rounded-xl border border-border bg-surface">
+            <div className="max-h-96 overflow-auto rounded-2xl bg-surface">
               <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 border-b border-border bg-surface-subtle text-[11px] font-medium tracking-wider uppercase text-ink-secondary">
+                <thead className="sticky top-0 z-10 bg-surface text-xs font-medium text-ink-muted">
                   <tr>
-                    <th className="px-3 py-2.5">#</th>
-                    <th className="px-3 py-2.5">Trạng thái</th>
-                    <th className="px-3 py-2.5">Ngày</th>
-                    <th className="px-3 py-2.5">Loại</th>
-                    <th className="px-3 py-2.5 text-right">Số tiền</th>
-                    <th className="px-3 py-2.5">Nội dung / Lỗi</th>
-                    {isStaged && <th className="px-3 py-2.5">Phân loại danh mục</th>}
+                    <th className="px-3.5 py-3 font-medium">#</th>
+                    <th className="px-3.5 py-3 font-medium">Trạng thái</th>
+                    <th className="px-3.5 py-3 font-medium">Ngày</th>
+                    <th className="px-3.5 py-3 text-right font-medium">Số tiền</th>
+                    <th className="px-3.5 py-3 font-medium">Nội dung / Lỗi</th>
+                    {isStaged && (
+                      <th className="px-3.5 py-3 font-medium">Phân loại danh mục</th>
+                    )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border-soft/70">
                   {filteredRows.map((row) => {
-                    const rowStatus = ROW_STATUS_MAP[row.status] ?? {
+                    const rowStatus = ROW_BADGE[row.status] ?? {
                       label: row.status,
-                      badgeClass:
-                        "border-border bg-surface-subtle text-ink-secondary",
+                      variant: "neutral",
                     };
-                    const kindInfo = row.kind
-                      ? TRANSACTION_KIND_MAP[row.kind]
-                      : null;
 
                     return (
                       <tr
                         key={row.id}
-                        className="transition-colors hover:bg-surface-hover/50"
+                        className="transition-colors hover:bg-shell"
                       >
-                        <td className="whitespace-nowrap px-3 py-2.5 font-mono text-ink-muted">
+                        <td className="whitespace-nowrap px-3.5 py-3 font-mono text-ink-muted">
                           {row.row_number}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5">
-                          <span
-                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${rowStatus.badgeClass}`}
-                          >
+                        <td className="whitespace-nowrap px-3.5 py-3">
+                          <Badge variant={rowStatus.variant}>
                             {rowStatus.label}
-                          </span>
+                          </Badge>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-ink-secondary tabular-nums">
+                        <td className="whitespace-nowrap px-3.5 py-3 text-ink-secondary tabular-nums">
                           {row.tx_date ? formatDate(row.tx_date) : "—"}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2.5">
-                          {kindInfo ? (
-                            <span
-                              className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium ${kindInfo.badgeClass}`}
-                            >
-                              {kindInfo.label}
-                            </span>
-                          ) : (
-                            <span className="text-ink-muted">—</span>
-                          )}
                         </td>
                         <td
                           className={[
-                            "whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums",
+                            "whitespace-nowrap px-3.5 py-3 text-right font-semibold tabular-nums",
                             row.kind === "expense"
                               ? "text-expense"
                               : row.kind === "income"
@@ -361,10 +341,10 @@ export default function ImportBatchReviewModal({
                           ].join(" ")}
                         >
                           {row.amount != null
-                            ? `${row.kind === "expense" ? "-" : "+"}${formatMoney(row.amount, currency)}`
+                            ? `${row.kind === "expense" ? "−" : "+"}${formatMoney(row.amount, currency)}`
                             : "—"}
                         </td>
-                        <td className="max-w-xs px-3 py-2.5">
+                        <td className="max-w-xs px-3.5 py-3">
                           {row.status === "invalid" ? (
                             <span className="font-medium text-danger">
                               {row.error_message || "Dữ liệu dòng không hợp lệ"}
@@ -383,7 +363,7 @@ export default function ImportBatchReviewModal({
                           )}
                         </td>
                         {isStaged && (
-                          <td className="px-3 py-2.5">
+                          <td className="px-3.5 py-3">
                             {row.status === "valid" ? (
                               <ValidRowCategoryPicker
                                 row={row}
@@ -405,7 +385,7 @@ export default function ImportBatchReviewModal({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border-soft pt-4">
             <div>
               {batch.status !== "confirmed" && (
                 <Button
@@ -419,7 +399,7 @@ export default function ImportBatchReviewModal({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <Button variant="secondary" onClick={onClose} disabled={isBusy}>
                 Đóng
               </Button>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { Check } from "lucide-react";
 import { Button, FormError, Input } from "@/shared/components";
 import { useAuth } from "../authContext";
 import { loginErrorMessage } from "../errorMessages";
@@ -19,7 +20,6 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login({ email: form.email.trim(), password: form.password });
-      // Thành công: GuestRoute tự chuyển sang trang cần vào
     } catch (err) {
       setError(loginErrorMessage(err));
       setSubmitting(false);
@@ -28,18 +28,19 @@ export default function LoginPage() {
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className="mb-5">
-        <h2 className="text-lg font-semibold tracking-tight text-ink-primary">
+      <div className="mb-6">
+        <h2 className="text-2xl font-semibold tracking-[-0.015em] text-ink-primary">
           Đăng nhập
         </h2>
-        <p className="mt-1 text-xs text-ink-secondary">
-          Đăng nhập để tiếp tục quản lý tài khoản và giao dịch của bạn.
+        <p className="mt-1.5 text-[13px] text-ink-muted">
+          Đăng nhập để tiếp tục quản lý ví, giao dịch và ngân sách của bạn.
         </p>
       </div>
 
       {location.state?.resetDone && (
-        <p className="mb-4 rounded-lg border border-income-border bg-income-soft px-3 py-2.5 text-xs font-medium text-income">
-          Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.
+        <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-xs font-medium text-income">
+          <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <span>Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</span>
         </p>
       )}
       <FormError message={error} />
@@ -49,6 +50,7 @@ export default function LoginPage() {
         name="email"
         type="email"
         autoComplete="email"
+        spellCheck={false}
         placeholder="ban@example.com"
         value={form.email}
         onChange={onChange}
@@ -65,10 +67,10 @@ export default function LoginPage() {
         required
       />
 
-      <div className="-mt-1.5 mb-5 text-right text-xs">
+      <div className="-mt-1 mb-6 text-right text-xs">
         <Link
           to="/forgot-password"
-          className="font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
           Quên mật khẩu?
         </Link>
@@ -78,13 +80,13 @@ export default function LoginPage() {
         Đăng nhập
       </Button>
 
-      <p className="mt-5 border-t border-border pt-4 text-center text-xs text-ink-secondary">
+      <p className="mt-6 border-t border-border-soft pt-5 text-center text-[13px] text-ink-secondary">
         Chưa có tài khoản?{" "}
         <Link
           to="/register"
-          className="font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
-          Đăng ký
+          Đăng ký ngay
         </Link>
       </p>
     </form>

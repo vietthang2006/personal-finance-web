@@ -1,5 +1,22 @@
 import { useMemo, useState } from "react";
-import { Button, EmptyState, ErrorState, Select, Spinner } from "@/shared/components";
+import {
+  ArrowLeftRight,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Plus,
+  X,
+} from "lucide-react";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Select,
+  Spinner,
+} from "@/shared/components";
 import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { TRANSFER_PURPOSE_MAP } from "../constants";
@@ -56,97 +73,105 @@ export default function TransfersTab({ accounts = [] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-surface p-3.5">
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="min-w-40">
-            <Select
-              id="f-tr-from"
-              label="Từ ví"
-              size="sm"
-              value={filters.from_account_id}
-              onChange={(e) => updateFilter({ from_account_id: e.target.value })}
-            >
-              <option value="">Tất cả</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </Select>
+      <Card tint="default" padding="sm">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-40">
+              <Select
+                id="f-tr-from"
+                label="Từ ví"
+                size="sm"
+                className="bg-shell"
+                value={filters.from_account_id}
+                onChange={(e) => updateFilter({ from_account_id: e.target.value })}
+              >
+                <option value="">Tất cả</option>
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div className="min-w-40">
+              <Select
+                id="f-tr-to"
+                label="Đến ví"
+                size="sm"
+                className="bg-shell"
+                value={filters.to_account_id}
+                onChange={(e) => updateFilter({ to_account_id: e.target.value })}
+              >
+                <option value="">Tất cả</option>
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="f-tr-start"
+                className="text-xs font-medium text-ink-secondary"
+              >
+                Từ ngày
+              </label>
+              <input
+                id="f-tr-start"
+                type="date"
+                value={filters.from_date}
+                onChange={(e) => updateFilter({ from_date: e.target.value })}
+                className="h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary transition-colors hover:border-brand-200 focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="f-tr-end"
+                className="text-xs font-medium text-ink-secondary"
+              >
+                Đến ngày
+              </label>
+              <input
+                id="f-tr-end"
+                type="date"
+                value={filters.to_date}
+                onChange={(e) => updateFilter({ to_date: e.target.value })}
+                className="h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary transition-colors hover:border-brand-200 focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+              />
+            </div>
+
+            {hasActiveFilter && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setPage(1);
+                  setFilters({
+                    from_account_id: "",
+                    to_account_id: "",
+                    from_date: "",
+                    to_date: "",
+                  });
+                }}
+              >
+                <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                <span>Xóa lọc</span>
+              </Button>
+            )}
           </div>
 
-          <div className="min-w-40">
-            <Select
-              id="f-tr-to"
-              label="Đến ví"
-              size="sm"
-              value={filters.to_account_id}
-              onChange={(e) => updateFilter({ to_account_id: e.target.value })}
-            >
-              <option value="">Tất cả</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="f-tr-start"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Từ ngày
-            </label>
-            <input
-              id="f-tr-start"
-              type="date"
-              value={filters.from_date}
-              onChange={(e) => updateFilter({ from_date: e.target.value })}
-              className="h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary transition-colors hover:border-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="f-tr-end"
-              className="text-xs font-medium text-ink-secondary"
-            >
-              Đến ngày
-            </label>
-            <input
-              id="f-tr-end"
-              type="date"
-              value={filters.to_date}
-              onChange={(e) => updateFilter({ to_date: e.target.value })}
-              className="h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary transition-colors hover:border-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-            />
-          </div>
-
-          {hasActiveFilter && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setPage(1);
-                setFilters({
-                  from_account_id: "",
-                  to_account_id: "",
-                  from_date: "",
-                  to_date: "",
-                });
-              }}
-            >
-              Xóa lọc
-            </Button>
-          )}
+          <Button onClick={() => setShowCreate(true)}>
+            <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+            <span>Chuyển tiền giữa ví</span>
+          </Button>
         </div>
+      </Card>
 
-        <Button onClick={() => setShowCreate(true)}>+ Chuyển tiền giữa ví</Button>
-      </div>
-
-      {isLoading && <Spinner label="Đang tải lịch sử chuyển khoản..." />}
+      {isLoading && <Spinner label="Đang tải lịch sử chuyển khoản…" />}
 
       {isError && (
         <ErrorState message={transactionErrorMessage(error)} onRetry={() => refetch()} />
@@ -166,7 +191,8 @@ export default function TransfersTab({ accounts = [] }) {
               </Button>
             ) : (
               <Button onClick={() => setShowCreate(true)}>
-                Tạo chuyển khoản đầu tiên
+                <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+                <span>Tạo chuyển khoản đầu tiên</span>
               </Button>
             )
           }
@@ -174,60 +200,80 @@ export default function TransfersTab({ accounts = [] }) {
       )}
 
       {!isLoading && !isError && transfers.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+        <Card tint="default" padding="none">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-surface-subtle text-[11px] font-medium tracking-wider uppercase text-ink-secondary">
+              <thead className="sticky top-0 z-10 bg-surface text-xs font-medium text-ink-muted">
                 <tr>
-                  <th className="px-4 py-3">Ngày</th>
-                  <th className="px-4 py-3">Từ ví → Đến ví</th>
-                  <th className="px-4 py-3 text-right">Số tiền gửi</th>
-                  <th className="px-4 py-3 text-right">Số tiền nhận</th>
-                  <th className="px-4 py-3 text-right">Tỷ giá</th>
-                  <th className="px-4 py-3">Mục đích & Ghi chú</th>
-                  <th className="px-4 py-3 text-right">Chi tiết</th>
+                  <th className="px-5 py-4 font-medium">Lộ trình chuyển khoản</th>
+                  <th className="hidden px-4 py-4 font-medium sm:table-cell">Ngày</th>
+                  <th className="px-4 py-4 text-right font-medium">Số tiền gửi</th>
+                  <th className="hidden px-4 py-4 text-right font-medium md:table-cell">
+                    Số tiền nhận
+                  </th>
+                  <th className="hidden px-4 py-4 text-right font-medium lg:table-cell">
+                    Tỷ giá
+                  </th>
+                  <th className="px-5 py-4 text-right font-medium">Chi tiết</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-border-soft/60">
                 {transfers.map((tr) => {
                   const fromAcc = accountMap[tr.from_account_id];
                   const toAcc = accountMap[tr.to_account_id];
                   return (
                     <tr
                       key={tr.id}
-                      className="transition-colors hover:bg-surface-hover/60"
+                      className="transition-colors duration-200 hover:bg-shell"
                     >
-                      <td className="whitespace-nowrap px-4 py-3 text-ink-secondary tabular-nums">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3.5">
+                          <Avatar
+                            icon={<ArrowLeftRight strokeWidth={1.85} />}
+                            tone="transfer"
+                            size="md"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-medium text-ink-primary">
+                              {fromAcc?.name ?? tr.from_account_id} →{" "}
+                              {toAcc?.name ?? tr.to_account_id}
+                            </p>
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                              <Badge variant="transfer">
+                                {TRANSFER_PURPOSE_MAP[tr.purpose] ?? tr.purpose}
+                              </Badge>
+                              {tr.description && (
+                                <span className="truncate">{tr.description}</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="hidden whitespace-nowrap px-4 py-3.5 text-[13px] text-ink-muted tabular-nums sm:table-cell">
                         {formatDate(tr.transaction_date)}
                       </td>
-                      <td className="px-4 py-3 font-medium text-ink-primary">
-                        {fromAcc?.name ?? tr.from_account_id} →{" "}
-                        {toAcc?.name ?? tr.to_account_id}
+
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold text-expense tabular-nums">
+                        −{formatMoney(tr.amount, fromAcc?.currency_code ?? "VND")}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-expense tabular-nums">
-                        -{formatMoney(tr.amount, fromAcc?.currency_code ?? "VND")}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-income tabular-nums">
+
+                      <td className="hidden whitespace-nowrap px-4 py-3.5 text-right font-semibold text-income tabular-nums md:table-cell">
                         +{formatMoney(tr.to_amount, toAcc?.currency_code ?? "VND")}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right text-xs text-ink-muted tabular-nums">
+
+                      <td className="hidden whitespace-nowrap px-4 py-3.5 text-right text-xs text-ink-muted tabular-nums lg:table-cell">
                         {Number(tr.exchange_rate)}
                       </td>
-                      <td className="px-4 py-3 text-xs text-ink-secondary">
-                        <span className="inline-block rounded-md border border-border bg-surface-subtle px-2 py-0.5 font-medium text-ink-primary">
-                          {TRANSFER_PURPOSE_MAP[tr.purpose] ?? tr.purpose}
-                        </span>
-                        {tr.description && (
-                          <p className="mt-1 text-ink-secondary">{tr.description}</p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
+
+                      <td className="whitespace-nowrap px-5 py-3.5 text-right">
                         <Button
-                          variant="secondary"
+                          variant="ghost"
                           size="sm"
                           onClick={() => setViewingTransferId(tr.id)}
                         >
-                          Xem
+                          <Eye className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <span>Xem</span>
                         </Button>
                       </td>
                     </tr>
@@ -238,18 +284,19 @@ export default function TransfersTab({ accounts = [] }) {
           </div>
 
           {(page > 1 || transfers.length === PAGE_SIZE) && (
-            <div className="flex items-center justify-between border-t border-border px-4 py-2.5 text-xs text-ink-secondary">
-              <span>
-                Trang {page} • Hiển thị {transfers.length} bản ghi
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-soft px-5 py-3.5 text-xs text-ink-secondary">
+              <span className="tabular-nums">
+                Trang {page} · Hiển thị {transfers.length} bản ghi
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <Button
                   variant="secondary"
                   size="sm"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
-                  Trang trước
+                  <ChevronLeft className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                  <span>Trước</span>
                 </Button>
                 <Button
                   variant="secondary"
@@ -257,12 +304,13 @@ export default function TransfersTab({ accounts = [] }) {
                   disabled={transfers.length < PAGE_SIZE}
                   onClick={() => setPage((p) => p + 1)}
                 >
-                  Trang sau
+                  <span>Sau</span>
+                  <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
                 </Button>
               </div>
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {showCreate && (

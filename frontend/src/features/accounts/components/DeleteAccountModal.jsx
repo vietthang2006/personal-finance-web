@@ -62,7 +62,7 @@ export default function DeleteAccountModal({ account, onClose }) {
         <FormError message={error} />
       </div>
 
-      <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <div className="mt-5 flex flex-wrap justify-end gap-2.5 border-t border-border-soft pt-4">
         <Button variant="secondary" onClick={onClose} disabled={isBusy}>
           Hủy
         </Button>

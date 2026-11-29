@@ -126,7 +126,6 @@ export default function AccountFormModal({
     };
 
     if (isEdit) {
-      // Chỉ gửi những trường thực sự thay đổi khi PATCH
       const updatePayload = {};
       if (payload.name !== account.name) updatePayload.name = payload.name;
       if (payload.kind !== account.kind) updatePayload.kind = payload.kind;
@@ -182,7 +181,7 @@ export default function AccountFormModal({
         <Input
           label="Tên ví / tài khoản *"
           name="name"
-          placeholder="Ví dụ: Tiền mặt, Vietcombank, Thẻ Visa..."
+          placeholder="Ví dụ: Tiền mặt, Vietcombank, Thẻ Visa…"
           value={form.name}
           onChange={onChange}
           error={fieldErrors.name}
@@ -223,7 +222,7 @@ export default function AccountFormModal({
         <Input
           label="Tên ngân hàng / tổ chức (tùy chọn)"
           name="bank_name"
-          placeholder="Ví dụ: Vietcombank, MoMo, Techcombank..."
+          placeholder="Ví dụ: Vietcombank, MoMo, Techcombank…"
           value={form.bank_name}
           onChange={onChange}
           error={fieldErrors.bank_name}
@@ -241,7 +240,7 @@ export default function AccountFormModal({
         />
 
         {isEdit && (
-          <p className="mb-4 rounded-lg border border-border bg-surface-subtle px-3 py-2.5 text-xs text-ink-secondary">
+          <p className="mb-4 rounded-2xl bg-brand-50 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
             Lưu ý: Nếu ví đã phát sinh giao dịch hoặc chuyển khoản, hệ thống sẽ không
             cho phép thay đổi <strong>Loại ví</strong>, <strong>Tiền tệ</strong> và{" "}
             <strong>Số dư ban đầu</strong>.
@@ -249,8 +248,8 @@ export default function AccountFormModal({
         )}
 
         {isCreditCard && (
-          <div className="mb-4 rounded-xl border border-border bg-surface-subtle p-4">
-            <p className="mb-3 text-xs font-semibold tracking-wide uppercase text-ink-secondary">
+          <div className="mb-4 rounded-2xl bg-surface p-4">
+            <p className="mb-3 text-[13px] font-semibold text-ink-primary">
               Thông tin thẻ tín dụng
             </p>
 
@@ -293,7 +292,7 @@ export default function AccountFormModal({
           </div>
         )}
 
-        <div className="mt-6 flex justify-end gap-2 border-t border-border pt-4">
+        <div className="mt-6 flex justify-end gap-2.5 border-t border-border-soft pt-4">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Hủy
           </Button>

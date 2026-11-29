@@ -179,8 +179,7 @@ export default function DashboardPage() {
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Cột chính: Giao dịch gần đây & Khoản sắp tới (ưu tiên ngay sau KPI trên mobile) */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="lg:col-span-7 xl:col-span-8">
           <RecentTransactionsSection
             items={recentActivity.items}
             accountById={accountById}
@@ -194,15 +193,9 @@ export default function DashboardPage() {
             )}
             onRetry={() => recentActivity.refetch()}
           />
-
-          <UpcomingCashflowSection
-            accounts={allAccounts}
-            isLoading={accountsQuery.isLoading}
-          />
         </div>
 
-        {/* Cột phụ: Ngân sách tháng này & Mục tiêu tiết kiệm */}
-        <div className="space-y-6 lg:col-span-5">
+        <div className="space-y-6 lg:col-span-5 xl:col-span-4">
           <BudgetOverviewSection
             budget={monthBudget.budget}
             progress={monthBudget.progress}
@@ -230,6 +223,11 @@ export default function DashboardPage() {
           />
         </div>
       </div>
+
+      <UpcomingCashflowSection
+        accounts={allAccounts}
+        isLoading={accountsQuery.isLoading}
+      />
     </div>
   );
 }

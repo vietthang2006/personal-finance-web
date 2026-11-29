@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Plus, X } from "lucide-react";
 import { useCategories } from "@/features/transactions";
 import { Button, FormError, Input, Modal, Select } from "@/shared/components";
 import { formatMoney } from "@/shared/lib/formatMoney";
@@ -35,7 +36,7 @@ export default function BudgetFormModal({
 }) {
   const isEdit = Boolean(budget);
   const [form, setForm] = useState(() => buildInitialForm(budget));
-  const [allocations, setAllocations] = useState([]); // [{ category_id, limit_amount, warn_percent }]
+  const [allocations, setAllocations] = useState([]);
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState("");
 
@@ -204,7 +205,7 @@ export default function BudgetFormModal({
         <Input
           label="Tên kỳ ngân sách *"
           name="name"
-          placeholder="Ví dụ: Ngân sách sinh hoạt Tháng 11..."
+          placeholder="Ví dụ: Ngân sách sinh hoạt Tháng 11…"
           value={form.name}
           onChange={onChange}
           error={fieldErrors.name}
@@ -272,12 +273,11 @@ export default function BudgetFormModal({
           </Select>
         )}
 
-        {/* Phân bổ danh mục ban đầu khi tạo mới */}
         {!isEdit && (
-          <div className="mt-2 rounded-xl border border-border bg-surface-subtle p-4">
+          <div className="mt-2 rounded-2xl bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-semibold tracking-wide uppercase text-ink-secondary">
+                <p className="text-[13px] font-semibold text-ink-primary">
                   Phân bổ hạn mức danh mục (tùy chọn)
                 </p>
                 <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
@@ -291,7 +291,8 @@ export default function BudgetFormModal({
                 disabled={allocations.length >= expenseCategories.length}
                 onClick={addAllocationRow}
               >
-                + Thêm danh mục
+                <Plus className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                <span>Thêm danh mục</span>
               </Button>
             </div>
 
@@ -300,7 +301,7 @@ export default function BudgetFormModal({
                 {allocations.map((row, idx) => (
                   <div
                     key={idx}
-                    className="grid grid-cols-1 items-center gap-2 rounded-lg border border-border bg-surface p-2.5 sm:grid-cols-12"
+                    className="grid grid-cols-1 items-center gap-2 rounded-2xl bg-shell p-3 sm:grid-cols-12"
                   >
                     <div className="sm:col-span-5">
                       <select
@@ -309,11 +310,10 @@ export default function BudgetFormModal({
                           updateAllocationRow(idx, { category_id: e.target.value })
                         }
                         aria-label="Danh mục chi tiêu"
-                        className="h-8 w-full rounded-lg border border-border-strong bg-surface px-2 text-xs text-ink-primary focus:border-brand focus:outline-none"
+                        className="h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
                       >
                         {expenseCategories.map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.icon ? `${c.icon} ` : ""}
                             {c.name}
                           </option>
                         ))}
@@ -325,13 +325,13 @@ export default function BudgetFormModal({
                         type="number"
                         min="1"
                         step="any"
-                        placeholder="Hạn mức..."
+                        placeholder="Hạn mức…"
                         value={row.limit_amount}
                         onChange={(e) =>
                           updateAllocationRow(idx, { limit_amount: e.target.value })
                         }
                         aria-label="Hạn mức danh mục"
-                        className="h-8 w-full rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary focus:border-brand focus:outline-none"
+                        className="h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3.5 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
                       />
                     </div>
 
@@ -345,7 +345,7 @@ export default function BudgetFormModal({
                           updateAllocationRow(idx, { warn_percent: e.target.value })
                         }
                         aria-label="Ngưỡng cảnh báo phần trăm"
-                        className="h-8 w-full rounded-lg border border-border-strong bg-surface px-2 text-xs text-ink-primary focus:border-brand focus:outline-none"
+                        className="h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
                       />
                       <span className="text-xs text-ink-muted">%</span>
                     </div>
@@ -354,10 +354,10 @@ export default function BudgetFormModal({
                       <button
                         type="button"
                         onClick={() => removeAllocationRow(idx)}
-                        className="cursor-pointer rounded px-1.5 py-1 text-xs text-ink-muted hover:bg-danger-soft hover:text-danger"
+                        className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-danger-bg hover:text-danger focus-visible:outline-2 focus-visible:outline-brand-600"
                         aria-label="Xóa dòng phân bổ"
                       >
-                        ✕
+                        <X className="size-4" strokeWidth={2} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -367,7 +367,7 @@ export default function BudgetFormModal({
           </div>
         )}
 
-        <div className="mt-6 flex justify-end gap-2 border-t border-border pt-4">
+        <div className="mt-6 flex justify-end gap-2.5 border-t border-border-soft pt-4">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Hủy
           </Button>

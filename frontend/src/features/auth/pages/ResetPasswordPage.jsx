@@ -17,12 +17,12 @@ export default function ResetPasswordPage() {
 
   if (!token || expired) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <ErrorState message="Liên kết không hợp lệ hoặc đã hết hạn." />
-        <p className="text-center text-xs">
+        <p className="text-center text-[13px]">
           <Link
             to="/forgot-password"
-            className="font-medium text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
             Yêu cầu liên kết mới
           </Link>
@@ -49,7 +49,7 @@ export default function ResetPasswordPage() {
       await authApi.resetPassword(token, form.password);
       navigate("/login", { replace: true, state: { resetDone: true } });
     } catch (err) {
-      if (err.status === 401) setExpired(true); // token sai / hết hạn / đã dùng
+      if (err.status === 401) setExpired(true);
       else setFormError(err.message);
       setSubmitting(false);
     }
@@ -57,11 +57,11 @@ export default function ResetPasswordPage() {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <div className="mb-5">
-        <h2 className="text-lg font-semibold tracking-tight text-ink-primary">
+      <div className="mb-6">
+        <h2 className="text-2xl font-semibold tracking-[-0.015em] text-ink-primary">
           Đặt lại mật khẩu
         </h2>
-        <p className="mt-1 text-xs text-ink-secondary">
+        <p className="mt-1.5 text-[13px] text-ink-muted">
           Thiết lập mật khẩu mới cho tài khoản của bạn.
         </p>
       </div>
@@ -85,7 +85,7 @@ export default function ResetPasswordPage() {
         onChange={onChange}
         error={errors.confirm}
       />
-      <Button type="submit" block loading={submitting}>
+      <Button type="submit" block loading={submitting} className="mt-2">
         Đặt lại mật khẩu
       </Button>
     </form>

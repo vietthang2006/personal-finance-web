@@ -15,7 +15,6 @@ export default function GoalContributeModal({
     includeArchived: false,
   });
 
-  // Quy tắc BR-G03: chỉ ví đang hoạt động và cùng loại tiền tệ mặc định của người dùng
   const eligibleAccounts = useMemo(
     () =>
       (accountsData?.accounts ?? []).filter(
@@ -130,7 +129,7 @@ export default function GoalContributeModal({
           min="0.01"
           max={String(goal.remaining)}
           step="any"
-          placeholder="Nhập số tiền muốn trích quỹ..."
+          placeholder="Nhập số tiền muốn trích quỹ…"
           value={amount}
           onChange={(e) => {
             setAmount(e.target.value);
@@ -148,19 +147,19 @@ export default function GoalContributeModal({
                 setAmount(String(goal.remaining));
                 setFieldError("");
               }}
-              className="cursor-pointer text-xs font-medium text-brand hover:underline"
+              className="cursor-pointer text-xs font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
             >
               Góp đủ phần còn thiếu ({formatMoney(goal.remaining, currency)})
             </button>
           </div>
         )}
 
-        <p className="mb-4 rounded-lg border border-border bg-surface-subtle px-3 py-2.5 text-xs text-ink-secondary">
+        <p className="mb-4 rounded-2xl bg-brand-50 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
           Hệ thống sẽ tự động trừ số dư ví nguồn và tạo giao dịch chi tiêu gắn với
           danh mục <strong>Tiết kiệm (SAVING)</strong> trong một giao dịch nguyên tử.
         </p>
 
-        <div className="flex justify-end gap-2 border-t border-border pt-4">
+        <div className="flex justify-end gap-2.5 border-t border-border-soft pt-4">
           <Button
             variant="secondary"
             onClick={onClose}

@@ -1,19 +1,19 @@
 const variants = {
   primary:
-    "border-brand bg-brand text-white hover:border-brand-hover hover:bg-brand-hover",
+    "border-transparent bg-brand-gradient text-white shadow-glow hover:bg-brand-gradient-hover hover:shadow-[0_12px_28px_-8px_rgb(108_92_231_/_0.65)] active:scale-[0.99]",
   secondary:
-    "border-border-strong bg-surface text-ink-primary hover:bg-surface-hover",
+    "border-transparent bg-brand-50 text-brand-700 hover:bg-brand-100 active:bg-brand-200/70",
   ghost:
-    "border-transparent bg-transparent text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
+    "border-transparent bg-transparent text-ink-secondary hover:bg-brand-50 hover:text-ink-primary",
   danger:
-    "border-danger bg-danger text-white hover:border-danger-hover hover:bg-danger-hover",
+    "border-transparent bg-danger text-white shadow-xs hover:bg-danger-hover active:scale-[0.99]",
   "danger-subtle":
-    "border-border bg-surface text-danger hover:border-danger-border hover:bg-danger-soft",
+    "border-transparent bg-danger-bg text-danger hover:bg-danger-border/70",
 };
 
 const sizes = {
-  sm: "h-8 px-2.5 text-xs gap-1.5",
-  md: "h-9 px-3.5 text-sm gap-2",
+  sm: "h-8 px-3.5 text-[13px] font-semibold gap-1.5",
+  md: "h-10 px-5 text-sm font-semibold gap-2",
 };
 
 export default function Button({
@@ -28,9 +28,10 @@ export default function Button({
   ...props
 }) {
   const cls = [
-    "inline-flex cursor-pointer items-center justify-center rounded-lg border font-medium whitespace-nowrap transition-colors",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-    "disabled:cursor-not-allowed disabled:opacity-55",
+    "inline-flex cursor-pointer items-center justify-center rounded-full border whitespace-nowrap",
+    "transition-[background-color,box-shadow,color,transform] duration-200",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+    "disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none",
     variants[variant] ?? variants.primary,
     sizes[size] ?? sizes.md,
     block && "w-full",
@@ -53,7 +54,7 @@ export default function Button({
           aria-hidden="true"
         />
       )}
-      {loading ? "Đang xử lý..." : children}
+      {loading ? "Đang xử lý…" : children}
     </button>
   );
 }

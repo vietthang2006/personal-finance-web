@@ -1,6 +1,14 @@
 import { useMemo, useState } from "react";
+import { ArrowLeftRight, Plus } from "lucide-react";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
-import { Button, EmptyState, ErrorState, FormError, Spinner } from "@/shared/components";
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  FormError,
+  SegmentedControl,
+  Spinner,
+} from "@/shared/components";
 import AccountCard from "../components/AccountCard";
 import AccountFormModal from "../components/AccountFormModal";
 import AccountHistoryModal from "../components/AccountHistoryModal";
@@ -20,6 +28,11 @@ const URL_DEFAULTS = {
   kind: "all",
   archived: "false",
 };
+
+const ARCHIVE_OPTIONS = [
+  { value: "false", label: "Đang dùng" },
+  { value: "true", label: "Đã lưu trữ" },
+];
 
 export default function AccountsPage() {
   const [urlFilters, setUrlFilters] = useUrlFilters(URL_DEFAULTS);
@@ -56,6 +69,18 @@ export default function AccountsPage() {
     return accountsByArchive.filter((acc) => acc.kind === kindFilter);
   }, [accountsByArchive, kindFilter]);
 
+  const kindOptions = useMemo(
+    () => [
+      { value: "all", label: "Tất cả", count: accountsByArchive.length },
+      ...ACCOUNT_KINDS.map((k) => ({
+        value: k.value,
+        label: k.label,
+        count: accountsByArchive.filter((a) => a.kind === k.value).length,
+      })),
+    ],
+    [accountsByArchive]
+  );
+
   function handleArchiveToggle(account) {
     setActionError("");
     setArchivingId(account.id);
@@ -83,27 +108,29 @@ export default function AccountsPage() {
 
   return (
     <section className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-ink-primary">
-            Quản lý Ví & Tài khoản
+          <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
+            Ví & Tài khoản
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Theo dõi số dư, thẻ tín dụng và tổng tài sản ròng theo đa tiền tệ.
+          <p className="mt-1 text-[13px] text-ink-muted">
+            Theo dõi số dư, thẻ tín dụng và tổng tài sản ròng đa tiền tệ.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button variant="secondary" onClick={() => setShowFxModal(true)}>
-            Tỷ giá VCB
+            <ArrowLeftRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>Tỷ giá VCB</span>
           </Button>
           <Button onClick={() => setFormModalState({ account: null })}>
-            + Thêm ví / thẻ
+            <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+            <span>Thêm ví / thẻ</span>
           </Button>
         </div>
       </header>
 
-      {isLoading && <Spinner label="Đang tải danh sách ví..." />}
+      {isLoading && <Spinner label="Đang tải danh sách ví…" />}
 
       {isError && (
         <ErrorState message={accountErrorMessage(error)} onRetry={() => refetch()} />
@@ -118,56 +145,27 @@ export default function AccountsPage() {
           />
 
           {syncNotice && (
-            <p className="rounded-lg border border-income-border bg-income-soft px-3.5 py-2.5 text-xs font-medium text-income">
+            <p className="rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
               {syncNotice}
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setUrlFilters({ kind: "all" })}
-                className={[
-                  "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                  kindFilter === "all"
-                    ? "bg-brand-soft text-brand"
-                    : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
-                ].join(" ")}
-              >
-                Tất cả ({accountsByArchive.length})
-              </button>
-              {ACCOUNT_KINDS.map((k) => {
-                const count = accountsByArchive.filter((a) => a.kind === k.value).length;
-                return (
-                  <button
-                    key={k.value}
-                    type="button"
-                    onClick={() => setUrlFilters({ kind: k.value })}
-                    className={[
-                      "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                      kindFilter === k.value
-                        ? "bg-brand-soft text-brand"
-                        : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
-                    ].join(" ")}
-                  >
-                    {k.label} ({count})
-                  </button>
-                );
-              })}
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SegmentedControl
+              ariaLabel="Lọc theo loại ví"
+              size="sm"
+              options={kindOptions}
+              value={kindFilter}
+              onChange={(val) => setUrlFilters({ kind: val })}
+            />
 
-            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-secondary select-none hover:text-ink-primary">
-              <input
-                type="checkbox"
-                checked={showArchivedOnly}
-                onChange={(e) =>
-                  setUrlFilters({ archived: e.target.checked ? "true" : "false" })
-                }
-                className="size-3.5 rounded border-border-strong accent-brand"
-              />
-              <span>Chỉ hiện ví đã lưu trữ</span>
-            </label>
+            <SegmentedControl
+              ariaLabel="Trạng thái lưu trữ ví"
+              size="sm"
+              options={ARCHIVE_OPTIONS}
+              value={showArchivedOnly ? "true" : "false"}
+              onChange={(val) => setUrlFilters({ archived: val })}
+            />
           </div>
 
           <FormError message={actionError} />
@@ -185,13 +183,14 @@ export default function AccountsPage() {
                 !showArchivedOnly &&
                 accountsByArchive.length === 0 && (
                   <Button onClick={() => setFormModalState({ account: null })}>
-                    Tạo ví đầu tiên
+                    <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+                    <span>Tạo ví đầu tiên</span>
                   </Button>
                 )
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {filteredAccounts.map((account) => (
                 <AccountCard
                   key={account.id}

@@ -1,36 +1,7 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
+import { FileUp, Plus } from "lucide-react";
 import { formatDateTime } from "@/shared/lib/formatDate";
-
-const plusIcon = (
-  <svg
-    className="size-4 shrink-0"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.7"
-    strokeLinecap="round"
-    aria-hidden="true"
-  >
-    <path d="M8 3.25v9.5M3.25 8h9.5" />
-  </svg>
-);
-
-const inboxAlertIcon = (
-  <svg
-    className="size-4 shrink-0 text-warning"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.6"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M2.5 9.5V4.75A1.25 1.25 0 0 1 3.75 3.5h8.5a1.25 1.25 0 0 1 1.25 1.25V9.5" />
-    <path d="M2.5 9.5h3.25l1 1.5h2.5l1-1.5h3.25v2.75a1.25 1.25 0 0 1-1.25 1.25h-8.5a1.25 1.25 0 0 1-1.25-1.25V9.5Z" />
-  </svg>
-);
 
 const DashboardHeader = memo(function DashboardHeader({
   displayName,
@@ -42,47 +13,43 @@ const DashboardHeader = memo(function DashboardHeader({
 }) {
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[26px] font-semibold tracking-tight text-ink-primary">
-              Tổng quan
-            </h1>
+          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.015em] text-ink-primary sm:text-[32px]">
+            {displayName ? `Xin chào, ${displayName}` : "Tổng quan tài chính"}
+          </h1>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-muted">
+            <span>Theo dõi số dư ví, dòng tiền, ngân sách và mục tiêu tiết kiệm.</span>
 
             {isSyncing ? (
               <span
                 role="status"
                 aria-live="polite"
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs text-ink-secondary shadow-2xs"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700"
               >
                 <span
-                  className="size-1.5 animate-pulse rounded-full bg-brand"
+                  className="size-1.5 animate-pulse rounded-full bg-brand-600"
                   aria-hidden="true"
                 />
-                <span>Đang cập nhật</span>
+                <span>Đang cập nhật…</span>
               </span>
             ) : lastUpdatedAt > 0 ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs text-ink-secondary tabular-nums shadow-2xs">
+              <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted tabular-nums">
                 <span className="size-1.5 rounded-full bg-income" aria-hidden="true" />
                 <span>Cập nhật {formatDateTime(lastUpdatedAt)}</span>
               </span>
             ) : null}
           </div>
-
-          <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
-            {displayName
-              ? `Xin chào, ${displayName}. Theo dõi nhanh số dư các ví, dòng tiền trong tháng, tiến độ ngân sách và mục tiêu tiết kiệm.`
-              : "Theo dõi nhanh số dư các ví, dòng tiền trong tháng, tiến độ ngân sách và mục tiêu tiết kiệm."}
-          </p>
         </div>
 
         {hasTransactionRoute ? (
           <div className="flex items-center gap-2">
             <Link
               to="/transactions"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3.5 text-sm font-medium text-ink-primary shadow-2xs transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-gradient px-5 text-sm font-semibold text-white shadow-glow transition-[background-color,box-shadow,transform] duration-200 hover:bg-brand-gradient-hover hover:shadow-[0_12px_28px_-8px_rgb(108_92_231_/_0.65)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
-              {plusIcon}
+              <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
               <span>Ghi giao dịch</span>
             </Link>
           </div>
@@ -92,25 +59,30 @@ const DashboardHeader = memo(function DashboardHeader({
       {stagedBatchCount > 0 ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft px-4 py-3"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-warning-bg px-4 py-3.5"
         >
-          <div className="flex min-w-0 items-start gap-2.5">
-            <span className="mt-0.5">{inboxAlertIcon}</span>
-            <p className="text-xs leading-relaxed text-ink-primary">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-shell/85 text-warning"
+              aria-hidden="true"
+            >
+              <FileUp className="size-4" strokeWidth={1.75} />
+            </span>
+            <p className="text-[13px] leading-snug text-ink-primary">
               <strong className="font-semibold text-warning">
-                Cần xử lý sao kê:
+                Sao kê chờ duyệt:
               </strong>{" "}
-              Bạn đang có{" "}
+              Bạn có{" "}
               <span className="font-semibold tabular-nums">{stagedBatchCount}</span>{" "}
-              bảng sao kê chờ xác nhận
+              lô sao kê chưa xác nhận
               {stagedValidRows > 0 ? (
                 <>
                   {" "}
-                  (gồm{" "}
+                  (
                   <span className="font-semibold tabular-nums">
                     {stagedValidRows}
                   </span>{" "}
-                  dòng hợp lệ chưa ghi sổ)
+                  dòng hợp lệ)
                 </>
               ) : null}
               .
@@ -119,7 +91,7 @@ const DashboardHeader = memo(function DashboardHeader({
 
           <Link
             to="/imports"
-            className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-warning-border bg-surface px-3 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-shell px-4 text-xs font-semibold text-ink-primary shadow-2xs transition-colors duration-200 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
             Duyệt sao kê
           </Link>

@@ -34,7 +34,7 @@ export default function DeleteTransactionModal({ transaction, onClose }) {
         <FormError message={error} />
       </div>
 
-      <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">
+      <div className="mt-5 flex justify-end gap-2.5 border-t border-border-soft pt-4">
         <Button
           variant="secondary"
           onClick={onClose}

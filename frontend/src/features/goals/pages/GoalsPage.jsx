@@ -1,6 +1,13 @@
 import { useMemo, useState } from "react";
+import { Plus } from "lucide-react";
 import { useAuth } from "@/features/auth";
-import { Button, EmptyState, ErrorState, Spinner } from "@/shared/components";
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  SegmentedControl,
+  Spinner,
+} from "@/shared/components";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import CancelGoalModal from "../components/CancelGoalModal";
@@ -52,14 +59,13 @@ export default function GoalsPage() {
 
   return (
     <section className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-ink-primary">
+          <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
             Mục tiêu tiết kiệm
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Lập kế hoạch tích lũy dài hạn, theo dõi mức cần góp hàng tháng và trích quỹ
-            nguyên tử từ ví cá nhân.
+          <p className="mt-1 text-[13px] text-ink-muted">
+            Lập kế hoạch tích lũy dài hạn, theo dõi mức cần góp mỗi tháng và trích quỹ từ ví.
           </p>
         </div>
 
@@ -69,41 +75,35 @@ export default function GoalsPage() {
             setFormState({ goal: null });
           }}
         >
-          + Tạo mục tiêu mới
+          <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+          <span>Tạo mục tiêu mới</span>
         </Button>
       </header>
 
       {successBanner && (
-        <p className="rounded-lg border border-income-border bg-income-soft px-3.5 py-2.5 text-xs font-medium text-income">
+        <p className="rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
           {successBanner}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3.5 py-2.5">
-        <div className="flex flex-wrap items-center gap-1">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => setFilters({ status: tab.value })}
-              className={[
-                "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                statusFilter === tab.value
-                  ? "bg-brand-soft text-brand"
-                  : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
-              ].join(" ")}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl
+          ariaLabel="Lọc trạng thái mục tiêu"
+          size="sm"
+          options={STATUS_TABS}
+          value={statusFilter}
+          onChange={(val) => setFilters({ status: val })}
+        />
 
-        <p className="text-xs text-ink-muted">
-          Đơn vị tính theo tiền tệ mặc định: <strong>{currency}</strong>
-        </p>
+        <span className="rounded-full bg-brand-50 px-3.5 py-1.5 text-xs text-ink-secondary">
+          Tiền tệ mặc định:{" "}
+          <strong className="font-mono font-semibold text-ink-primary">
+            {currency}
+          </strong>
+        </span>
       </div>
 
-      {isLoading && <Spinner label="Đang tải danh sách mục tiêu..." />}
+      {isLoading && <Spinner label="Đang tải danh sách mục tiêu…" />}
 
       {isError && (
         <ErrorState
@@ -122,7 +122,8 @@ export default function GoalsPage() {
           action={
             (statusFilter === "all" || statusFilter === "active") && (
               <Button onClick={() => setFormState({ goal: null })}>
-                Tạo mục tiêu đầu tiên
+                <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+                <span>Tạo mục tiêu đầu tiên</span>
               </Button>
             )
           }
@@ -130,7 +131,7 @@ export default function GoalsPage() {
       )}
 
       {!isLoading && !isError && goals.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {goals.map((goal) => (
             <GoalCard
               key={goal.id}
