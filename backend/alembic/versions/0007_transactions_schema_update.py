@@ -7,6 +7,7 @@ Create Date: 2026-10-31
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy import inspect
 from sqlalchemy.dialects import postgresql
 
 
@@ -17,60 +18,105 @@ depends_on = None
 
 
 def upgrade() -> None:
+    bind = op.get_bind()
+    insp = inspect(bind)
+
     # 1. Add icon to transaction_categories
-    op.add_column(
-        "transaction_categories",
-        sa.Column("icon", sa.String(length=50), nullable=True),
-    )
+    cat_cols = {c["name"] for c in insp.get_columns("transaction_categories")}
+    if "icon" not in cat_cols:
+        op.add_column(
+            "transaction_categories",
+            sa.Column("icon", sa.String(length=50), nullable=True),
+        )
 
     # 2. Add UNIQUE (user_id, name) to tags
-    op.create_unique_constraint(
-        "uq_tags_user_name",
-        "tags",
-        ["user_id", "name"],
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'uq_tags_user_name'
+                  AND conrelid = 'tags'::regclass
+            ) THEN
+                ALTER TABLE tags
+                ADD CONSTRAINT uq_tags_user_name UNIQUE (user_id, name);
+            END IF;
+        END $$;
+        """
     )
 
     # 3. Add import_batch_id and recurring_id to transactions
-    op.add_column(
-        "transactions",
-        sa.Column("import_batch_id", postgresql.UUID(as_uuid=True), nullable=True),
-    )
-    op.create_foreign_key(
-        "fk_transactions_import_batch",
-        "transactions",
-        "import_batches",
-        ["import_batch_id"],
-        ["id"],
-        ondelete="SET NULL",
-    )
+    tx_cols = {c["name"] for c in insp.get_columns("transactions")}
+    if "import_batch_id" not in tx_cols:
+        op.add_column(
+            "transactions",
+            sa.Column("import_batch_id", postgresql.UUID(as_uuid=True), nullable=True),
+        )
+    if "recurring_id" not in tx_cols:
+        op.add_column(
+            "transactions",
+            sa.Column("recurring_id", postgresql.UUID(as_uuid=True), nullable=True),
+        )
 
-    op.add_column(
-        "transactions",
-        sa.Column("recurring_id", postgresql.UUID(as_uuid=True), nullable=True),
-    )
-    op.create_foreign_key(
-        "fk_transactions_recurring",
-        "transactions",
-        "recurring_transactions",
-        ["recurring_id"],
-        ["id"],
-        ondelete="SET NULL",
-    )
-    op.create_unique_constraint(
-        "uq_tx_recurring_day",
-        "transactions",
-        ["recurring_id", "transaction_date"],
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'fk_transactions_import_batch'
+                  AND conrelid = 'transactions'::regclass
+            ) THEN
+                ALTER TABLE transactions
+                ADD CONSTRAINT fk_transactions_import_batch
+                FOREIGN KEY (import_batch_id) REFERENCES import_batches(id) ON DELETE SET NULL;
+            END IF;
+
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'fk_transactions_recurring'
+                  AND conrelid = 'transactions'::regclass
+            ) THEN
+                ALTER TABLE transactions
+                ADD CONSTRAINT fk_transactions_recurring
+                FOREIGN KEY (recurring_id) REFERENCES recurring_transactions(id) ON DELETE SET NULL;
+            END IF;
+
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'uq_tx_recurring_day'
+                  AND conrelid = 'transactions'::regclass
+            ) THEN
+                ALTER TABLE transactions
+                ADD CONSTRAINT uq_tx_recurring_day UNIQUE (recurring_id, transaction_date);
+            END IF;
+        END $$;
+        """
     )
 
     # 4. Add purpose to transfers with default and check constraint
-    op.add_column(
-        "transfers",
-        sa.Column("purpose", sa.String(length=30), nullable=False, server_default="internal"),
-    )
-    op.create_check_constraint(
-        "ck_transfers_purpose",
-        "transfers",
-        "purpose IN ('internal', 'credit_card_payment')",
+    transfer_cols = {c["name"] for c in insp.get_columns("transfers")}
+    if "purpose" not in transfer_cols:
+        op.add_column(
+            "transfers",
+            sa.Column("purpose", sa.String(length=30), nullable=False, server_default="internal"),
+        )
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'ck_transfers_purpose'
+                  AND conrelid = 'transfers'::regclass
+            ) THEN
+                ALTER TABLE transfers
+                ADD CONSTRAINT ck_transfers_purpose
+                CHECK (purpose IN ('internal', 'credit_card_payment'));
+            END IF;
+        END $$;
+        """
     )
 
 

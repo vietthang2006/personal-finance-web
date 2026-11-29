@@ -34,24 +34,35 @@ DEFAULT_CATEGORIES = (
 
 
 def upgrade() -> None:
-    op.create_index(
-        "uq_transaction_categories_system_code_kind",
-        "transaction_categories",
-        ["code", "kind"],
-        unique=True,
-        postgresql_where=sa.text("user_id IS NULL"),
+    op.execute(
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_transaction_categories_system_code_kind
+        ON transaction_categories (code, kind)
+        WHERE user_id IS NULL;
+        """
     )
-    op.create_index(
-        "uq_transaction_categories_user_code_kind",
-        "transaction_categories",
-        ["user_id", "code", "kind"],
-        unique=True,
-        postgresql_where=sa.text("user_id IS NOT NULL"),
+    op.execute(
+        """
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_transaction_categories_user_code_kind
+        ON transaction_categories (user_id, code, kind)
+        WHERE user_id IS NOT NULL;
+        """
     )
-    op.create_unique_constraint(
-        "uq_transaction_subcategories_category_name",
-        "transaction_subcategories",
-        ["category_id", "name"],
+    op.execute(
+        """
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'uq_transaction_subcategories_category_name'
+                  AND conrelid = 'transaction_subcategories'::regclass
+            ) THEN
+                ALTER TABLE transaction_subcategories
+                ADD CONSTRAINT uq_transaction_subcategories_category_name
+                UNIQUE (category_id, name);
+            END IF;
+        END $$;
+        """
     )
 
     bind = op.get_bind()
