@@ -1,12 +1,21 @@
 import { useState } from "react";
-import { Button, EmptyState, ErrorState, FormError, Input, Spinner } from "@/shared/components";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  FormError,
+  Input,
+  Spinner,
+} from "@/shared/components";
 import { transactionErrorMessage } from "../errorMessages";
 import { useCreateTag, useDeleteTag, useTags, useUpdateTag } from "../hooks";
 
 export default function TagsTab() {
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState("");
-  const [color, setColor] = useState("#2563eb");
+  const [color, setColor] = useState("#6C5CE7");
   const [formError, setFormError] = useState("");
   const [actionError, setActionError] = useState("");
 
@@ -18,14 +27,14 @@ export default function TagsTab() {
   function startEdit(tag) {
     setEditing(tag);
     setName(tag.name);
-    setColor(tag.color || "#2563eb");
+    setColor(tag.color || "#6C5CE7");
     setFormError("");
   }
 
   function resetForm() {
     setEditing(null);
     setName("");
-    setColor("#2563eb");
+    setColor("#6C5CE7");
     setFormError("");
   }
 
@@ -69,12 +78,9 @@ export default function TagsTab() {
   }
 
   return (
-    <div className="space-y-4">
-      <form
-        onSubmit={handleSubmit}
-        className="rounded-xl border border-border bg-surface p-5"
-      >
-        <h3 className="mb-3.5 text-sm font-semibold text-ink-primary">
+    <div className="space-y-5">
+      <Card as="form" onSubmit={handleSubmit} tint="default" padding="md">
+        <h3 className="mb-4 text-base font-semibold tracking-[-0.01em] text-ink-primary">
           {editing ? `Sửa nhãn: ${editing.name}` : "Tạo nhãn cá nhân mới"}
         </h3>
         <FormError message={formError} />
@@ -83,7 +89,8 @@ export default function TagsTab() {
           <div className="min-w-52 flex-1">
             <Input
               label="Tên nhãn *"
-              placeholder="Ví dụ: Công tác, Gia đình, Khẩn cấp..."
+              placeholder="Ví dụ: Công tác, Gia đình, Khẩn cấp…"
+              className="bg-shell"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -96,13 +103,13 @@ export default function TagsTab() {
             >
               Màu sắc
             </label>
-            <div className="flex h-9 items-center gap-2 rounded-lg border border-border-strong bg-surface px-2.5">
+            <div className="flex h-11 items-center gap-2.5 rounded-[14px] border border-border-strong/70 bg-shell px-3">
               <input
                 id="tag-color"
                 type="color"
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
-                className="size-5 cursor-pointer rounded border-0 bg-transparent p-0"
+                className="size-6 cursor-pointer rounded-full border-0 bg-transparent p-0"
               />
               <span className="font-mono text-xs text-ink-secondary">{color}</span>
             </div>
@@ -118,15 +125,16 @@ export default function TagsTab() {
               type="submit"
               loading={createMutation.isPending || updateMutation.isPending}
             >
-              {editing ? "Lưu nhãn" : "+ Thêm nhãn"}
+              <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+              <span>{editing ? "Lưu nhãn" : "Thêm nhãn"}</span>
             </Button>
           </div>
         </div>
-      </form>
+      </Card>
 
       <FormError message={actionError} />
 
-      {isLoading && <Spinner label="Đang tải danh sách nhãn..." />}
+      {isLoading && <Spinner label="Đang tải danh sách nhãn…" />}
       {isError && (
         <ErrorState message={transactionErrorMessage(error)} onRetry={() => refetch()} />
       )}
@@ -134,40 +142,47 @@ export default function TagsTab() {
         <EmptyState text="Bạn chưa tạo nhãn nào." />
       )}
       {!isLoading && !isError && tags.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           {tags.map((tag) => (
-            <div
+            <Card
               key={tag.id}
-              className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3.5 transition-colors hover:border-border-strong"
+              tint="default"
+              padding="sm"
+              className="flex items-center justify-between gap-3"
             >
-              <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex min-w-0 items-center gap-3">
                 <span
-                  className="size-3.5 shrink-0 rounded-full border border-ink-primary/10"
+                  className="size-4 shrink-0 rounded-full shadow-2xs"
                   style={{ backgroundColor: tag.color }}
+                  aria-hidden="true"
                 />
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-ink-primary">{tag.name}</p>
+                  <p className="truncate text-sm font-semibold text-ink-primary">
+                    {tag.name}
+                  </p>
                   <p className="font-mono text-xs text-ink-muted">{tag.color}</p>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1">
                 <Button
-                  variant="secondary"
+                  variant="ghost"
                   size="sm"
                   onClick={() => startEdit(tag)}
+                  aria-label={`Sửa nhãn ${tag.name}`}
                 >
-                  Sửa
+                  <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </Button>
                 <Button
                   variant="danger-subtle"
                   size="sm"
                   loading={deleteMutation.isPending}
                   onClick={() => handleDelete(tag.id)}
+                  aria-label={`Xóa nhãn ${tag.name}`}
                 >
-                  Xóa
+                  <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </Button>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}

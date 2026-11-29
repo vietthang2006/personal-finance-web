@@ -1,51 +1,26 @@
 import { memo, useMemo } from "react";
 import { Link } from "react-router-dom";
+import { Check, Target } from "lucide-react";
+import { Avatar, Badge, ProgressBar } from "@/shared/components";
 import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
 
-const targetIcon = (
-  <svg
-    className="size-3 shrink-0"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.75"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx="8" cy="8" r="5.75" />
-    <circle cx="8" cy="8" r="2.25" />
-  </svg>
-);
-
-const doneIcon = (
-  <svg
-    className="size-3 shrink-0"
-    viewBox="0 0 16 16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M3.5 8.5l3 3 6-6.5" />
-  </svg>
-);
-
 function GoalsSkeleton() {
   return (
-    <div className="divide-y divide-border px-5 py-2" aria-busy="true" aria-label="Đang tải mục tiêu tiết kiệm">
+    <div
+      className="space-y-3 px-6 pb-6 pt-2"
+      aria-busy="true"
+      aria-label="Đang tải mục tiêu tiết kiệm"
+    >
       {[0, 1, 2].map((idx) => (
-        <div key={idx} className="space-y-2 py-3.5">
+        <div key={idx} className="space-y-2.5 rounded-2xl bg-shell/80 p-4">
           <div className="flex justify-between gap-2">
-            <div className="h-3.5 w-36 animate-pulse rounded bg-surface-hover" />
-            <div className="h-3.5 w-14 animate-pulse rounded bg-surface-hover" />
+            <div className="h-4 w-36 rounded-full skeleton-shimmer" />
+            <div className="h-4 w-12 rounded-full skeleton-shimmer" />
           </div>
-          <div className="h-3 w-44 animate-pulse rounded bg-surface-hover" />
-          <div className="h-1.5 w-full animate-pulse rounded-full bg-surface-hover" />
+          <div className="h-2 w-full rounded-full skeleton-shimmer" />
+          <div className="h-3 w-44 rounded-full skeleton-shimmer" />
         </div>
       ))}
     </div>
@@ -84,68 +59,80 @@ const SavingsGoalsSection = memo(function SavingsGoalsSection({
   return (
     <SectionCard
       title="Mục tiêu tiết kiệm"
-      subtitle="Tiến độ tích lũy và thời hạn hoàn thành"
-      actionLabel="Xem mục tiêu"
+      subtitle="Tiến độ tích lũy và hạn hoàn thành"
+      actionLabel="Xem tất cả"
       actionTo="/goals"
+      className="h-full"
     >
       {isLoading ? (
         <GoalsSkeleton />
       ) : isError ? (
         <SectionErrorBlock message={errorMessage} onRetry={onRetry} />
       ) : visibleGoals.length === 0 ? (
-        <div className="flex flex-col items-center justify-center px-6 py-9 text-center">
-          <p className="text-sm font-medium text-ink-primary">
-            Chưa có mục tiêu tiết kiệm đang theo dõi
+        <div className="flex flex-col items-center justify-center px-6 pb-9 pt-4 text-center">
+          <Avatar
+            icon={<Target strokeWidth={1.75} />}
+            tone="brand"
+            size="lg"
+            className="mb-3"
+          />
+          <p className="text-sm font-semibold text-ink-primary">
+            Chưa có mục tiêu tiết kiệm
           </p>
-          <p className="mt-1 max-w-sm text-xs leading-relaxed text-ink-secondary">
-            Đặt mục tiêu cụ thể với số tiền đích và hạn hoàn thành để theo dõi tiến độ trích quỹ hàng tháng.
+          <p className="mt-1 max-w-xs text-[13px] leading-relaxed text-ink-secondary">
+            Đặt mục tiêu cụ thể để theo dõi tiến độ trích quỹ hàng tháng.
           </p>
           <Link
             to="/goals"
-            className="mt-4 inline-flex h-8 items-center justify-center rounded-lg border border-brand bg-brand px-3 text-xs font-medium text-white transition-colors hover:border-brand-hover hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="mt-4 inline-flex h-9 items-center justify-center rounded-full bg-brand-gradient px-4 text-[13px] font-semibold text-white shadow-glow transition-[background-color,box-shadow] duration-200 hover:bg-brand-gradient-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
-            Tạo mục tiêu tiết kiệm
+            Tạo mục tiêu
           </Link>
         </div>
       ) : (
-        <ul className="divide-y divide-border px-5">
+        <ul className="space-y-3 px-6 pb-6 pt-2">
           {visibleGoals.map((goal) => {
             const pct = Number(goal.progress_percent ?? 0);
-            const clamped = Math.min(100, Math.max(0, pct));
             const isAchieved = goal.status === "achieved";
 
             return (
-              <li key={goal.id} className="py-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              <li
+                key={goal.id}
+                className="space-y-2.5 rounded-2xl bg-shell p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <p className="truncate text-sm font-medium text-ink-primary">
+                    <p className="truncate text-sm font-semibold text-ink-primary">
                       {goal.name}
                     </p>
-                    <span
-                      className={[
-                        "inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
-                        isAchieved
-                          ? "border-income-border bg-income-soft text-income"
-                          : "border-brand-border bg-brand-soft text-brand",
-                      ].join(" ")}
-                    >
-                      {isAchieved ? doneIcon : targetIcon}
-                      <span>{isAchieved ? "Đã hoàn thành" : "Đang tích lũy"}</span>
-                    </span>
+                    {isAchieved && (
+                      <Badge
+                        variant="income"
+                        icon={<Check strokeWidth={2.2} />}
+                      >
+                        Hoàn thành
+                      </Badge>
+                    )}
                   </div>
 
                   <span
                     className={[
-                      "text-xs font-semibold tabular-nums",
-                      isAchieved ? "text-income" : "text-brand",
+                      "shrink-0 text-xs font-semibold tabular-nums",
+                      isAchieved ? "text-income" : "text-brand-700",
                     ].join(" ")}
                   >
                     {pct.toFixed(1)}%
                   </span>
                 </div>
 
-                <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2 text-xs text-ink-secondary tabular-nums">
-                  <span>
+                <ProgressBar
+                  value={pct}
+                  status={isAchieved ? "income" : "brand"}
+                  ariaLabel={`Tiến độ mục tiêu ${goal.name}`}
+                />
+
+                <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs tabular-nums">
+                  <span className="text-ink-secondary">
                     <strong className="font-semibold text-ink-primary">
                       {formatMoney(goal.current_amount, currency)}
                     </strong>{" "}
@@ -159,26 +146,9 @@ const SavingsGoalsSection = memo(function SavingsGoalsSection({
                   </span>
                 </div>
 
-                <div
-                  role="progressbar"
-                  aria-label={`Tiến độ mục tiêu ${goal.name}`}
-                  aria-valuenow={Math.round(pct)}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-active"
-                >
-                  <div
-                    className={[
-                      "h-full rounded-full transition-all",
-                      isAchieved ? "bg-income" : "bg-brand",
-                    ].join(" ")}
-                    style={{ width: `${clamped}%` }}
-                  />
-                </div>
-
                 {!isAchieved && goal.monthly_needed != null ? (
-                  <p className="mt-1.5 text-[11px] text-ink-muted tabular-nums">
-                    Cần góp trung bình {formatMoney(goal.monthly_needed, currency)}/tháng
+                  <p className="text-xs text-ink-muted tabular-nums">
+                    Cần góp {formatMoney(goal.monthly_needed, currency)}/tháng
                   </p>
                 ) : null}
               </li>

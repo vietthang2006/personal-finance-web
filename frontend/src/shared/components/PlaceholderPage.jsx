@@ -1,61 +1,67 @@
 import { Link } from "react-router-dom";
+import { ArrowLeft, Compass } from "lucide-react";
 
 export default function PlaceholderPage({ title }) {
   const isNotFound = title === "Không tìm thấy trang";
 
+  if (isNotFound) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
+        <div className="w-full max-w-md rounded-[28px] bg-shell px-8 py-12 text-center shadow-shell">
+          <p
+            className="bg-gradient-to-br from-brand-400 via-brand-600 to-brand-700 bg-clip-text text-7xl font-bold tracking-tight text-transparent sm:text-8xl"
+            aria-hidden="true"
+          >
+            404
+          </p>
+          <h1 className="mt-4 text-2xl font-semibold tracking-[-0.01em] text-ink-primary">
+            Không tìm thấy trang
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+            Đường dẫn không tồn tại hoặc đã được chuyển sang địa chỉ khác.
+          </p>
+          <Link
+            to="/dashboard"
+            className="mt-7 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 text-sm font-semibold text-white shadow-glow transition-[background-color,box-shadow,transform] duration-200 hover:bg-brand-gradient-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          >
+            <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>Về tổng quan</span>
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <section className="space-y-6">
-      <header className="border-b border-border pb-4">
-        <h1 className="text-[26px] font-semibold tracking-tight text-ink-primary">
+      <header>
+        <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary">
           {title}
         </h1>
       </header>
 
-      <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-surface px-6 py-16 text-center">
+      <div className="flex flex-col items-center justify-center rounded-[24px] bg-surface px-6 py-16 text-center shadow-card">
         <div
-          className="mb-3 flex size-10 items-center justify-center rounded-lg border border-border bg-surface-subtle text-ink-secondary"
+          className="mb-4 flex size-14 items-center justify-center rounded-full bg-brand-100 text-brand-700"
           aria-hidden="true"
         >
-          <svg
-            className="size-5"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            {isNotFound ? (
-              <>
-                <circle cx="10" cy="10" r="7.5" />
-                <path d="M7.5 7.5l5 5M12.5 7.5l-5 5" />
-              </>
-            ) : (
-              <>
-                <rect x="3" y="4" width="14" height="12" rx="2" />
-                <path d="M3 8h14M7 12h6" />
-              </>
-            )}
-          </svg>
+          <Compass className="size-6" strokeWidth={1.75} />
         </div>
 
-        <p className="text-sm font-medium text-ink-primary">
-          {isNotFound ? "Đường dẫn không tồn tại hoặc đã thay đổi" : "Đang xây dựng..."}
+        <p className="text-base font-semibold text-ink-primary">
+          Đang hoàn thiện tính năng
         </p>
-        <p className="mt-1 max-w-md text-xs text-ink-secondary">
-          {isNotFound
-            ? "Kiểm tra lại địa chỉ trang hoặc quay về khu vực quản lý tài chính của bạn."
-            : "Phân hệ này đang được hoàn thiện và sẽ sớm kết nối dữ liệu trong phiên bản tiếp theo."}
+        <p className="mt-1.5 max-w-md text-sm leading-relaxed text-ink-secondary">
+          Phân hệ này đang được phát triển và sẽ sớm kết nối dữ liệu trong phiên bản tiếp theo.
         </p>
 
-        {isNotFound && (
-          <Link
-            to="/dashboard"
-            className="mt-4 inline-flex h-8 items-center justify-center rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            Về trang chính
-          </Link>
-        )}
+        <Link
+          to="/dashboard"
+          className="mt-6 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-50 px-5 text-sm font-semibold text-brand-700 transition-colors duration-200 hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        >
+          <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>Về tổng quan</span>
+        </Link>
       </div>
     </section>
   );

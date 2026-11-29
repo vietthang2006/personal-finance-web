@@ -80,6 +80,26 @@ export default function AuthProvider({ children }) {
     }
   }, [reset]);
 
+  // Kiểm tra phiên hiện tại còn hiệu lực không (ví dụ sau khi đổi mật khẩu)
+  const checkSession = useCallback(async () => {
+    if (!tokenStorage.get()) {
+      reset();
+      return false;
+    }
+    try {
+      const me = await authApi.getMe();
+      setUser(me);
+      setStatus("authenticated");
+      return true;
+    } catch (err) {
+      if (err?.status === 401 || err?.status === 403) {
+        reset();
+        return false;
+      }
+      return true;
+    }
+  }, [reset]);
+
   const value = useMemo(
     () => ({
       user,
@@ -88,9 +108,11 @@ export default function AuthProvider({ children }) {
       login,
       logout,
       register,
+      clearSession: reset,
+      checkSession,
       updateUser: setUser,
     }),
-    [user, status, login, logout, register]
+    [user, status, login, logout, register, reset, checkSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

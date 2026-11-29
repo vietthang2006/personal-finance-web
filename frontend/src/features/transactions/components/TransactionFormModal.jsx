@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Lock } from "lucide-react";
 import { Button, FormError, Input, Modal, Select } from "@/shared/components";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { todayISODate, TRANSACTION_KINDS } from "../constants";
@@ -48,7 +49,7 @@ export default function TransactionFormModal({
     isEdit && (transaction.source === "goal" || transaction.source === "loan");
 
   const [form, setForm] = useState(() => buildInitialForm(transaction, accounts));
-  const [editedTagIds, setEditedTagIds] = useState(null); // null = chưa chỉnh nhãn
+  const [editedTagIds, setEditedTagIds] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState("");
 
@@ -216,10 +217,13 @@ export default function TransactionFormModal({
       disableClose={isSubmitting}
     >
       {isLockedSource && (
-        <p className="mb-4 rounded-lg border border-warning-border bg-warning-soft px-3 py-2.5 text-xs text-warning">
-          Giao dịch thuộc nguồn <strong>{transaction.source}</strong> nên chỉ được phép
-          chỉnh sửa danh mục, ngày, nhà cung cấp, mô tả hoặc nhãn.
-        </p>
+        <div className="mb-4 flex items-start gap-2.5 rounded-2xl bg-warning-bg px-4 py-3 text-xs text-warning">
+          <Lock className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <p className="leading-relaxed">
+            Giao dịch thuộc nguồn <strong>{transaction.source}</strong> nên chỉ được phép
+            chỉnh sửa danh mục, ngày, nhà cung cấp, mô tả hoặc nhãn.
+          </p>
+        </div>
       )}
 
       <FormError message={serverError} />
@@ -319,7 +323,7 @@ export default function TransactionFormModal({
         <Input
           label="Đối tác / Cửa hàng (tùy chọn)"
           name="merchant"
-          placeholder="Ví dụ: Grab, Highlands, Siêu thị..."
+          placeholder="Ví dụ: Grab, Highlands, Siêu thị…"
           value={form.merchant}
           onChange={onChange}
         />
@@ -334,36 +338,38 @@ export default function TransactionFormModal({
             rows={2}
             value={form.description}
             onChange={onChange}
-            placeholder="Nội dung chi tiết giao dịch..."
-            className="rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-ink-primary transition-colors placeholder:text-ink-muted hover:border-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+            placeholder="Nội dung chi tiết giao dịch…"
+            className="rounded-[14px] border border-border-strong/70 bg-surface px-3.5 py-2.5 text-sm text-ink-primary transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-ink-muted hover:border-brand-200 focus:bg-shell focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
           />
         </div>
 
         {tags.length > 0 && (
           <div className="mb-4">
-            <p className="mb-1.5 text-[13px] font-medium text-ink-primary">
+            <p className="mb-2 text-[13px] font-medium text-ink-primary">
               Nhãn ({selectedTagIds.length}/10)
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {tags.map((tag) => {
                 const active = selectedTagIds.includes(tag.id);
                 return (
                   <button
                     key={tag.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleTag(tag.id)}
                     className={[
-                      "inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                      "inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
                       active
-                        ? "border-brand bg-brand-soft text-brand"
-                        : "border-border-strong bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
+                        ? "bg-brand-600 text-white shadow-xs"
+                        : "bg-surface text-ink-secondary hover:bg-brand-50 hover:text-ink-primary",
                     ].join(" ")}
                   >
                     <span
-                      className="size-2.5 rounded-full"
+                      className="size-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: tag.color }}
+                      aria-hidden="true"
                     />
-                    {tag.name}
+                    <span>{tag.name}</span>
                   </button>
                 );
               })}
@@ -371,7 +377,7 @@ export default function TransactionFormModal({
           </div>
         )}
 
-        <div className="mt-6 flex justify-end gap-2 border-t border-border pt-4">
+        <div className="mt-6 flex justify-end gap-2.5 border-t border-border-soft pt-4">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Hủy
           </Button>

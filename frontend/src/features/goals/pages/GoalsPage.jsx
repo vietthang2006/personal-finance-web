@@ -1,6 +1,14 @@
 import { useMemo, useState } from "react";
+import { CheckCircle2, Plus, Search, Target, X, XCircle } from "lucide-react";
 import { useAuth } from "@/features/auth";
-import { Button, EmptyState, ErrorState, Spinner } from "@/shared/components";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  SegmentedControl,
+  Spinner,
+} from "@/shared/components";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import CancelGoalModal from "../components/CancelGoalModal";
@@ -22,6 +30,53 @@ const STATUS_TABS = [
   { value: "cancelled", label: "Đã hủy" },
 ];
 
+function parseTimestamp(value) {
+  if (!value) return null;
+  const ts = Date.parse(value);
+  return Number.isFinite(ts) ? ts : null;
+}
+
+function compareByTimeDesc(aVal, bVal) {
+  const aTs = parseTimestamp(aVal);
+  const bTs = parseTimestamp(bVal);
+  if (aTs !== null && bTs !== null) return bTs - aTs;
+  if (aTs !== null) return -1;
+  if (bTs !== null) return 1;
+  return 0;
+}
+
+function compareActiveGoals(a, b) {
+  const aDeadline = parseTimestamp(a.deadline);
+  const bDeadline = parseTimestamp(b.deadline);
+  if (aDeadline !== null && bDeadline !== null && aDeadline !== bDeadline) {
+    return aDeadline - bDeadline;
+  }
+  if (aDeadline !== null && bDeadline === null) return -1;
+  if (aDeadline === null && bDeadline !== null) return 1;
+  return compareByTimeDesc(
+    a.updated_at || a.created_at,
+    b.updated_at || b.created_at
+  );
+}
+
+function compareAchievedGoals(a, b) {
+  const byAchieved = compareByTimeDesc(
+    a.achieved_at || a.updated_at || a.created_at,
+    b.achieved_at || b.updated_at || b.created_at
+  );
+  if (byAchieved !== 0) return byAchieved;
+  return compareActiveGoals(a, b);
+}
+
+function compareCancelledGoals(a, b) {
+  const byCancelled = compareByTimeDesc(
+    a.cancelled_at || a.updated_at || a.created_at,
+    b.cancelled_at || b.updated_at || b.created_at
+  );
+  if (byCancelled !== 0) return byCancelled;
+  return compareActiveGoals(a, b);
+}
+
 export default function GoalsPage() {
   const { user } = useAuth();
   const currency = user?.default_currency ?? "VND";
@@ -34,6 +89,7 @@ export default function GoalsPage() {
   const [detailGoalId, setDetailGoalId] = useState(null);
   const [cancellingGoal, setCancellingGoal] = useState(null);
   const [successBanner, setSuccessBanner] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const queryParams = useMemo(
     () => ({
@@ -50,16 +106,94 @@ export default function GoalsPage() {
     refetch,
   } = useGoals(queryParams);
 
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+
+  const filteredGoals = useMemo(() => {
+    const base = !normalizedSearch
+      ? goals
+      : goals.filter((g) =>
+          String(g.name ?? "").toLowerCase().includes(normalizedSearch)
+        );
+
+    if (statusFilter === "active") return base.toSorted(compareActiveGoals);
+    if (statusFilter === "achieved") return base.toSorted(compareAchievedGoals);
+    if (statusFilter === "cancelled") return base.toSorted(compareCancelledGoals);
+    return base;
+  }, [goals, normalizedSearch, statusFilter]);
+
+  const groupedGoals = useMemo(() => {
+    const active = [];
+    const achieved = [];
+    const cancelled = [];
+
+    for (let i = 0; i < filteredGoals.length; i += 1) {
+      const g = filteredGoals[i];
+      if (g.status === "achieved") {
+        achieved.push(g);
+      } else if (g.status === "cancelled") {
+        cancelled.push(g);
+      } else {
+        active.push(g);
+      }
+    }
+
+    active.sort(compareActiveGoals);
+    achieved.sort(compareAchievedGoals);
+    cancelled.sort(compareCancelledGoals);
+
+    return { active, achieved, cancelled };
+  }, [filteredGoals]);
+
+  function renderGoalCard(goal, horizontal = false) {
+    return (
+      <div
+        key={goal.id}
+        className={
+          horizontal
+            ? "w-[320px] shrink-0 snap-start sm:w-[360px] xl:w-[385px]"
+            : undefined
+        }
+      >
+        <GoalCard
+          goal={goal}
+          currency={currency}
+          onContribute={(g) => {
+            setSuccessBanner("");
+            setContributingGoal(g);
+          }}
+          onViewDetail={(g) => setDetailGoalId(g.id)}
+          onEdit={(g) => setFormState({ goal: g })}
+          onCancel={(g) => setCancellingGoal(g)}
+        />
+      </div>
+    );
+  }
+
+  function renderGoalRow(list) {
+    return (
+      <div className="goal-scroll-row flex snap-x snap-mandatory gap-5 overflow-x-auto pb-3">
+        {list.map((goal) => renderGoalCard(goal, true))}
+      </div>
+    );
+  }
+
+  function renderGoalGrid(list) {
+    return (
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {list.map((goal) => renderGoalCard(goal, false))}
+      </div>
+    );
+  }
+
   return (
     <section className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-ink-primary">
+          <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
             Mục tiêu tiết kiệm
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Lập kế hoạch tích lũy dài hạn, theo dõi mức cần góp hàng tháng và trích quỹ
-            nguyên tử từ ví cá nhân.
+          <p className="mt-1 text-[13px] text-ink-muted">
+            Lập kế hoạch tích lũy dài hạn, theo dõi mức cần góp mỗi tháng và trích quỹ từ ví.
           </p>
         </div>
 
@@ -69,41 +203,63 @@ export default function GoalsPage() {
             setFormState({ goal: null });
           }}
         >
-          + Tạo mục tiêu mới
+          <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+          <span>Tạo mục tiêu mới</span>
         </Button>
       </header>
 
       {successBanner && (
-        <p className="rounded-lg border border-income-border bg-income-soft px-3.5 py-2.5 text-xs font-medium text-income">
+        <p className="rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
           {successBanner}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3.5 py-2.5">
-        <div className="flex flex-wrap items-center gap-1">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => setFilters({ status: tab.value })}
-              className={[
-                "inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                statusFilter === tab.value
-                  ? "bg-brand-soft text-brand"
-                  : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
-              ].join(" ")}
-            >
-              {tab.label}
-            </button>
-          ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <SegmentedControl
+            ariaLabel="Lọc trạng thái mục tiêu"
+            size="sm"
+            options={STATUS_TABS}
+            value={statusFilter}
+            onChange={(val) => setFilters({ status: val })}
+          />
+
+          <div className="relative w-full sm:w-64">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tra cứu theo tên mục tiêu…"
+              aria-label="Tra cứu theo tên mục tiêu"
+              className="h-9 w-full rounded-full border border-border-soft bg-surface pl-9 pr-8 text-[13px] text-ink-primary placeholder:text-ink-muted transition-colors focus:border-border-focus focus:bg-shell focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Xóa từ khóa tìm kiếm"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-0.5 text-ink-muted transition-colors hover:bg-brand-100 hover:text-ink-primary"
+              >
+                <X className="size-3.5" strokeWidth={2} />
+              </button>
+            )}
+          </div>
         </div>
 
-        <p className="text-xs text-ink-muted">
-          Đơn vị tính theo tiền tệ mặc định: <strong>{currency}</strong>
-        </p>
+        <span className="rounded-full bg-brand-50 px-3.5 py-1.5 text-xs text-ink-secondary">
+          Tiền tệ mặc định:{" "}
+          <strong className="font-mono font-semibold text-ink-primary">
+            {currency}
+          </strong>
+        </span>
       </div>
 
-      {isLoading && <Spinner label="Đang tải danh sách mục tiêu..." />}
+      {isLoading && <Spinner label="Đang tải danh sách mục tiêu…" />}
 
       {isError && (
         <ErrorState
@@ -122,30 +278,120 @@ export default function GoalsPage() {
           action={
             (statusFilter === "all" || statusFilter === "active") && (
               <Button onClick={() => setFormState({ goal: null })}>
-                Tạo mục tiêu đầu tiên
+                <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+                <span>Tạo mục tiêu đầu tiên</span>
               </Button>
             )
           }
         />
       )}
 
-      {!isLoading && !isError && goals.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {goals.map((goal) => (
-            <GoalCard
-              key={goal.id}
-              goal={goal}
-              currency={currency}
-              onContribute={(g) => {
-                setSuccessBanner("");
-                setContributingGoal(g);
-              }}
-              onViewDetail={(g) => setDetailGoalId(g.id)}
-              onEdit={(g) => setFormState({ goal: g })}
-              onCancel={(g) => setCancellingGoal(g)}
-            />
-          ))}
+      {!isLoading && !isError && goals.length > 0 && filteredGoals.length === 0 && (
+        <EmptyState
+          text={`Không tìm thấy mục tiêu nào khớp với "${searchQuery.trim()}".`}
+          action={
+            <Button variant="secondary" onClick={() => setSearchQuery("")}>
+              Xóa tìm kiếm
+            </Button>
+          }
+        />
+      )}
+
+      {!isLoading && !isError && filteredGoals.length > 0 && statusFilter === "all" && (
+        <div className="space-y-8">
+          {/* Hàng 1: Mục tiêu đang hoàn thành (Đang tích lũy) */}
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="flex size-8 items-center justify-center rounded-xl bg-brand-100 text-brand-700"
+                  aria-hidden="true"
+                >
+                  <Target className="size-4" strokeWidth={2} />
+                </span>
+                <div>
+                  <h2 className="text-base font-semibold text-ink-primary">
+                    Đang hoàn thành (Đang tích lũy)
+                  </h2>
+                  <p className="text-xs text-ink-muted">
+                    Các mục tiêu đang trong quá trình góp quỹ
+                  </p>
+                </div>
+              </div>
+              <Badge variant="brand">{groupedGoals.active.length} mục tiêu</Badge>
+            </div>
+
+            {groupedGoals.active.length > 0 ? (
+              renderGoalRow(groupedGoals.active)
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border-strong bg-surface/60 px-4 py-4 text-[13px] text-ink-muted">
+                Chưa có mục tiêu nào đang tích lũy.
+              </p>
+            )}
+          </div>
+
+          {/* Hàng 2: Mục tiêu đã hoàn thành */}
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="flex size-8 items-center justify-center rounded-xl bg-income-bg text-income"
+                  aria-hidden="true"
+                >
+                  <CheckCircle2 className="size-4" strokeWidth={2} />
+                </span>
+                <div>
+                  <h2 className="text-base font-semibold text-ink-primary">
+                    Đã hoàn thành
+                  </h2>
+                  <p className="text-xs text-ink-muted">
+                    Các mục tiêu đã đạt 100% số tiền đề ra
+                  </p>
+                </div>
+              </div>
+              <Badge variant="income">{groupedGoals.achieved.length} mục tiêu</Badge>
+            </div>
+
+            {groupedGoals.achieved.length > 0 ? (
+              renderGoalRow(groupedGoals.achieved)
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border-strong bg-surface/60 px-4 py-4 text-[13px] text-ink-muted">
+                Chưa có mục tiêu nào đã hoàn thành.
+              </p>
+            )}
+          </div>
+
+          {/* Hàng 3: Mục tiêu bị hủy */}
+          {groupedGoals.cancelled.length > 0 && (
+            <div className="space-y-3.5 border-t border-border-soft pt-6">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="flex size-8 items-center justify-center rounded-xl bg-surface-subtle text-ink-muted"
+                    aria-hidden="true"
+                  >
+                    <XCircle className="size-4" strokeWidth={2} />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-semibold text-ink-secondary">
+                      Đã hủy
+                    </h2>
+                    <p className="text-xs text-ink-muted">
+                      Các mục tiêu đã ngừng tích lũy
+                    </p>
+                  </div>
+                </div>
+                <Badge variant="neutral">{groupedGoals.cancelled.length} mục tiêu</Badge>
+              </div>
+
+              {renderGoalRow(groupedGoals.cancelled)}
+            </div>
+          )}
         </div>
+      )}
+
+      {!isLoading && !isError && filteredGoals.length > 0 && statusFilter !== "all" && (
+        renderGoalGrid(filteredGoals)
       )}
 
       {formState && (

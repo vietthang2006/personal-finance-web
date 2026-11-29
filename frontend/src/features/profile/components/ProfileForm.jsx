@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Check } from "lucide-react";
 import { Button, FormError, Input, Select } from "@/shared/components";
 import { SUPPORTED_CURRENCIES } from "@/shared/lib/currencies";
 import { useAuth } from "@/features/auth";
@@ -48,11 +49,11 @@ export default function ProfileForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <div className="mb-5 border-b border-border pb-3">
-        <h2 className="text-base font-semibold tracking-tight text-ink-primary">
+      <div className="mb-5">
+        <h2 className="text-lg font-semibold tracking-[-0.01em] text-ink-primary">
           Thông tin cá nhân
         </h2>
-        <p className="mt-0.5 text-xs text-ink-secondary">
+        <p className="mt-0.5 text-[13px] text-ink-muted">
           Cập nhật tên hiển thị và đơn vị tiền tệ quy đổi mặc định.
         </p>
       </div>
@@ -60,40 +61,51 @@ export default function ProfileForm() {
       <FormError message={error} />
 
       {saved && (
-        <p className="mb-4 rounded-lg border border-income-border bg-income-soft px-3 py-2.5 text-xs font-medium text-income">
-          Đã lưu thay đổi.
+        <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
+          <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <span>Đã lưu thay đổi.</span>
         </p>
       )}
 
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-        <Input label="Email" value={user.email} disabled readOnly />
-        <Input label="Tên đăng nhập" value={user.username} disabled readOnly />
+        <Input label="Email" value={user.email} className="bg-shell" disabled readOnly />
+        <Input
+          label="Tên đăng nhập"
+          value={user.username}
+          className="bg-shell"
+          disabled
+          readOnly
+        />
       </div>
 
-      <Input
-        label="Họ tên"
-        name="full_name"
-        value={form.full_name}
-        onChange={onChange}
-      />
+      <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        <Input
+          label="Họ tên"
+          name="full_name"
+          className="bg-shell"
+          value={form.full_name}
+          onChange={onChange}
+        />
 
-      <Select
-        id="default_currency"
-        name="default_currency"
-        label="Tiền tệ mặc định"
-        containerClassName="mb-5"
-        value={form.default_currency}
-        onChange={onChange}
-        error={currencyError}
-      >
-        {SUPPORTED_CURRENCIES.map((currency) => (
-          <option key={currency.code} value={currency.code}>
-            {currency.label}
-          </option>
-        ))}
-      </Select>
+        <Select
+          id="default_currency"
+          name="default_currency"
+          label="Tiền tệ mặc định"
+          containerClassName="mb-4"
+          className="bg-shell"
+          value={form.default_currency}
+          onChange={onChange}
+          error={currencyError}
+        >
+          {SUPPORTED_CURRENCIES.map((currency) => (
+            <option key={currency.code} value={currency.code}>
+              {currency.label}
+            </option>
+          ))}
+        </Select>
+      </div>
 
-      <div className="flex justify-end">
+      <div className="mt-2 flex justify-end">
         <Button type="submit" loading={update.isPending}>
           Lưu thay đổi
         </Button>

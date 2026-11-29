@@ -1,17 +1,20 @@
 import { useMemo, useState } from "react";
+import { AlertTriangle, Bell, Check, Plus, XCircle } from "lucide-react";
 import { useCategories } from "@/features/transactions";
 import {
+  Badge,
   Button,
   EmptyState,
   ErrorState,
   FormError,
   Modal,
+  ProgressBar,
+  SegmentedControl,
   Select,
   Spinner,
 } from "@/shared/components";
 import { formatDate, formatDateTime } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
-import { ALERT_LEVEL_MAP } from "../constants";
 import { budgetErrorMessage } from "../errorMessages";
 import {
   useAddBudgetCategory,
@@ -22,12 +25,7 @@ import {
   useUpdateBudgetCategory,
 } from "../hooks";
 
-function CategoryProgressRow({
-  budgetId,
-  item,
-  currency,
-  onError,
-}) {
+function CategoryProgressRow({ budgetId, item, currency, onError }) {
   const [editing, setEditing] = useState(false);
   const [limitAmount, setLimitAmount] = useState(String(item.limit_amount));
   const [warnPercent, setWarnPercent] = useState(String(item.warn_percent));
@@ -36,11 +34,11 @@ function CategoryProgressRow({
   const deleteMutation = useDeleteBudgetCategory();
 
   const pct = Number(item.percent_used);
-  const clamped = Math.min(100, Math.max(0, pct));
-
-  let barColor = "bg-brand";
-  if (item.is_exceeded) barColor = "bg-danger";
-  else if (item.is_warning) barColor = "bg-expense";
+  const barStatus = item.is_exceeded
+    ? "danger"
+    : item.is_warning
+      ? "warning"
+      : "brand";
 
   function handleSave(e) {
     e.preventDefault();
@@ -77,19 +75,24 @@ function CategoryProgressRow({
   }
 
   return (
-    <div className="px-4 py-3.5">
+    <div className="rounded-2xl bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-ink-primary">{item.category_name}</span>
-          {item.is_exceeded && (
-            <span className="rounded-md border border-danger-border bg-danger-soft px-2 py-0.5 text-[11px] font-medium text-danger">
+          <span className="text-sm font-semibold text-ink-primary">
+            {item.category_name}
+          </span>
+          {item.is_exceeded ? (
+            <Badge variant="danger" icon={<XCircle strokeWidth={2} />}>
               Vượt hạn mức
-            </span>
-          )}
-          {!item.is_exceeded && item.is_warning && (
-            <span className="rounded-md border border-warning-border bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning">
+            </Badge>
+          ) : item.is_warning ? (
+            <Badge variant="warning" icon={<AlertTriangle strokeWidth={2} />}>
               Chạm ngưỡng {item.warn_percent}%
-            </span>
+            </Badge>
+          ) : (
+            <Badge variant="income" icon={<Check strokeWidth={2.2} />}>
+              Ổn
+            </Badge>
           )}
         </div>
 
@@ -103,7 +106,7 @@ function CategoryProgressRow({
               setEditing((v) => !v);
             }}
           >
-            {editing ? "Đóng" : "Sửa hạn mức"}
+            {editing ? "Đóng" : "Sửa"}
           </Button>
           <Button
             variant="danger-subtle"
@@ -116,36 +119,35 @@ function CategoryProgressRow({
         </div>
       </div>
 
-      <div className="mt-2 space-y-1.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-          <span className="text-ink-secondary tabular-nums">
+      <div className="mt-3 space-y-2">
+        <ProgressBar
+          value={pct}
+          status={barStatus}
+          ariaLabel={`Tiến độ ${item.category_name}`}
+        />
+
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs tabular-nums">
+          <span className="text-ink-secondary">
             Đã chi:{" "}
             <strong className="font-semibold text-ink-primary">
               {formatMoney(item.spent_amount, currency)}
             </strong>{" "}
-            / {formatMoney(item.limit_amount, currency)} (cảnh báo ở {item.warn_percent}%)
+            / {formatMoney(item.limit_amount, currency)} (cảnh báo {item.warn_percent}%)
           </span>
 
-          <span className="font-semibold text-ink-primary tabular-nums">
-            {pct.toFixed(1)}% • Còn {formatMoney(item.remaining_amount, currency)}
+          <span className="font-semibold text-ink-primary">
+            {pct.toFixed(1)}% · Còn {formatMoney(item.remaining_amount, currency)}
           </span>
-        </div>
-
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-hover">
-          <div
-            className={`h-full rounded-full transition-all ${barColor}`}
-            style={{ width: `${clamped}%` }}
-          />
         </div>
       </div>
 
       {editing && (
         <form
           onSubmit={handleSave}
-          className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-border bg-surface-subtle p-2.5"
+          className="mt-3.5 flex flex-wrap items-end gap-2.5 rounded-2xl bg-shell p-3"
         >
           <div className="min-w-40 flex-1">
-            <label className="block text-[11px] font-medium text-ink-secondary">
+            <label className="block text-xs font-medium text-ink-secondary">
               Hạn mức mới ({currency})
             </label>
             <input
@@ -154,11 +156,11 @@ function CategoryProgressRow({
               step="any"
               value={limitAmount}
               onChange={(e) => setLimitAmount(e.target.value)}
-              className="mt-1 h-8 w-full rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary focus:border-brand focus:outline-none"
+              className="mt-1 h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3.5 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
             />
           </div>
           <div className="w-28">
-            <label className="block text-[11px] font-medium text-ink-secondary">
+            <label className="block text-xs font-medium text-ink-secondary">
               Cảnh báo (%)
             </label>
             <input
@@ -167,7 +169,7 @@ function CategoryProgressRow({
               max="100"
               value={warnPercent}
               onChange={(e) => setWarnPercent(e.target.value)}
-              className="mt-1 h-8 w-full rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary focus:border-brand focus:outline-none"
+              className="mt-1 h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3.5 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
             />
           </div>
           <Button type="submit" size="sm" loading={updateMutation.isPending}>
@@ -219,12 +221,11 @@ export default function BudgetDetailModal({
     [expenseCategories]
   );
 
-  // Ánh xạ budget_category_id (UUID) -> tên danh mục cho tab Lịch sử cảnh báo
   const budgetCategoryNameMap = useMemo(() => {
     const map = {};
     for (const bc of budgetDetail?.categories ?? []) {
       const cat = categoryMap[bc.category_id];
-      map[bc.id] = cat ? `${cat.icon ? `${cat.icon} ` : ""}${cat.name}` : `Danh mục #${bc.category_id}`;
+      map[bc.id] = cat ? cat.name : `Danh mục #${bc.category_id}`;
     }
     return map;
   }, [budgetDetail?.categories, categoryMap]);
@@ -294,31 +295,30 @@ export default function BudgetDetailModal({
       title={progress ? `Ngân sách — ${progress.name}` : "Chi tiết ngân sách"}
       subtitle={
         progress
-          ? `Kỳ áp dụng: ${formatDate(progress.start_date)} → ${formatDate(progress.end_date)}`
+          ? `Kỳ áp dụng: ${formatDate(progress.start_date)} – ${formatDate(progress.end_date)}`
           : undefined
       }
       titleId="budget-detail-title"
       size="xl"
       onClose={onClose}
     >
-      {/* KPI tổng thể */}
       {progress && (
-        <div className="mb-4 grid grid-cols-1 divide-y divide-border rounded-xl border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div className="px-4 py-3">
-            <p className="text-xs text-ink-secondary">Tổng hạn mức kỳ</p>
+        <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl bg-kpi-lavender px-4 py-3.5">
+            <p className="text-xs font-medium text-ink-secondary">Tổng hạn mức kỳ</p>
             <p className="mt-1 text-lg font-semibold text-ink-primary tabular-nums">
               {formatMoney(progress.total_limit, currency)}
             </p>
           </div>
-          <div className="px-4 py-3">
-            <p className="text-xs text-ink-secondary">Tổng thực chi</p>
+          <div className="rounded-2xl bg-kpi-peach px-4 py-3.5">
+            <p className="text-xs font-medium text-ink-secondary">Tổng thực chi</p>
             <p className="mt-1 text-lg font-semibold text-expense tabular-nums">
               {formatMoney(progress.total_spent, currency)} (
               {Number(progress.overall_percent_used).toFixed(1)}%)
             </p>
           </div>
-          <div className="px-4 py-3">
-            <p className="text-xs text-ink-secondary">Ngân sách còn lại</p>
+          <div className="rounded-2xl bg-kpi-mint px-4 py-3.5">
+            <p className="text-xs font-medium text-ink-secondary">Ngân sách còn lại</p>
             <p className="mt-1 text-lg font-semibold text-income tabular-nums">
               {formatMoney(progress.total_remaining, currency)}
             </p>
@@ -326,39 +326,28 @@ export default function BudgetDetailModal({
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="mb-4 flex gap-4 border-b border-border">
-        <button
-          type="button"
-          onClick={() => setActiveTab("progress")}
-          className={[
-            "-mb-px cursor-pointer border-b-2 pb-2.5 text-sm font-medium transition-colors",
-            activeTab === "progress"
-              ? "border-brand text-ink-primary"
-              : "border-transparent text-ink-secondary hover:text-ink-primary",
-          ].join(" ")}
-        >
-          Phân bổ & Tiến độ danh mục ({progress?.categories?.length ?? 0})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("alerts")}
-          className={[
-            "-mb-px cursor-pointer border-b-2 pb-2.5 text-sm font-medium transition-colors",
-            activeTab === "alerts"
-              ? "border-brand text-ink-primary"
-              : "border-transparent text-ink-secondary hover:text-ink-primary",
-          ].join(" ")}
-        >
-          Lịch sử cảnh báo
-        </button>
+      <div className="mb-5">
+        <SegmentedControl
+          ariaLabel="Nội dung chi tiết ngân sách"
+          size="sm"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            {
+              value: "progress",
+              label: "Phân bổ & Tiến độ",
+              count: progress?.categories?.length ?? 0,
+            },
+            { value: "alerts", label: "Nhật ký cảnh báo" },
+          ]}
+        />
       </div>
 
       <FormError message={actionError} />
 
       {activeTab === "progress" && (
         <div className="space-y-4">
-          {loadingProgress && <Spinner label="Đang tính tiến độ chi tiêu..." />}
+          {loadingProgress && <Spinner label="Đang tính tiến độ chi tiêu…" />}
 
           {isProgressError && (
             <ErrorState
@@ -369,19 +358,18 @@ export default function BudgetDetailModal({
 
           {!loadingProgress && !isProgressError && progress && (
             <>
-              {/* Form thêm phân bổ danh mục */}
               {availableCategories.length > 0 && (
                 <form
                   onSubmit={handleAddCategory}
-                  className="rounded-xl border border-border bg-surface-subtle p-3.5"
+                  className="rounded-2xl bg-brand-50 p-4"
                 >
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-ink-primary">
                       Thêm phân bổ danh mục chi tiêu
                     </span>
                     <span className="text-ink-secondary tabular-nums">
-                      Dư địa phân bổ còn lại:{" "}
-                      <strong>
+                      Dư địa còn lại:{" "}
+                      <strong className="font-semibold text-ink-primary">
                         {formatMoney(
                           Math.max(0, Number(progress.total_limit) - allocatedSum),
                           currency
@@ -395,20 +383,20 @@ export default function BudgetDetailModal({
                       <Select
                         size="sm"
                         label="Danh mục"
+                        className="bg-shell"
                         value={newCatId}
                         onChange={(e) => setNewCatId(e.target.value)}
                       >
-                        <option value="">-- Chọn danh mục chi tiêu --</option>
+                        <option value="">-- Chọn danh mục --</option>
                         {availableCategories.map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.icon ? `${c.icon} ` : ""}
                             {c.name}
                           </option>
                         ))}
                       </Select>
                     </div>
 
-                    <div className="sm:col-span-4">
+                    <div className="sm:col-span-3">
                       <label className="mb-1.5 block text-xs font-medium text-ink-secondary">
                         Hạn mức ({currency})
                       </label>
@@ -419,7 +407,7 @@ export default function BudgetDetailModal({
                         placeholder="Ví dụ: 3000000"
                         value={newLimit}
                         onChange={(e) => setNewLimit(e.target.value)}
-                        className="h-8 w-full rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary focus:border-brand focus:outline-none"
+                        className="h-9 w-full rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary focus:border-brand-600 focus:outline-none"
                       />
                     </div>
 
@@ -433,18 +421,19 @@ export default function BudgetDetailModal({
                         max="100"
                         value={newWarn}
                         onChange={(e) => setNewWarn(e.target.value)}
-                        className="h-8 w-full rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary focus:border-brand focus:outline-none"
+                        className="h-9 w-full rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary focus:border-brand-600 focus:outline-none"
                       />
                     </div>
 
-                    <div className="sm:col-span-1">
+                    <div className="sm:col-span-2">
                       <Button
                         type="submit"
                         size="sm"
                         block
                         loading={addCatMutation.isPending}
                       >
-                        Thêm
+                        <Plus className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                        <span>Thêm</span>
                       </Button>
                     </div>
                   </div>
@@ -454,7 +443,7 @@ export default function BudgetDetailModal({
               {progress.categories.length === 0 ? (
                 <EmptyState text="Kỳ ngân sách này chưa phân bổ hạn mức cho danh mục cụ thể nào." />
               ) : (
-                <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+                <div className="space-y-3">
                   {progress.categories.map((catItem) => (
                     <CategoryProgressRow
                       key={catItem.category_id}
@@ -471,9 +460,10 @@ export default function BudgetDetailModal({
         </div>
       )}
 
+      {/* Nhật ký cảnh báo dạng timeline dọc */}
       {activeTab === "alerts" && (
         <div>
-          {loadingAlerts && <Spinner label="Đang tải sự kiện cảnh báo..." />}
+          {loadingAlerts && <Spinner label="Đang tải sự kiện cảnh báo…" />}
 
           {isAlertsError && (
             <ErrorState
@@ -483,63 +473,67 @@ export default function BudgetDetailModal({
           )}
 
           {!loadingAlerts && !isAlertsError && alerts.length === 0 && (
-            <EmptyState text="Chưa có cảnh báo vượt ngưỡng nào được kích hoạt trong kỳ ngân sách này." />
+            <EmptyState
+              icon={<Bell className="size-5" strokeWidth={1.75} />}
+              text="Chưa có cảnh báo vượt ngưỡng nào trong kỳ ngân sách này."
+            />
           )}
 
           {!loadingAlerts && !isAlertsError && alerts.length > 0 && (
-            <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-surface-subtle text-[11px] font-medium tracking-wider uppercase text-ink-secondary">
-                  <tr>
-                    <th className="px-4 py-2.5">Mức độ</th>
-                    <th className="px-4 py-2.5">Danh mục</th>
-                    <th className="px-4 py-2.5 text-right">Chi tiêu lúc kích hoạt</th>
-                    <th className="px-4 py-2.5 text-right">Tỷ lệ đã dùng</th>
-                    <th className="px-4 py-2.5 text-right">Thời điểm</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {alerts.map((al) => {
-                    const lv = ALERT_LEVEL_MAP[al.level] ?? {
-                      label: al.level,
-                      badgeClass:
-                        "border-border bg-surface-subtle text-ink-secondary",
-                    };
-                    return (
-                      <tr
-                        key={al.id}
-                        className="transition-colors hover:bg-surface-hover/50"
-                      >
-                        <td className="whitespace-nowrap px-4 py-2.5">
-                          <span
-                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${lv.badgeClass}`}
-                          >
-                            {lv.label}
+            <ol className="relative space-y-4 pl-6 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-brand-100">
+              {alerts.map((al) => {
+                const isExceeded = al.level === "exceeded";
+                return (
+                  <li key={al.id} className="relative">
+                    <span
+                      className={[
+                        "absolute -left-6 top-3.5 flex size-6 items-center justify-center rounded-full ring-4 ring-shell",
+                        isExceeded
+                          ? "bg-danger text-white"
+                          : "bg-warning-bg text-warning",
+                      ].join(" ")}
+                      aria-hidden="true"
+                    >
+                      {isExceeded ? (
+                        <XCircle className="size-3.5" strokeWidth={2} />
+                      ) : (
+                        <AlertTriangle className="size-3.5" strokeWidth={2} />
+                      )}
+                    </span>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3.5">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-ink-primary">
+                            {budgetCategoryNameMap[al.budget_category_id] ?? "Danh mục"}
                           </span>
-                        </td>
-                        <td className="px-4 py-2.5 font-medium text-ink-primary">
-                          {budgetCategoryNameMap[al.budget_category_id] ?? "Danh mục"}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold text-expense tabular-nums">
-                          {formatMoney(al.spent_amount, currency)}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-medium text-ink-primary tabular-nums">
-                          {Number(al.percent_used).toFixed(1)}%
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-right text-xs text-ink-muted tabular-nums">
+                          <Badge variant={isExceeded ? "danger" : "warning"}>
+                            {isExceeded ? "Vượt hạn mức" : "Sắp chạm trần"}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 text-xs text-ink-muted tabular-nums">
                           {formatDateTime(al.triggered_at)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </p>
+                      </div>
+
+                      <div className="text-right tabular-nums">
+                        <p className="text-sm font-semibold text-expense">
+                          {formatMoney(al.spent_amount, currency)}
+                        </p>
+                        <p className="text-xs text-ink-secondary">
+                          Đã dùng {Number(al.percent_used).toFixed(1)}%
+                        </p>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           )}
         </div>
       )}
 
-      <div className="mt-5 flex justify-end border-t border-border pt-4">
+      <div className="mt-5 flex justify-end border-t border-border-soft pt-4">
         <Button variant="secondary" onClick={onClose}>
           Đóng
         </Button>

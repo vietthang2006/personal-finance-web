@@ -18,11 +18,14 @@ export function accountErrorMessage(err) {
   if (err.code && CODE_MESSAGES[err.code]) {
     return CODE_MESSAGES[err.code];
   }
+  if (err.status === 403) {
+    return "Chỉ quản trị viên mới có quyền đồng bộ tỷ giá từ Vietcombank.";
+  }
   if (err.status === 502) {
     return "Không kết nối được cổng tỷ giá Vietcombank. Vui lòng thử lại sau ít phút.";
   }
   if (err.status === 404 && /exchange rate/i.test(err.message ?? "")) {
-    return "Chưa có dữ liệu tỷ giá cho cặp tiền tệ này. Hãy bấm Đồng bộ tỷ giá VCB.";
+    return "Chưa có dữ liệu tỷ giá cho cặp tiền tệ này trong hệ thống.";
   }
   if (err.status === 409) {
     if (/already exists/i.test(err.message ?? "")) {

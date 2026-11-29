@@ -26,7 +26,7 @@ export default function CancelGoalModal({ goal, currency = "VND", onClose }) {
       onClose={onClose}
       disableClose={cancelMutation.isPending}
     >
-      <div className="space-y-2.5 text-sm leading-relaxed text-ink-secondary">
+      <div className="space-y-3 text-sm leading-relaxed text-ink-secondary">
         <p>
           Bạn có chắc muốn hủy mục tiêu{" "}
           <strong className="font-semibold text-ink-primary">{goal.name}</strong> (đã
@@ -36,7 +36,7 @@ export default function CancelGoalModal({ goal, currency = "VND", onClose }) {
           </strong>
           )?
         </p>
-        <p className="rounded-lg border border-border bg-surface-subtle p-2.5 text-xs">
+        <p className="rounded-2xl bg-surface p-3.5 text-xs leading-relaxed">
           Lưu ý: Sau khi hủy, mục tiêu sẽ dừng nhận đóng góp mới. Lịch sử đóng góp và
           các bút toán trích quỹ trước đó trong sổ giao dịch vẫn được giữ nguyên để
           đối soát.
@@ -47,7 +47,7 @@ export default function CancelGoalModal({ goal, currency = "VND", onClose }) {
         <FormError message={error} />
       </div>
 
-      <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">
+      <div className="mt-5 flex justify-end gap-2.5 border-t border-border-soft pt-4">
         <Button
           variant="secondary"
           onClick={onClose}

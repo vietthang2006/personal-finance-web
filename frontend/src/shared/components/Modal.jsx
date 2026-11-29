@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { X } from "lucide-react";
 
 const maxWidths = {
   sm: "max-w-md",
@@ -28,27 +29,27 @@ export default function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/30 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
       <div
         className={[
-          "flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-lg",
+          "animate-modal-enter flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[28px] bg-shell shadow-shell",
           maxWidths[size] ?? maxWidths.md,
         ].join(" ")}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-border-soft px-6 py-5">
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="text-base font-semibold tracking-tight text-ink-primary"
+              className="text-lg font-semibold tracking-[-0.01em] text-ink-primary"
             >
               {title}
             </h2>
             {subtitle && (
-              <div className="mt-0.5 text-xs text-ink-secondary">{subtitle}</div>
+              <div className="mt-1 text-[13px] text-ink-secondary">{subtitle}</div>
             )}
           </div>
           {onClose && (
@@ -56,25 +57,15 @@ export default function Modal({
               type="button"
               onClick={onClose}
               disabled={disableClose}
-              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-secondary transition-colors duration-200 hover:bg-brand-50 hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
               aria-label="Đóng"
             >
-              <svg
-                className="size-4"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M4 4l8 8M12 4l-8 8" />
-              </svg>
+              <X className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
             </button>
           )}
         </div>
 
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div className="overflow-y-auto overscroll-contain px-6 py-5">{children}</div>
       </div>
     </div>
   );

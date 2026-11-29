@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { Download, FileImage, FileText, Trash2, Upload, X } from "lucide-react";
 import { Button, EmptyState, FormError, Modal, Select, Spinner } from "@/shared/components";
 import { formatDateTime } from "@/shared/lib/formatDate";
 import { downloadAttachment } from "../api";
 import {
+  ALLOWED_ATTACHMENT_EXTENSIONS,
   ALLOWED_ATTACHMENT_TYPES,
   MAX_ATTACHMENT_SIZE_BYTES,
   MAX_ATTACHMENTS_PER_TX,
@@ -76,12 +78,23 @@ export default function TransactionDetailModal({ transaction, onClose }) {
       setError(`Mỗi giao dịch chỉ đính kèm tối đa ${MAX_ATTACHMENTS_PER_TX} tệp.`);
       return;
     }
-    if (!ALLOWED_ATTACHMENT_TYPES.includes(file.type)) {
-      setError("Chỉ hỗ trợ tệp JPG, PNG hoặc PDF.");
+    if (file.size === 0) {
+      setError("Không thể tải lên tệp rỗng (0 byte).");
       return;
     }
     if (file.size > MAX_ATTACHMENT_SIZE_BYTES) {
-      setError("Dung lượng tệp tối đa là 10MB.");
+      setError("Dung lượng tệp vượt quá giới hạn tối đa 10MB.");
+      return;
+    }
+
+    const lowerName = (file.name || "").toLowerCase();
+    const hasAllowedExt = ALLOWED_ATTACHMENT_EXTENSIONS.some((ext) =>
+      lowerName.endsWith(ext)
+    );
+    const normalizedMime = (file.type || "").split(";")[0].trim().toLowerCase();
+
+    if (!hasAllowedExt || !ALLOWED_ATTACHMENT_TYPES.includes(normalizedMime)) {
+      setError("Chỉ hỗ trợ tệp .jpg, .jpeg, .png hoặc .pdf hợp lệ.");
       return;
     }
 
@@ -124,36 +137,37 @@ export default function TransactionDetailModal({ transaction, onClose }) {
     >
       <FormError message={error} />
 
-      {/* Phần Nhãn (Tags) */}
-      <div className="mb-5 rounded-xl border border-border bg-surface-subtle/50 p-4">
-        <h3 className="mb-3 text-xs font-semibold tracking-wide uppercase text-ink-secondary">
+      {/* Phần Nhãn */}
+      <div className="mb-5 rounded-2xl bg-surface p-5">
+        <h3 className="mb-3 text-sm font-semibold text-ink-primary">
           Nhãn đã gắn ({txTags.length}/10)
         </h3>
 
         {loadingTags ? (
-          <Spinner label="Đang tải nhãn..." />
+          <Spinner label="Đang tải nhãn…" />
         ) : (
-          <div className="mb-3 flex flex-wrap gap-1.5">
+          <div className="mb-3.5 flex flex-wrap gap-2">
             {txTags.length === 0 ? (
               <p className="text-xs text-ink-muted">Chưa gắn nhãn nào.</p>
             ) : (
               txTags.map((tag) => (
                 <span
                   key={tag.id}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink-primary"
+                  className="inline-flex items-center gap-2 rounded-full bg-shell px-3 py-1.5 text-xs font-medium text-ink-primary shadow-2xs"
                 >
                   <span
-                    className="size-2.5 rounded-full"
+                    className="size-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: tag.color }}
+                    aria-hidden="true"
                   />
-                  {tag.name}
+                  <span>{tag.name}</span>
                   <button
                     type="button"
                     onClick={() => handleRemoveTag(tag.id)}
-                    className="ml-0.5 cursor-pointer rounded text-ink-muted hover:text-danger focus-visible:outline-2 focus-visible:outline-brand"
+                    className="inline-flex size-4 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-danger-bg hover:text-danger focus-visible:outline-2 focus-visible:outline-brand-600"
                     aria-label={`Gỡ nhãn ${tag.name}`}
                   >
-                    ×
+                    <X className="size-3" strokeWidth={2.2} aria-hidden="true" />
                   </button>
                 </span>
               ))
@@ -162,10 +176,11 @@ export default function TransactionDetailModal({ transaction, onClose }) {
         )}
 
         {availableTags.length > 0 && txTags.length < 10 && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <div className="flex-1">
               <Select
                 size="sm"
+                className="bg-shell"
                 aria-label="Chọn nhãn để gắn"
                 value={selectedTagId}
                 onChange={(e) => setSelectedTagId(e.target.value)}
@@ -191,30 +206,31 @@ export default function TransactionDetailModal({ transaction, onClose }) {
         )}
       </div>
 
-      {/* Phần Đính kèm hóa đơn (Attachments) */}
-      <div className="rounded-xl border border-border bg-surface-subtle/50 p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      {/* Phần Đính kèm hóa đơn dạng lưới thumbnail bo 16px */}
+      <div className="rounded-2xl bg-surface p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-xs font-semibold tracking-wide uppercase text-ink-secondary">
+            <h3 className="text-sm font-semibold text-ink-primary">
               Hóa đơn / Chứng từ ({attachments.length}/{MAX_ATTACHMENTS_PER_TX})
             </h3>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Hỗ trợ JPG, PNG, PDF — tối đa 10MB/tệp
+              Hỗ trợ .jpg, .jpeg, .png, .pdf — tối đa 10 MB/tệp
             </p>
           </div>
 
           <label
             className={[
-              "inline-flex h-8 items-center justify-center rounded-lg border px-3 text-xs font-medium transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand",
+              "inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white transition-[background-color,box-shadow] duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600",
               uploadDisabled
-                ? "cursor-not-allowed border-brand bg-brand text-white opacity-55"
-                : "cursor-pointer border-brand bg-brand text-white hover:border-brand-hover hover:bg-brand-hover",
+                ? "cursor-not-allowed bg-brand-600 opacity-55"
+                : "cursor-pointer bg-brand-gradient shadow-glow hover:bg-brand-gradient-hover",
             ].join(" ")}
           >
-            {uploadMutation.isPending ? "Đang tải lên..." : "+ Tải hóa đơn lên"}
+            <Upload className="size-3.5" strokeWidth={2} aria-hidden="true" />
+            <span>{uploadMutation.isPending ? "Đang tải lên…" : "Tải hóa đơn"}</span>
             <input
               type="file"
-              accept=".jpg,.jpeg,.png,.pdf"
+              accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
               onChange={handleFileChange}
               disabled={uploadDisabled}
               className="sr-only"
@@ -222,54 +238,68 @@ export default function TransactionDetailModal({ transaction, onClose }) {
           </label>
         </div>
 
-        {loadingAttachments && <Spinner label="Đang tải danh sách hóa đơn..." />}
+        {loadingAttachments && <Spinner label="Đang tải danh sách hóa đơn…" />}
 
         {!loadingAttachments && attachments.length === 0 && (
           <EmptyState text="Chưa có hóa đơn đính kèm nào." />
         )}
 
         {!loadingAttachments && attachments.length > 0 && (
-          <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
-            {attachments.map((att) => (
-              <li
-                key={att.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-sm transition-colors hover:bg-surface-hover/50"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-ink-primary">
-                    {att.file_name}
-                  </p>
-                  <p className="text-xs text-ink-muted tabular-nums">
-                    {(att.size_bytes / 1024).toFixed(1)} KB •{" "}
-                    {formatDateTime(att.created_at)}
-                  </p>
-                </div>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {attachments.map((att) => {
+              const isPdf = att.file_name?.toLowerCase().endsWith(".pdf");
+              const FileIcon = isPdf ? FileText : FileImage;
+              return (
+                <li
+                  key={att.id}
+                  className="flex flex-col justify-between gap-3 rounded-2xl bg-shell p-4 shadow-2xs"
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"
+                      aria-hidden="true"
+                    >
+                      <FileIcon className="size-5" strokeWidth={1.75} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-ink-primary">
+                        {att.file_name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
+                        {(att.size_bytes / 1024).toFixed(1)} KB ·{" "}
+                        {formatDateTime(att.created_at)}
+                      </p>
+                    </div>
+                  </div>
 
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    loading={downloadingId === att.id}
-                    onClick={() => handleDownload(att)}
-                  >
-                    Tải xuống
-                  </Button>
-                  <Button
-                    variant="danger-subtle"
-                    size="sm"
-                    loading={deleteAttachmentMutation.isPending}
-                    onClick={() => handleDeleteAttachment(att.id)}
-                  >
-                    Xóa
-                  </Button>
-                </div>
-              </li>
-            ))}
+                  <div className="flex items-center justify-end gap-1.5 border-t border-border-soft pt-2.5">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      loading={downloadingId === att.id}
+                      onClick={() => handleDownload(att)}
+                    >
+                      <Download className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Tải xuống</span>
+                    </Button>
+                    <Button
+                      variant="danger-subtle"
+                      size="sm"
+                      loading={deleteAttachmentMutation.isPending}
+                      onClick={() => handleDeleteAttachment(att.id)}
+                      aria-label={`Xóa ${att.file_name}`}
+                    >
+                      <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
 
-      <div className="mt-5 flex justify-end border-t border-border pt-4">
+      <div className="mt-5 flex justify-end border-t border-border-soft pt-4">
         <Button variant="secondary" onClick={onClose}>
           Đóng
         </Button>

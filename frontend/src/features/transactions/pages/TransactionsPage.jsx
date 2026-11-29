@@ -1,17 +1,42 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  FileUp,
+  Lock,
+  Paperclip,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useAccounts } from "@/features/accounts";
-import { Button, EmptyState, ErrorState, Select, Spinner } from "@/shared/components";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  SegmentedControl,
+  Select,
+  Spinner,
+} from "@/shared/components";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
 import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import CategoriesTab from "../components/CategoriesTab";
 import DeleteTransactionModal from "../components/DeleteTransactionModal";
+import DeleteTransactionsBulkModal from "../components/DeleteTransactionsBulkModal";
 import TagsTab from "../components/TagsTab";
 import TransactionDetailModal from "../components/TransactionDetailModal";
 import TransactionFormModal from "../components/TransactionFormModal";
+import TransactionInfoModal from "../components/TransactionInfoModal";
 import TransfersTab from "../components/TransfersTab";
-import { TRANSACTION_KIND_MAP } from "../constants";
 import { transactionErrorMessage } from "../errorMessages";
 import { useCategories, useTransactions } from "../hooks";
 
@@ -19,8 +44,16 @@ const TABS = [
   { id: "transactions", label: "Giao dịch Thu / Chi" },
   { id: "transfers", label: "Chuyển khoản" },
   { id: "categories", label: "Danh mục" },
-  { id: "tags", label: "Nhãn (Tags)" },
+  { id: "tags", label: "Nhãn" },
 ];
+
+const TAB_OPTIONS = TABS.map((t) => ({ value: t.id, label: t.label }));
+
+const SOURCE_LABELS = {
+  import: "Sao kê",
+  goal: "Mục tiêu",
+  loan: "Khoản vay",
+};
 
 const PAGE_SIZE = 20;
 
@@ -42,8 +75,12 @@ export default function TransactionsPage() {
   const page = Math.max(1, Number(filters.page) || 1);
 
   const [formState, setFormState] = useState(null); // null | { transaction: tx | null }
+  const [viewingTx, setViewingTx] = useState(null);
   const [detailTx, setDetailTx] = useState(null);
   const [deletingTx, setDeletingTx] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkDeletingTxs, setBulkDeletingTxs] = useState(null);
+  const selectAllRef = useRef(null);
 
   const { data: accountsData } = useAccounts({ includeArchived: true });
   const accounts = useMemo(
@@ -74,6 +111,52 @@ export default function TransactionsPage() {
     refetch,
   } = useTransactions(queryParams);
 
+  const deletableTransactions = useMemo(
+    () =>
+      transactions.filter(
+        (tx) => tx.source !== "goal" && tx.source !== "loan"
+      ),
+    [transactions]
+  );
+
+  const selectedIdSet = useMemo(() => {
+    const allowed = new Set(deletableTransactions.map((t) => t.id));
+    return new Set(selectedIds.filter((id) => allowed.has(id)));
+  }, [deletableTransactions, selectedIds]);
+
+  const selectedTransactions = useMemo(
+    () => deletableTransactions.filter((t) => selectedIdSet.has(t.id)),
+    [deletableTransactions, selectedIdSet]
+  );
+
+  const allDeletableSelected =
+    deletableTransactions.length > 0 &&
+    selectedTransactions.length === deletableTransactions.length;
+  const someDeletableSelected =
+    selectedTransactions.length > 0 && !allDeletableSelected;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someDeletableSelected;
+    }
+  }, [someDeletableSelected]);
+
+  function toggleSelectAll() {
+    if (allDeletableSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(deletableTransactions.map((t) => t.id));
+    }
+  }
+
+  function toggleSelectRow(txId) {
+    setSelectedIds((prev) =>
+      prev.includes(txId)
+        ? prev.filter((id) => id !== txId)
+        : [...prev, txId]
+    );
+  }
+
   const accountMap = useMemo(
     () => Object.fromEntries(accounts.map((a) => [a.id, a])),
     [accounts]
@@ -93,163 +176,161 @@ export default function TransactionsPage() {
 
   return (
     <section className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-ink-primary">
-            Giao dịch, Danh mục & Chuyển khoản
+          <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
+            Giao dịch
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Ghi nhận thu chi, đính kèm hóa đơn, chuyển tiền giữa các ví và quản lý danh
-            mục.
+          <p className="mt-1 text-[13px] text-ink-muted">
+            Ghi nhận thu chi, đính kèm hóa đơn, chuyển khoản giữa các ví và quản lý danh mục.
           </p>
         </div>
 
         {activeTab === "transactions" && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               to="/imports"
-              className="inline-flex h-9 items-center justify-center rounded-lg border border-border-strong bg-surface px-3.5 text-sm font-medium text-ink-primary transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-50 px-4 text-sm font-semibold text-brand-700 transition-colors duration-200 hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
-              Nhập sao kê
+              <FileUp className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Nhập sao kê</span>
             </Link>
             <Button onClick={() => setFormState({ transaction: null })}>
-              + Thêm giao dịch
+              <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+              <span>Thêm giao dịch</span>
             </Button>
           </div>
         )}
       </header>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-5 border-b border-border">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setFilters({ tab: tab.id })}
-            className={[
-              "-mb-px cursor-pointer border-b-2 pb-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-              activeTab === tab.id
-                ? "border-brand text-ink-primary"
-                : "border-transparent text-ink-secondary hover:text-ink-primary",
-            ].join(" ")}
-          >
-            {tab.label}
-          </button>
-        ))}
+      {/* Điều hướng 4 tab dạng SegmentedControl */}
+      <div>
+        <SegmentedControl
+          ariaLabel="Phân khu giao dịch"
+          options={TAB_OPTIONS}
+          value={activeTab}
+          onChange={(tabId) => setFilters({ tab: tabId })}
+        />
       </div>
 
       {/* Tab 1: Giao dịch Thu / Chi */}
       {activeTab === "transactions" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-3.5">
-            <div className="min-w-40">
-              <Select
-                id="f-tx-acc"
-                label="Ví"
-                size="sm"
-                value={filters.account_id}
-                onChange={(e) =>
-                  setFilters({ account_id: e.target.value, page: "1" })
-                }
-              >
-                <option value="">Tất cả ví</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            <div className="min-w-32">
-              <Select
-                id="f-tx-kind"
-                label="Loại"
-                size="sm"
-                value={filters.kind}
-                onChange={(e) =>
-                  setFilters({
-                    kind: e.target.value,
-                    category_id: "",
-                    page: "1",
-                  })
-                }
-              >
-                <option value="">Tất cả</option>
-                <option value="expense">Chi tiêu</option>
-                <option value="income">Thu nhập</option>
-              </Select>
-            </div>
-
-            <div className="min-w-40">
-              <Select
-                id="f-tx-cat"
-                label="Danh mục"
-                size="sm"
-                value={filters.category_id}
-                onChange={(e) =>
-                  setFilters({ category_id: e.target.value, page: "1" })
-                }
-              >
-                <option value="">Tất cả</option>
-                {categories
-                  .filter((c) => !filters.kind || c.kind === filters.kind)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
+          <Card tint="default" padding="sm">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="min-w-40 flex-1 sm:flex-none">
+                <Select
+                  id="f-tx-acc"
+                  label="Ví"
+                  size="sm"
+                  className="bg-shell"
+                  value={filters.account_id}
+                  onChange={(e) =>
+                    setFilters({ account_id: e.target.value, page: "1" })
+                  }
+                >
+                  <option value="">Tất cả ví</option>
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
                     </option>
                   ))}
-              </Select>
+                </Select>
+              </div>
+
+              <div className="min-w-32 flex-1 sm:flex-none">
+                <Select
+                  id="f-tx-kind"
+                  label="Loại"
+                  size="sm"
+                  className="bg-shell"
+                  value={filters.kind}
+                  onChange={(e) =>
+                    setFilters({
+                      kind: e.target.value,
+                      category_id: "",
+                      page: "1",
+                    })
+                  }
+                >
+                  <option value="">Tất cả</option>
+                  <option value="expense">Chi tiêu</option>
+                  <option value="income">Thu nhập</option>
+                </Select>
+              </div>
+
+              <div className="min-w-40 flex-1 sm:flex-none">
+                <Select
+                  id="f-tx-cat"
+                  label="Danh mục"
+                  size="sm"
+                  className="bg-shell"
+                  value={filters.category_id}
+                  onChange={(e) =>
+                    setFilters({ category_id: e.target.value, page: "1" })
+                  }
+                >
+                  <option value="">Tất cả</option>
+                  {categories
+                    .filter((c) => !filters.kind || c.kind === filters.kind)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                </Select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="f-tx-start"
+                  className="text-xs font-medium text-ink-secondary"
+                >
+                  Từ ngày
+                </label>
+                <input
+                  id="f-tx-start"
+                  type="date"
+                  value={filters.from_date}
+                  onChange={(e) =>
+                    setFilters({ from_date: e.target.value, page: "1" })
+                  }
+                  className="h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary transition-colors hover:border-brand-200 focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="f-tx-end"
+                  className="text-xs font-medium text-ink-secondary"
+                >
+                  Đến ngày
+                </label>
+                <input
+                  id="f-tx-end"
+                  type="date"
+                  value={filters.to_date}
+                  onChange={(e) =>
+                    setFilters({ to_date: e.target.value, page: "1" })
+                  }
+                  className="h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary transition-colors hover:border-brand-200 focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+                />
+              </div>
+
+              {hasTxFilters && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => resetFilters(["tab"])}
+                >
+                  <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                  <span>Xóa lọc</span>
+                </Button>
+              )}
             </div>
+          </Card>
 
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="f-tx-start"
-                className="text-xs font-medium text-ink-secondary"
-              >
-                Từ ngày
-              </label>
-              <input
-                id="f-tx-start"
-                type="date"
-                value={filters.from_date}
-                onChange={(e) =>
-                  setFilters({ from_date: e.target.value, page: "1" })
-                }
-                className="h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary transition-colors hover:border-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="f-tx-end"
-                className="text-xs font-medium text-ink-secondary"
-              >
-                Đến ngày
-              </label>
-              <input
-                id="f-tx-end"
-                type="date"
-                value={filters.to_date}
-                onChange={(e) =>
-                  setFilters({ to_date: e.target.value, page: "1" })
-                }
-                className="h-8 rounded-lg border border-border-strong bg-surface px-2.5 text-xs text-ink-primary transition-colors hover:border-ink-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-              />
-            </div>
-
-            {hasTxFilters && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => resetFilters(["tab"])}
-              >
-                Xóa lọc
-              </Button>
-            )}
-          </div>
-
-          {isLoading && <Spinner label="Đang tải danh sách giao dịch..." />}
+          {isLoading && <Spinner label="Đang tải danh sách giao dịch…" />}
 
           {isError && (
             <ErrorState
@@ -275,7 +356,8 @@ export default function TransactionsPage() {
                   </Button>
                 ) : (
                   <Button onClick={() => setFormState({ transaction: null })}>
-                    Tạo giao dịch đầu tiên
+                    <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+                    <span>Tạo giao dịch đầu tiên</span>
                   </Button>
                 )
               }
@@ -283,109 +365,208 @@ export default function TransactionsPage() {
           )}
 
           {!isLoading && !isError && transactions.length > 0 && (
-            <div className="overflow-hidden rounded-xl border border-border bg-surface">
+            <Card tint="default" padding="none">
+              {selectedTransactions.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft bg-brand-50/75 px-5 py-3">
+                  <span className="text-[13px] font-medium text-ink-primary tabular-nums">
+                    Đã chọn{" "}
+                    <strong className="font-semibold text-brand-700">
+                      {selectedTransactions.length}
+                    </strong>{" "}
+                    giao dịch
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedIds([])}
+                    >
+                      Bỏ chọn
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => setBulkDeletingTxs(selectedTransactions)}
+                    >
+                      <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Xóa {selectedTransactions.length} giao dịch</span>
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-surface-subtle text-[11px] font-medium tracking-wider uppercase text-ink-secondary">
+                  <thead className="sticky top-0 z-10 bg-surface text-xs font-medium text-ink-muted">
                     <tr>
-                      <th className="px-4 py-3">Ngày</th>
-                      <th className="px-4 py-3">Loại & Danh mục</th>
-                      <th className="px-4 py-3">Ví</th>
-                      <th className="px-4 py-3">Mô tả / Đối tác</th>
-                      <th className="px-4 py-3 text-right">Số tiền</th>
-                      <th className="px-4 py-3 text-right">Thao tác</th>
+                      <th className="w-11 py-4 pl-5 pr-2">
+                        <input
+                          ref={selectAllRef}
+                          type="checkbox"
+                          checked={allDeletableSelected}
+                          disabled={deletableTransactions.length === 0}
+                          onChange={toggleSelectAll}
+                          aria-label="Chọn tất cả giao dịch có thể xóa trên trang"
+                          className="size-4 cursor-pointer rounded border-border-strong accent-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        />
+                      </th>
+                      <th className="px-4 py-4 font-medium">Giao dịch</th>
+                      <th className="hidden px-4 py-4 font-medium md:table-cell">Ví</th>
+                      <th className="hidden px-4 py-4 font-medium sm:table-cell">Ngày</th>
+                      <th className="px-4 py-4 text-right font-medium">Số tiền</th>
+                      <th className="px-5 py-4 text-right font-medium">Thao tác</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-border-soft/60">
                     {transactions.map((tx) => {
                       const acc = accountMap[tx.account_id];
                       const cat = tx.category_id ? categoryMap[tx.category_id] : null;
-                      const kindInfo = TRANSACTION_KIND_MAP[tx.kind] ?? {
-                        label: tx.kind,
-                        badgeClass: "border-border bg-surface-subtle text-ink-secondary",
-                      };
                       const isExpense = tx.kind === "expense";
                       const isLockedSource =
                         tx.source === "goal" || tx.source === "loan";
+                      const TypeIcon = isExpense ? ArrowUpRight : ArrowDownLeft;
+                      const categoryLabel =
+                        cat?.name ?? (isExpense ? "Chi tiêu" : "Thu nhập");
+                      const merchantText = tx.merchant?.trim() || "";
+
+                      const isSelected = selectedIdSet.has(tx.id);
 
                       return (
                         <tr
                           key={tx.id}
-                          className="transition-colors hover:bg-surface-hover/60"
+                          className={[
+                            "transition-colors duration-200",
+                            isSelected ? "bg-brand-50/50 hover:bg-brand-50/80" : "hover:bg-shell",
+                          ].join(" ")}
                         >
-                          <td className="whitespace-nowrap px-4 py-3 text-ink-secondary tabular-nums">
-                            {formatDate(tx.transaction_date)}
+                          <td className="w-11 py-3.5 pl-5 pr-2">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              disabled={isLockedSource}
+                              onChange={() => toggleSelectRow(tx.id)}
+                              aria-label={`Chọn giao dịch ${categoryLabel}`}
+                              title={
+                                isLockedSource
+                                  ? "Giao dịch liên kết Mục tiêu / Khoản vay không thể xóa trực tiếp"
+                                  : "Chọn giao dịch"
+                              }
+                              className="size-4 cursor-pointer rounded border-border-strong accent-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
+                            />
                           </td>
-                          <td className="px-4 py-3">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${kindInfo.badgeClass}`}
-                              >
-                                {kindInfo.label}
-                              </span>
-                              {cat && (
-                                <span className="text-xs font-medium text-ink-primary">
-                                  {cat.icon ? `${cat.icon} ` : ""}
-                                  {cat.name}
-                                </span>
-                              )}
+                          <td className="px-4 py-3.5">
+                            <div className="flex min-w-0 items-center gap-3.5">
+                              <Avatar
+                                icon={<TypeIcon strokeWidth={1.85} />}
+                                tone={isExpense ? "expense" : "income"}
+                                size="md"
+                              />
+                              <div className="min-w-0">
+                                <p className="truncate font-semibold text-ink-primary">
+                                  {categoryLabel}
+                                </p>
+                                {(merchantText || tx.source !== "manual") && (
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
+                                    {merchantText && (
+                                      <span className="truncate">{merchantText}</span>
+                                    )}
+                                    <span className="md:hidden">
+                                      {merchantText ? "· " : ""}
+                                      {acc?.name ?? tx.account_id}
+                                    </span>
+                                    <span className="sm:hidden tabular-nums">
+                                      · {formatDate(tx.transaction_date)}
+                                    </span>
+                                    {tx.source !== "manual" && (
+                                      <Badge
+                                        variant="neutral"
+                                        icon={isLockedSource ? <Lock strokeWidth={1.8} /> : null}
+                                      >
+                                        {SOURCE_LABELS[tx.source] ?? tx.source}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                )}
+                                {!merchantText && tx.source === "manual" && (
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted md:hidden">
+                                    <span>{acc?.name ?? tx.account_id}</span>
+                                    <span className="sm:hidden tabular-nums">
+                                      · {formatDate(tx.transaction_date)}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-ink-secondary">
+
+                          <td className="hidden whitespace-nowrap px-4 py-3.5 text-[13px] text-ink-secondary md:table-cell">
                             {acc?.name ?? tx.account_id}
                           </td>
-                          <td className="px-4 py-3">
-                            <p className="font-medium text-ink-primary">
-                              {tx.merchant || tx.description || "—"}
+
+                          <td className="hidden whitespace-nowrap px-4 py-3.5 text-[13px] text-ink-muted tabular-nums sm:table-cell">
+                            {formatDate(tx.transaction_date)}
+                          </td>
+
+                          <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                            <p
+                              className={[
+                                "text-[15px] font-semibold tabular-nums",
+                                isExpense ? "text-expense" : "text-income",
+                              ].join(" ")}
+                            >
+                              {isExpense ? "−" : "+"}
+                              {formatMoney(tx.amount, acc?.currency_code ?? "VND")}
                             </p>
-                            {tx.merchant && tx.description && (
-                              <p className="mt-0.5 text-xs text-ink-secondary">
-                                {tx.description}
-                              </p>
-                            )}
-                            {tx.source !== "manual" && (
-                              <span className="mt-1 inline-block rounded-md border border-border bg-surface-subtle px-1.5 py-0.5 text-[11px] text-ink-muted">
-                                Nguồn: {tx.source}
-                              </span>
-                            )}
+                            <p className="mt-0.5 text-xs text-ink-muted">
+                              {isExpense ? "Chi tiêu" : "Thu nhập"}
+                            </p>
                           </td>
-                          <td
-                            className={[
-                              "whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums",
-                              isExpense ? "text-expense" : "text-income",
-                            ].join(" ")}
-                          >
-                            {isExpense ? "-" : "+"}
-                            {formatMoney(tx.amount, acc?.currency_code ?? "VND")}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="flex flex-wrap justify-end gap-1.5">
+
+                          <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                            <div className="inline-flex items-center justify-end gap-1">
                               <Button
-                                variant="secondary"
+                                variant="ghost"
                                 size="sm"
-                                onClick={() => setDetailTx(tx)}
+                                onClick={() => setViewingTx(tx)}
+                                aria-label="Chi tiết giao dịch"
+                                title="Chi tiết giao dịch"
                               >
-                                Hóa đơn / Nhãn
+                                <Eye className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                                <span className="hidden xl:inline">Chi tiết</span>
                               </Button>
                               <Button
-                                variant="secondary"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setDetailTx(tx)}
+                                aria-label="Hóa đơn và nhãn"
+                                title="Hóa đơn / Nhãn"
+                              >
+                                <Paperclip className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                                <span className="hidden xl:inline">Hóa đơn</span>
+                              </Button>
+                              <Button
+                                variant="ghost"
                                 size="sm"
                                 onClick={() => setFormState({ transaction: tx })}
+                                aria-label="Sửa giao dịch"
+                                title="Sửa"
                               >
-                                Sửa
+                                <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                                <span className="hidden xl:inline">Sửa</span>
                               </Button>
                               <Button
                                 variant="danger-subtle"
                                 size="sm"
                                 disabled={isLockedSource}
+                                aria-label="Xóa giao dịch"
                                 title={
                                   isLockedSource
                                     ? "Giao dịch liên kết Mục tiêu / Khoản vay không thể xóa trực tiếp"
-                                    : undefined
+                                    : "Xóa giao dịch"
                                 }
                                 onClick={() => setDeletingTx(tx)}
                               >
-                                Xóa
+                                <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                               </Button>
                             </div>
                           </td>
@@ -397,18 +578,19 @@ export default function TransactionsPage() {
               </div>
 
               {(page > 1 || transactions.length === PAGE_SIZE) && (
-                <div className="flex items-center justify-between border-t border-border px-4 py-2.5 text-xs text-ink-secondary">
-                  <span>
-                    Trang {page} • Hiển thị {transactions.length} giao dịch
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-soft px-5 py-3.5 text-xs text-ink-secondary">
+                  <span className="tabular-nums">
+                    Trang {page} · Hiển thị {transactions.length} giao dịch
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <Button
                       variant="secondary"
                       size="sm"
                       disabled={page <= 1}
                       onClick={() => setFilters({ page: String(page - 1) })}
                     >
-                      Trang trước
+                      <ChevronLeft className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                      <span>Trước</span>
                     </Button>
                     <Button
                       variant="secondary"
@@ -416,12 +598,13 @@ export default function TransactionsPage() {
                       disabled={transactions.length < PAGE_SIZE}
                       onClick={() => setFilters({ page: String(page + 1) })}
                     >
-                      Trang sau
+                      <span>Sau</span>
+                      <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
                     </Button>
                   </div>
                 </div>
               )}
-            </div>
+            </Card>
           )}
         </div>
       )}
@@ -438,6 +621,19 @@ export default function TransactionsPage() {
         />
       )}
 
+      {viewingTx && (
+        <TransactionInfoModal
+          transaction={viewingTx}
+          account={accountMap[viewingTx.account_id]}
+          category={
+            viewingTx.category_id ? categoryMap[viewingTx.category_id] : null
+          }
+          onClose={() => setViewingTx(null)}
+          onEdit={(tx) => setFormState({ transaction: tx })}
+          onOpenAttachments={(tx) => setDetailTx(tx)}
+        />
+      )}
+
       {detailTx && (
         <TransactionDetailModal
           transaction={detailTx}
@@ -449,6 +645,20 @@ export default function TransactionsPage() {
         <DeleteTransactionModal
           transaction={deletingTx}
           onClose={() => setDeletingTx(null)}
+        />
+      )}
+
+      {bulkDeletingTxs && (
+        <DeleteTransactionsBulkModal
+          transactions={bulkDeletingTxs}
+          onClose={() => setBulkDeletingTxs(null)}
+          onDeleted={(deletedIds) => {
+            if (deletedIds?.length) {
+              setSelectedIds((prev) =>
+                prev.filter((id) => !deletedIds.includes(id))
+              );
+            }
+          }}
         />
       )}
     </section>

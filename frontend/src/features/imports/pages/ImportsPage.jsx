@@ -1,10 +1,27 @@
 import { useMemo, useState } from "react";
-import { useAccounts } from "@/features/accounts";
 import {
+  AlertCircle,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Download,
+  FileSpreadsheet,
+  RotateCcw,
+  Trash2,
+  UploadCloud,
+  X,
+} from "lucide-react";
+import { useAccounts } from "@/features/accounts";
+import { useAuth } from "@/features/auth";
+import {
+  Badge,
   Button,
+  Card,
   EmptyState,
   ErrorState,
   FormError,
+  Modal,
   Select,
   Spinner,
 } from "@/shared/components";
@@ -12,13 +29,20 @@ import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
 import { formatDateTime } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import ImportBatchReviewModal from "../components/ImportBatchReviewModal";
-import { BATCH_STATUS_MAP, MAX_IMPORT_SIZE_BYTES } from "../constants";
+import { MAX_IMPORT_SIZE_BYTES } from "../constants";
 import { importErrorMessage } from "../errorMessages";
 import {
   useCancelImport,
   useImportBatches,
   usePreviewImport,
 } from "../hooks";
+import {
+  STATEMENT_TEMPLATES,
+  buildNormalizedImportFile,
+  buildVietcombankSampleXlsxBlob,
+  getStatementTemplate,
+  parseVietcombankFile,
+} from "../statementTemplates";
 
 const PAGE_SIZE = 20;
 
@@ -27,21 +51,108 @@ const URL_DEFAULTS = {
   page: "1",
 };
 
-function downloadSampleCsv() {
-  const sample = [
-    "transaction_date,kind,amount,merchant,description",
-    "2026-11-25,expense,65000,Highlands Coffee,Cafe sang",
-    "2026-11-26,expense,185000,Grab,Di chuyen cong tac",
-    "2026-11-27,income,15000000,Cong ty ABC,Luong thang 11",
-  ].join("\n");
+const STATUS_BADGE = {
+  staged: { label: "Chờ duyệt", variant: "warning", icon: Clock },
+  confirmed: { label: "Đã ghi sổ", variant: "income", icon: Check },
+  expired: { label: "Hết hạn", variant: "neutral", icon: Clock },
+  failed: { label: "Lỗi", variant: "danger", icon: AlertCircle },
+};
 
-  const blob = new Blob([`\uFEFF${sample}`], {
-    type: "text/csv;charset=utf-8;",
-  });
+const STEPPER_STAGES = [
+  { key: "upload", label: "Tải lên" },
+  { key: "parse", label: "Phân tích" },
+  { key: "staged", label: "Chờ duyệt" },
+  { key: "confirmed", label: "Đã ghi sổ" },
+];
+
+function BatchStepper({ status }) {
+  const isFailed = status === "failed";
+  const isExpired = status === "expired";
+  const activeIndex =
+    status === "confirmed" ? 3 : status === "staged" ? 2 : isExpired ? 2 : 1;
+
+  return (
+    <ol
+      aria-label="Tiến trình lô sao kê"
+      className="flex flex-wrap items-center gap-2 sm:gap-3"
+    >
+      {STEPPER_STAGES.map((stage, idx) => {
+        const done =
+          status === "confirmed"
+            ? true
+            : !isFailed && !isExpired && idx < activeIndex;
+        const current = idx === activeIndex;
+        const failedStep = isFailed && idx === activeIndex;
+
+        return (
+          <li key={stage.key} className="flex items-center gap-2">
+            <span
+              className={[
+                "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+                failedStep
+                  ? "bg-danger text-white"
+                  : done
+                    ? "bg-brand-600 text-white"
+                    : current
+                      ? isExpired
+                        ? "bg-brand-100 text-ink-muted"
+                        : "bg-brand-100 text-brand-700 ring-2 ring-brand-600"
+                      : "bg-brand-100/70 text-ink-muted",
+              ].join(" ")}
+              aria-hidden="true"
+            >
+              {done ? <Check className="size-3" strokeWidth={2.5} /> : idx + 1}
+            </span>
+            <span
+              className={[
+                "text-xs",
+                failedStep
+                  ? "font-semibold text-danger"
+                  : done || current
+                    ? "font-medium text-ink-primary"
+                    : "text-ink-muted",
+              ].join(" ")}
+            >
+              {stage.label}
+            </span>
+            {idx < STEPPER_STAGES.length - 1 && (
+              <span
+                className={[
+                  "hidden h-0.5 w-6 rounded-full sm:inline-block",
+                  idx < activeIndex && !isFailed ? "bg-brand-500" : "bg-brand-100",
+                ].join(" ")}
+                aria-hidden="true"
+              />
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function downloadSampleFile(templateId = "standard") {
+  const isVcb = templateId === "vietcombank";
+  const blob = isVcb
+    ? buildVietcombankSampleXlsxBlob()
+    : new Blob(
+        [
+          `\uFEFF${[
+            "transaction_date,kind,amount,merchant,description",
+            "2026-11-25,expense,65000,Highlands Coffee,Cafe sang",
+            "2026-11-26,expense,185000,Grab,Di chuyen cong tac",
+            "2026-11-27,income,15000000,Cong ty ABC,Luong thang 11",
+          ].join("\n")}`,
+        ],
+        { type: "text/csv;charset=utf-8;" }
+      );
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "mau-sao-ke-giao-dich.csv";
+  a.download = isVcb
+    ? "mau-sao-ke-vietcombank.xlsx"
+    : "mau-sao-ke-giao-dich.csv";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -49,6 +160,9 @@ function downloadSampleCsv() {
 }
 
 export default function ImportsPage() {
+  const { user } = useAuth();
+  const hiddenStorageKey = `pf_hidden_import_batches_${user?.id || "anon"}`;
+
   const [filters, setFilters, resetFilters] = useUrlFilters(URL_DEFAULTS);
   const page = Math.max(1, Number(filters.page) || 1);
 
@@ -72,11 +186,32 @@ export default function ImportsPage() {
   const effectiveUploadAccountId =
     selectedAccountId || activeAccounts[0]?.id || "";
 
+  const [selectedTemplateId, setSelectedTemplateId] = useState(
+    STATEMENT_TEMPLATES[0].id
+  );
+  const selectedTemplate = useMemo(
+    () => getStatementTemplate(selectedTemplateId),
+    [selectedTemplateId]
+  );
+
   const [selectedFile, setSelectedFile] = useState(null);
+  const [parsedTemplateInfo, setParsedTemplateInfo] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [confirmBanner, setConfirmBanner] = useState("");
   const [reviewingBatchId, setReviewingBatchId] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
+  const [hiddenBatchIds, setHiddenBatchIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem(hiddenStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [deleteConfirmState, setDeleteConfirmState] = useState(null); // null | { mode: "single", batch } | { mode: "all" }
+  const [isClearingHistory, setIsClearingHistory] = useState(false);
 
   const previewMutation = usePreviewImport();
   const cancelMutation = useCancelImport();
@@ -98,26 +233,94 @@ export default function ImportsPage() {
     refetch,
   } = useImportBatches(batchQueryParams);
 
-  function handleFileChange(e) {
-    const file = e.target.files?.[0] ?? null;
+  const visibleBatches = useMemo(() => {
+    if (hiddenBatchIds.length === 0) return batches;
+    const hiddenSet = new Set(hiddenBatchIds);
+    return batches.filter((b) => !hiddenSet.has(b.id));
+  }, [batches, hiddenBatchIds]);
+
+  function persistHiddenBatchIds(nextIds) {
+    setHiddenBatchIds(nextIds);
+    try {
+      localStorage.setItem(hiddenStorageKey, JSON.stringify(nextIds));
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn storage
+    }
+  }
+
+  async function parseTemplateFile(file, templateId) {
+    if (templateId !== "vietcombank") {
+      setParsedTemplateInfo(null);
+      return true;
+    }
+
+    try {
+      const { transactions, summary } = await parseVietcombankFile(file);
+      const normalizedFile = buildNormalizedImportFile(transactions, file.name);
+      setParsedTemplateInfo({ summary, normalizedFile });
+      return true;
+    } catch (err) {
+      setParsedTemplateInfo(null);
+      setSelectedFile(null);
+      setUploadError(
+        err?.message || "Không thể phân tích tệp sao kê theo mẫu Vietcombank."
+      );
+      return false;
+    }
+  }
+
+  async function validateAndSetFile(file, resetInput) {
     setUploadError("");
     setConfirmBanner("");
+    setParsedTemplateInfo(null);
     if (!file) {
       setSelectedFile(null);
       return;
     }
     const lower = file.name.toLowerCase();
-    if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
+    if (selectedTemplateId === "vietcombank") {
+      if (!lower.endsWith(".xlsx") && !lower.endsWith(".xls") && !lower.endsWith(".csv")) {
+        setUploadError(
+          "Mẫu sao kê Vietcombank hỗ trợ tệp định dạng .xlsx, .xls hoặc .csv."
+        );
+        if (resetInput) resetInput();
+        return;
+      }
+    } else if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
       setUploadError("Chỉ hỗ trợ tệp sao kê định dạng .csv hoặc .xlsx.");
-      e.target.value = "";
+      if (resetInput) resetInput();
       return;
     }
     if (file.size > MAX_IMPORT_SIZE_BYTES) {
       setUploadError("Dung lượng tệp vượt quá giới hạn tối đa 10MB.");
-      e.target.value = "";
+      if (resetInput) resetInput();
       return;
     }
     setSelectedFile(file);
+    const ok = await parseTemplateFile(file, selectedTemplateId);
+    if (!ok && resetInput) resetInput();
+  }
+
+  function handleTemplateChange(nextTemplateId) {
+    setSelectedTemplateId(nextTemplateId);
+    setUploadError("");
+    setConfirmBanner("");
+    setSelectedFile(null);
+    setParsedTemplateInfo(null);
+  }
+
+  function handleFileChange(e) {
+    const file = e.target.files?.[0] ?? null;
+    validateAndSetFile(file, () => {
+      e.target.value = "";
+    });
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer?.files?.[0] ?? null;
+    validateAndSetFile(file);
   }
 
   function handlePreviewSubmit(e) {
@@ -130,15 +333,28 @@ export default function ImportsPage() {
       return;
     }
     if (!selectedFile) {
-      setUploadError("Vui lòng chọn tệp CSV hoặc XLSX cần tải lên.");
+      setUploadError("Vui lòng chọn tệp sao kê cần tải lên.");
+      return;
+    }
+
+    const fileToUpload =
+      selectedTemplateId === "vietcombank"
+        ? parsedTemplateInfo?.normalizedFile
+        : selectedFile;
+
+    if (!fileToUpload) {
+      setUploadError(
+        "Chưa thể chuẩn hóa dữ liệu từ tệp sao kê đã chọn. Vui lòng chọn lại tệp."
+      );
       return;
     }
 
     previewMutation.mutate(
-      { accountId: effectiveUploadAccountId, file: selectedFile },
+      { accountId: effectiveUploadAccountId, file: fileToUpload },
       {
         onSuccess: (preview) => {
           setSelectedFile(null);
+          setParsedTemplateInfo(null);
           setReviewingBatchId(preview.id);
         },
         onError: (err) => setUploadError(importErrorMessage(err)),
@@ -155,66 +371,172 @@ export default function ImportsPage() {
     });
   }
 
+  async function handleConfirmDeleteHistory() {
+    if (!deleteConfirmState) return;
+    setUploadError("");
+
+    if (deleteConfirmState.mode === "single") {
+      const target = deleteConfirmState.batch;
+      if (target.status !== "confirmed") {
+        setCancellingId(target.id);
+        cancelMutation.mutate(target.id, {
+          onSuccess: () => setDeleteConfirmState(null),
+          onError: (err) => setUploadError(importErrorMessage(err)),
+          onSettled: () => setCancellingId(null),
+        });
+      } else {
+        const nextHidden = Array.from(new Set([...hiddenBatchIds, target.id]));
+        persistHiddenBatchIds(nextHidden);
+        setDeleteConfirmState(null);
+      }
+      return;
+    }
+
+    if (deleteConfirmState.mode === "all") {
+      setIsClearingHistory(true);
+      const nextHidden = new Set(hiddenBatchIds);
+      try {
+        for (let i = 0; i < visibleBatches.length; i += 1) {
+          const b = visibleBatches[i];
+          if (b.status !== "confirmed") {
+            await cancelMutation.mutateAsync(b.id);
+          } else {
+            nextHidden.add(b.id);
+          }
+        }
+        persistHiddenBatchIds(Array.from(nextHidden));
+        setDeleteConfirmState(null);
+      } catch (err) {
+        setUploadError(importErrorMessage(err));
+      } finally {
+        setIsClearingHistory(false);
+      }
+    }
+  }
+
   return (
     <section className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-tight text-ink-primary">
-            Nhập sao kê ngân hàng
+          <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
+            Nhập sao kê
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Quy trình nạp giao dịch 2 pha an toàn: Tải tệp đối soát nháp → Kiểm tra
-            trùng lặp & phân loại → Xác nhận ghi sổ.
+          <p className="mt-1 text-[13px] text-ink-muted">
+            Tải tệp CSV/XLSX để phân tích trùng lặp, phân loại danh mục và xác nhận ghi sổ.
           </p>
         </div>
 
-        <Button variant="secondary" onClick={downloadSampleCsv}>
-          Tải file CSV mẫu
+        <Button
+          variant="secondary"
+          onClick={() => downloadSampleFile(selectedTemplateId)}
+        >
+          <Download className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>
+            {selectedTemplateId === "vietcombank"
+              ? "Tải mẫu XLSX Vietcombank"
+              : "Tải tệp CSV mẫu"}
+          </span>
         </Button>
       </header>
 
-      {/* Pha 1: Tải file sao kê lên để Preview */}
-      <form
-        onSubmit={handlePreviewSubmit}
-        className="rounded-xl border border-border bg-surface p-5"
-      >
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold tracking-tight text-ink-primary">
-              Bước 1 — Tải tệp sao kê để kiểm tra trước
-            </h2>
-            <p className="mt-0.5 text-xs text-ink-secondary">
-              Hỗ trợ <code>.csv</code> (UTF-8) và <code>.xlsx</code> tối đa 10MB
-              (10.000 dòng). Các cột bắt buộc:{" "}
-              <code className="rounded bg-surface-subtle px-1 py-0.5 font-mono text-[11px]">
-                transaction_date
-              </code>
-              ,{" "}
-              <code className="rounded bg-surface-subtle px-1 py-0.5 font-mono text-[11px]">
-                kind
-              </code>{" "}
-              (income/expense),{" "}
-              <code className="rounded bg-surface-subtle px-1 py-0.5 font-mono text-[11px]">
-                amount
-              </code>
-              .
-            </p>
-          </div>
-        </div>
-
+      {/* Vùng tải tệp sao kê bo 24px */}
+      <Card as="form" onSubmit={handlePreviewSubmit} tint="default" padding="md">
         <FormError message={uploadError} />
 
         {confirmBanner && (
-          <p className="mb-4 rounded-lg border border-income-border bg-income-soft px-3.5 py-2.5 text-xs font-medium text-income">
+          <p className="mb-4 rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
             {confirmBanner}
           </p>
         )}
 
-        <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
-          <div className="md:col-span-5">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-7">
+            <label
+              htmlFor="imp-file"
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className={[
+                "flex cursor-pointer flex-col items-center justify-center rounded-[24px] px-6 py-8 text-center transition-colors duration-200",
+                isDragging
+                  ? "bg-brand-100 ring-2 ring-brand-600"
+                  : "bg-brand-50 hover:bg-brand-100/70",
+              ].join(" ")}
+            >
+              <span
+                className="mb-3 flex size-14 items-center justify-center rounded-full bg-shell text-brand-600 shadow-xs"
+                aria-hidden="true"
+              >
+                <UploadCloud className="size-7" strokeWidth={1.75} />
+              </span>
+
+              {selectedFile ? (
+                <>
+                  <p className="text-sm font-semibold text-ink-primary">
+                    {selectedFile.name}
+                  </p>
+                  <p className="mt-1 text-xs text-ink-secondary tabular-nums">
+                    {(selectedFile.size / 1024).toFixed(1)} KB · Bấm để chọn tệp khác
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-semibold text-ink-primary">
+                    Kéo thả tệp sao kê vào đây hoặc bấm để chọn
+                  </p>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    {selectedTemplate.hint}
+                  </p>
+                </>
+              )}
+
+              <input
+                id="imp-file"
+                type="file"
+                accept={selectedTemplate.accept}
+                onChange={handleFileChange}
+                className="sr-only"
+              />
+            </label>
+
+            {parsedTemplateInfo && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-income-bg/75 px-4 py-2.5 text-xs text-ink-primary">
+                <span className="font-medium text-income">
+                  Đã lọc {parsedTemplateInfo.summary.totalRows} giao dịch hợp lệ từ sao kê {selectedTemplate.shortLabel}
+                </span>
+                <span className="tabular-nums text-ink-secondary">
+                  {parsedTemplateInfo.summary.incomeCount} thu nhập ·{" "}
+                  {parsedTemplateInfo.summary.expenseCount} chi tiêu
+                  {parsedTemplateInfo.summary.skippedRows > 0
+                    ? ` · Bỏ qua ${parsedTemplateInfo.summary.skippedRows} dòng trống/khác`
+                    : ""}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col justify-between gap-4 lg:col-span-5">
+            <Select
+              id="imp-template"
+              label="Mẫu sao kê *"
+              className="bg-shell"
+              value={selectedTemplateId}
+              onChange={(e) => handleTemplateChange(e.target.value)}
+            >
+              {STATEMENT_TEMPLATES.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.name}
+                </option>
+              ))}
+            </Select>
+
             <Select
               id="imp-account"
               label="Ví nhận sao kê *"
+              className="bg-shell"
               value={effectiveUploadAccountId}
               disabled={loadingAccounts || activeAccounts.length === 0}
               onChange={(e) => setSelectedAccountId(e.target.value)}
@@ -229,46 +551,33 @@ export default function ImportsPage() {
                 ))
               )}
             </Select>
-          </div>
 
-          <div className="flex flex-col gap-1.5 md:col-span-5">
-            <label
-              htmlFor="imp-file"
-              className="text-[13px] font-medium text-ink-primary"
-            >
-              Tệp sao kê (.csv, .xlsx) *
-            </label>
-            <input
-              id="imp-file"
-              type="file"
-              accept=".csv,.xlsx"
-              onChange={handleFileChange}
-              className="flex h-9 w-full cursor-pointer items-center rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-xs text-ink-secondary file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-brand-soft file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-brand hover:border-ink-muted/70"
-            />
-          </div>
-
-          <div className="md:col-span-2">
             <Button
               type="submit"
               block
               loading={previewMutation.isPending}
               disabled={!effectiveUploadAccountId || !selectedFile}
             >
-              Xem trước lô
+              Phân tích & Xem trước lô
             </Button>
+
+            <p className="text-xs text-ink-muted">
+              Các lô nháp chờ duyệt có hiệu lực trong vòng 24 giờ kể từ lúc tải lên.
+            </p>
           </div>
         </div>
-      </form>
+      </Card>
 
-      {/* Lịch sử các đợt Import */}
+      {/* Lịch sử lô sao kê */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-surface p-3.5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-48">
               <Select
                 id="f-imp-acc"
                 label="Lọc lịch sử theo ví"
                 size="sm"
+                className="bg-shell"
                 value={filters.account_id}
                 onChange={(e) =>
                   setFilters({ account_id: e.target.value, page: "1" })
@@ -284,22 +593,39 @@ export default function ImportsPage() {
             </div>
 
             {filters.account_id && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => resetFilters()}
-              >
-                Xóa lọc
+              <Button variant="ghost" size="sm" onClick={() => resetFilters()}>
+                <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                <span>Xóa lọc</span>
               </Button>
             )}
           </div>
 
-          <p className="text-xs text-ink-muted">
-            Các lô nháp chờ duyệt có hiệu lực trong vòng 24 giờ
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {hiddenBatchIds.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => persistHiddenBatchIds([])}
+              >
+                <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Hiện lại ({hiddenBatchIds.length})</span>
+              </Button>
+            )}
+
+            {visibleBatches.length > 0 && (
+              <Button
+                variant="danger-subtle"
+                size="sm"
+                onClick={() => setDeleteConfirmState({ mode: "all" })}
+              >
+                <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Xóa lịch sử sao kê</span>
+              </Button>
+            )}
+          </div>
         </div>
 
-        {isLoading && <Spinner label="Đang tải lịch sử lô sao kê..." />}
+        {isLoading && <Spinner label="Đang tải lịch sử lô sao kê…" />}
 
         {isError && (
           <ErrorState
@@ -308,111 +634,125 @@ export default function ImportsPage() {
           />
         )}
 
-        {!isLoading && !isError && batches.length === 0 && (
+        {!isLoading && !isError && visibleBatches.length === 0 && (
           <EmptyState text="Chưa có đợt nhập sao kê nào." />
         )}
 
-        {!isLoading && !isError && batches.length > 0 && (
-          <div className="overflow-hidden rounded-xl border border-border bg-surface">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-surface-subtle text-[11px] font-medium tracking-wider uppercase text-ink-secondary">
-                  <tr>
-                    <th className="px-4 py-3">Tệp sao kê</th>
-                    <th className="px-4 py-3">Ví</th>
-                    <th className="px-4 py-3">Trạng thái</th>
-                    <th className="px-4 py-3 text-right">Tổng / Hợp lệ / Trùng / Lỗi</th>
-                    <th className="px-4 py-3 text-right">Đã ghi sổ</th>
-                    <th className="px-4 py-3">Thời gian tạo</th>
-                    <th className="px-4 py-3 text-right">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {batches.map((b) => {
-                    const acc = accountMap[b.account_id];
-                    const statusInfo = BATCH_STATUS_MAP[b.status] ?? {
-                      label: b.status,
-                      badgeClass:
-                        "border-border bg-surface-subtle text-ink-secondary",
-                    };
+        {!isLoading && !isError && visibleBatches.length > 0 && (
+          <div className="space-y-4">
+            {visibleBatches.map((b) => {
+              const acc = accountMap[b.account_id];
+              const st = STATUS_BADGE[b.status] ?? {
+                label: b.status,
+                variant: "neutral",
+                icon: Clock,
+              };
+              const StatusIcon = st.icon;
 
-                    return (
-                      <tr
-                        key={b.id}
-                        className="transition-colors hover:bg-surface-hover/60"
+              return (
+                <Card key={b.id} tint="default" padding="md" className="space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex min-w-0 items-start gap-3.5">
+                      <span
+                        className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-shell text-brand-700 shadow-2xs"
+                        aria-hidden="true"
                       >
-                        <td className="px-4 py-3 font-medium text-ink-primary">
-                          {b.file_name}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-ink-secondary">
-                          {acc?.name ?? b.account_id}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <span
-                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${statusInfo.badgeClass}`}
+                        <FileSpreadsheet className="size-5" strokeWidth={1.75} />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="truncate text-base font-semibold text-ink-primary">
+                            {b.file_name}
+                          </h3>
+                          <Badge
+                            variant={st.variant}
+                            icon={<StatusIcon strokeWidth={2} />}
                           >
-                            {statusInfo.label}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right text-xs tabular-nums">
-                          <span className="font-medium text-ink-primary">
-                            {b.total_rows}
-                          </span>{" "}
-                          /{" "}
-                          <span className="font-medium text-income">
-                            {b.valid_rows}
-                          </span>{" "}
-                          /{" "}
-                          <span className="text-warning">{b.duplicate_rows}</span> /{" "}
-                          <span className="text-danger">{b.invalid_rows}</span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-ink-primary tabular-nums">
-                          {b.imported_rows}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-xs text-ink-muted tabular-nums">
+                            {st.label}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 text-xs text-ink-muted tabular-nums">
+                          {acc?.name ?? b.account_id} · Tạo lúc{" "}
                           {formatDateTime(b.created_at)}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <div className="flex justify-end gap-1.5">
-                            <Button
-                              variant={b.status === "staged" ? "primary" : "secondary"}
-                              size="sm"
-                              onClick={() => setReviewingBatchId(b.id)}
-                            >
-                              {b.status === "staged" ? "Duyệt & Ghi sổ" : "Xem chi tiết"}
-                            </Button>
-                            {b.status !== "confirmed" && (
-                              <Button
-                                variant="danger-subtle"
-                                size="sm"
-                                loading={cancellingId === b.id}
-                                onClick={() => handleQuickCancel(b.id)}
-                              >
-                                Hủy
-                              </Button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant={b.status === "staged" ? "primary" : "secondary"}
+                        size="sm"
+                        onClick={() => setReviewingBatchId(b.id)}
+                      >
+                        {b.status === "staged" ? "Duyệt & Ghi sổ" : "Xem chi tiết"}
+                      </Button>
+                      {b.status !== "confirmed" ? (
+                        <Button
+                          variant="danger-subtle"
+                          size="sm"
+                          loading={cancellingId === b.id}
+                          onClick={() => handleQuickCancel(b.id)}
+                        >
+                          <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <span>{b.status === "staged" ? "Hủy" : "Xóa"}</span>
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="danger-subtle"
+                          size="sm"
+                          onClick={() =>
+                            setDeleteConfirmState({ mode: "single", batch: b })
+                          }
+                        >
+                          <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <span>Xóa lịch sử</span>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Stepper trạng thái lô */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-shell px-4 py-3.5">
+                    <BatchStepper status={b.status} />
+
+                    <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                      <span className="rounded-full bg-surface px-2.5 py-1 font-medium text-ink-primary">
+                        Tổng {b.total_rows}
+                      </span>
+                      <span className="rounded-full bg-income-bg px-2.5 py-1 font-semibold text-income">
+                        Hợp lệ {b.valid_rows}
+                      </span>
+                      <span className="rounded-full bg-warning-bg px-2.5 py-1 font-medium text-warning">
+                        Trùng {b.duplicate_rows}
+                      </span>
+                      <span className="rounded-full bg-danger-bg px-2.5 py-1 font-medium text-danger">
+                        Lỗi {b.invalid_rows}
+                      </span>
+                      {b.imported_rows > 0 && (
+                        <span className="rounded-full bg-brand-100 px-2.5 py-1 font-semibold text-brand-700">
+                          Đã ghi {b.imported_rows}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
 
             {(page > 1 || batches.length === PAGE_SIZE) && (
-              <div className="flex items-center justify-between border-t border-border px-4 py-2.5 text-xs text-ink-secondary">
-                <span>
-                  Trang {page} • Hiển thị {batches.length} lô sao kê
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-ink-secondary">
+                <span className="tabular-nums">
+                  Trang {page} · Hiển thị {batches.length} lô sao kê
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <Button
                     variant="secondary"
                     size="sm"
                     disabled={page <= 1}
                     onClick={() => setFilters({ page: String(page - 1) })}
                   >
-                    Trang trước
+                    <ChevronLeft className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                    <span>Trước</span>
                   </Button>
                   <Button
                     variant="secondary"
@@ -420,7 +760,8 @@ export default function ImportsPage() {
                     disabled={batches.length < PAGE_SIZE}
                     onClick={() => setFilters({ page: String(page + 1) })}
                   >
-                    Trang sau
+                    <span>Sau</span>
+                    <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
                   </Button>
                 </div>
               </div>
@@ -428,6 +769,43 @@ export default function ImportsPage() {
           </div>
         )}
       </div>
+
+      {deleteConfirmState && (
+        <Modal
+          title={
+            deleteConfirmState.mode === "all"
+              ? "Xóa lịch sử sao kê"
+              : "Xóa mục lịch sử sao kê"
+          }
+          titleId="delete-import-history-title"
+          size="sm"
+          onClose={() => setDeleteConfirmState(null)}
+          disableClose={isClearingHistory || cancelMutation.isPending}
+        >
+          <p className="text-sm leading-relaxed text-ink-secondary">
+            {deleteConfirmState.mode === "all"
+              ? "Các lô chưa ghi sổ sẽ bị xóa vĩnh viễn. Các lô đã ghi sổ sẽ được ẩn khỏi danh sách lịch sử (toàn bộ giao dịch đã ghi vào sổ cái vẫn được giữ nguyên)."
+              : `Bạn có muốn xóa "${deleteConfirmState.batch.file_name}" khỏi danh sách lịch sử sao kê? Toàn bộ giao dịch đã ghi sổ từ tệp này vẫn được giữ nguyên.`}
+          </p>
+
+          <div className="mt-5 flex justify-end gap-2.5 border-t border-border-soft pt-4">
+            <Button
+              variant="secondary"
+              onClick={() => setDeleteConfirmState(null)}
+              disabled={isClearingHistory || cancelMutation.isPending}
+            >
+              Hủy
+            </Button>
+            <Button
+              variant="danger"
+              loading={isClearingHistory || cancelMutation.isPending}
+              onClick={handleConfirmDeleteHistory}
+            >
+              Xóa lịch sử
+            </Button>
+          </div>
+        </Modal>
+      )}
 
       {reviewingBatchId && (
         <ImportBatchReviewModal

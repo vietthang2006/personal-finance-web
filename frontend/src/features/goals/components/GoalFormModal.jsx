@@ -138,7 +138,7 @@ export default function GoalFormModal({
         <Input
           label="Tên mục tiêu *"
           name="name"
-          placeholder="Ví dụ: Quỹ khẩn cấp 6 tháng, Du lịch Nhật Bản..."
+          placeholder="Ví dụ: Quỹ khẩn cấp 6 tháng, Du lịch Nhật Bản…"
           value={form.name}
           onChange={onChange}
           error={fieldErrors.name}
@@ -181,12 +181,12 @@ export default function GoalFormModal({
             maxLength={500}
             value={form.description}
             onChange={onChange}
-            placeholder="Ghi chú mục đích hoặc kế hoạch tích lũy..."
-            className="rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm text-ink-primary placeholder:text-ink-muted focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+            placeholder="Ghi chú mục đích hoặc kế hoạch tích lũy…"
+            className="rounded-[14px] border border-border-strong/70 bg-surface px-3.5 py-2.5 text-sm text-ink-primary transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-ink-muted hover:border-brand-200 focus:bg-shell focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
           />
         </div>
 
-        <div className="mt-6 flex justify-end gap-2 border-t border-border pt-4">
+        <div className="mt-6 flex justify-end gap-2.5 border-t border-border-soft pt-4">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Hủy
           </Button>

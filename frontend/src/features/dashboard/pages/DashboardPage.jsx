@@ -4,7 +4,9 @@ import { useAuth } from "@/features/auth";
 import { useGoals } from "@/features/goals";
 import { useImportBatches } from "@/features/imports";
 import { useCategories } from "@/features/transactions";
+import AllocationChartSection from "../components/AllocationChartSection";
 import BudgetOverviewSection from "../components/BudgetOverviewSection";
+import CashflowChartSection from "../components/CashflowChartSection";
 import DashboardHeader from "../components/DashboardHeader";
 import FinancialSummarySection from "../components/FinancialSummarySection";
 import RecentTransactionsSection from "../components/RecentTransactionsSection";
@@ -178,9 +180,57 @@ export default function DashboardPage() {
         isCashflowTruncated={Boolean(monthlyTxQuery.data?.isTruncated)}
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Cột chính: Giao dịch gần đây & Khoản sắp tới (ưu tiên ngay sau KPI trên mobile) */}
-        <div className="space-y-6 lg:col-span-7">
+      {/* Hàng 2: Biểu đồ dòng tiền & Cơ cấu chi tiêu / phân bổ tài sản */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-stretch">
+        <div className="xl:col-span-7">
+          <CashflowChartSection
+            items={monthlyTxQuery.data?.items}
+            accountById={accountById}
+            currency={baseCurrency}
+            monthWindow={monthWindow}
+            isLoading={monthlyTxQuery.isLoading || accountsQuery.isLoading}
+            isError={monthlyTxQuery.isError}
+            errorMessage={extractErrorMessage(
+              monthlyTxQuery.error,
+              "Không thể tải dữ liệu biểu đồ dòng tiền trong tháng."
+            )}
+            onRetry={() => monthlyTxQuery.refetch()}
+          />
+        </div>
+
+        <div className="xl:col-span-5">
+          <AllocationChartSection
+            transactions={monthlyTxQuery.data?.items}
+            accounts={accountsSummary.activeAccounts}
+            accountById={accountById}
+            categoryById={categoryById}
+            currency={baseCurrency}
+            monthLabel={monthWindow.monthLabel}
+            isLoadingTx={
+              monthlyTxQuery.isLoading ||
+              accountsQuery.isLoading ||
+              categoriesQuery.isLoading
+            }
+            isErrorTx={monthlyTxQuery.isError}
+            errorTxMessage={extractErrorMessage(
+              monthlyTxQuery.error,
+              "Không thể tải cơ cấu chi tiêu trong tháng."
+            )}
+            onRetryTx={() => monthlyTxQuery.refetch()}
+            isLoadingAccounts={accountsQuery.isLoading}
+            isErrorAccounts={accountsQuery.isError}
+            errorAccountsMessage={extractErrorMessage(
+              accountsQuery.error,
+              "Không thể tải phân bổ tài sản theo ví."
+            )}
+            onRetryAccounts={() => accountsQuery.refetch()}
+          />
+        </div>
+      </div>
+
+      {/* Hàng 3: Giao dịch gần đây + Ngân sách tháng này + Mục tiêu tiết kiệm */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+        <div className="lg:col-span-6 xl:col-span-5">
           <RecentTransactionsSection
             items={recentActivity.items}
             accountById={accountById}
@@ -194,15 +244,9 @@ export default function DashboardPage() {
             )}
             onRetry={() => recentActivity.refetch()}
           />
-
-          <UpcomingCashflowSection
-            accounts={allAccounts}
-            isLoading={accountsQuery.isLoading}
-          />
         </div>
 
-        {/* Cột phụ: Ngân sách tháng này & Mục tiêu tiết kiệm */}
-        <div className="space-y-6 lg:col-span-5">
+        <div className="lg:col-span-6 xl:col-span-4">
           <BudgetOverviewSection
             budget={monthBudget.budget}
             progress={monthBudget.progress}
@@ -216,7 +260,9 @@ export default function DashboardPage() {
             )}
             onRetry={() => monthBudget.refetch()}
           />
+        </div>
 
+        <div className="lg:col-span-12 xl:col-span-3">
           <SavingsGoalsSection
             goals={goalsQuery.data}
             currency={baseCurrency}
@@ -230,6 +276,11 @@ export default function DashboardPage() {
           />
         </div>
       </div>
+
+      <UpcomingCashflowSection
+        accounts={allAccounts}
+        isLoading={accountsQuery.isLoading}
+      />
     </div>
   );
 }
