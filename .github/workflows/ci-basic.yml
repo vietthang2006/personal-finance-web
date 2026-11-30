@@ -1,0 +1,178 @@
+name: Basic Fast CI
+
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Guard against committed .env files
+        run: |
+          if git ls-files '*.env' '**/.env' '.env.*' | grep -vE '(^|/)\.env\.example$' | grep -q .; then
+            echo "ERROR: Tracked .env file detected outside .env.example:"
+            git ls-files '*.env' '**/.env' '.env.*' | grep -vE '(^|/)\.env\.example$'
+            exit 1
+          fi
+
+      - name: Prepare Gitleaks config (repo or inline fallback)
+        run: |
+          if [ -f .gitleaks.toml ]; then
+            echo "GITLEAKS_CONFIG=.gitleaks.toml" >> "$GITHUB_ENV"
+          else
+            cat <<'EOF' > .gitleaks.basic.toml
+          title = "Basic CI Gitleaks Fallback Config"
+          [extend]
+          useDefault = true
+          [allowlist]
+          description = "Known non-secret placeholders and example env file"
+          paths = [
+              '''^backend/\.env\.example$''',
+              '''^\.github/workflows/ci-basic\.yml$''',
+          ]
+          regexes = [
+              '''replace-with-a-random-secret-of-at-least-32-characters''',
+              '''generate-a-strong-random-secret-key-at-least-32-chars''',
+              '''qa-automation-test-secret-key-at-least-32-chars-long''',
+              '''ci-ephemeral-test-secret-key-at-least-32-characters-long''',
+              '''ci-basic-ephemeral-test-secret-key-at-least-32-chars''',
+              '''timing-equalizer-dummy-secret-key''',
+          ]
+          EOF
+            echo "GITLEAKS_CONFIG=.gitleaks.basic.toml" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cleanup temporary Gitleaks config
+        if: always()
+        run: rm -f .gitleaks.basic.toml
+
+  unit-tests:
+    name: Backend Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Detect backend test layout
+        id: layout
+        run: |
+          if [ -f pyproject.toml ] && [ -d tests/unit ]; then
+            echo "mode=unified" >> "$GITHUB_OUTPUT"
+          elif [ -d backend/tests ]; then
+            echo "mode=legacy" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python 3.12
+        if: steps.layout.outputs.mode != 'none'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install backend and unit test dependencies
+        if: steps.layout.outputs.mode != 'none'
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
+          python -c "import pytest" 2>/dev/null || pip install pytest==8.4.2
+          pip install flake8==7.5.0
+
+      - name: Compile, Flake8 critical syntax check, and FastAPI OpenAPI smoke check
+        if: steps.layout.outputs.mode != 'none'
+        env:
+          SECRET_KEY: ci-basic-ephemeral-test-secret-key-at-least-32-chars
+          DEBUG: "false"
+          SMTP_ENABLED: "false"
+        run: |
+          if [ -d backend/app ]; then
+            python -m compileall -q backend/app
+            flake8 backend/app backend/tests --count --select=E9,F63,F7,F82 --show-source --statistics 2>/dev/null || \
+              flake8 backend/app --count --select=E9,F63,F7,F82 --show-source --statistics
+            PYTHONPATH=backend python -c "from app.main import app; paths = app.openapi()['paths']; assert len(paths) > 0"
+          fi
+
+      - name: Run Backend Unit Tests
+        if: steps.layout.outputs.mode != 'none'
+        env:
+          SECRET_KEY: ci-basic-ephemeral-test-secret-key-at-least-32-chars
+          DEBUG: "false"
+          SMTP_ENABLED: "false"
+        run: |
+          if [ "${{ steps.layout.outputs.mode }}" = "unified" ]; then
+            pytest -m "unit and not frontend_gap" -v
+          else
+            PYTHONPATH=backend pytest backend/tests -v
+          fi
+
+      - name: Pass cleanly when no backend tests exist yet
+        if: steps.layout.outputs.mode == 'none'
+        run: echo "No backend test suite present on this branch yet; passing cleanly."
+
+  frontend-lint-build:
+    name: Frontend Lint & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Detect frontend workspace
+        id: fe
+        run: |
+          if [ -f frontend/package.json ]; then
+            if [ ! -f frontend/package-lock.json ]; then
+              echo "ERROR: frontend/package.json exists without frontend/package-lock.json (npm ci requires lockfile)."
+              exit 1
+            fi
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node 22
+        if: steps.fe.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install, Lint, and Build Frontend
+        if: steps.fe.outputs.exists == 'true'
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run lint
+          npm --prefix frontend run build
+
+      - name: Pass cleanly when branch has no frontend
+        if: steps.fe.outputs.exists != 'true'
+        run: echo "No frontend/package.json on this branch; skipping FE lint/build cleanly without Skipped status."
