@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import re
-from xml.etree import ElementTree
+from defusedxml import ElementTree
 
 import httpx
 from sqlalchemy import func, select, text

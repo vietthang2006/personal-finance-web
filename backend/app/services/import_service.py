@@ -369,8 +369,8 @@ class ImportService:
         if amount <= 0 or amount >= Decimal("10000000000000000") or amount.as_tuple().exponent < -2:
             raise ValueError("amount must be positive and fit numeric(18,2)")
 
-        description = raw.get("description", "").strip() or None
-        merchant = raw.get("merchant", "").strip() or None
+        description = self._sanitize_spreadsheet_cell(raw.get("description"))
+        merchant = self._sanitize_spreadsheet_cell(raw.get("merchant"))
 
         category_id = None
         if raw.get("category_id"):
@@ -400,6 +400,17 @@ class ImportService:
             "category_id": category_id,
             "dedup_hash": dedup_hash,
         }
+
+    @staticmethod
+    def _sanitize_spreadsheet_cell(value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if cleaned.startswith(("=", "+", "-", "@")):
+            return f"'{cleaned}"
+        return cleaned
 
     def _parse_date(self, value: str) -> date:
         cleaned = value.strip()

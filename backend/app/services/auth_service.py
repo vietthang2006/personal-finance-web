@@ -116,7 +116,12 @@ class AuthService:
         request: Request,
         background_tasks: BackgroundTasks | None = None,
     ) -> tuple[User, TokenPair]:
-        user = self.user_repo.get_by_email(data.email, load_roles=True)
+        identifier = data.email.strip()
+        user = (
+            self.user_repo.get_by_email(identifier.lower(), load_roles=True)
+            if "@" in identifier
+            else self.user_repo.get_by_username(identifier, load_roles=True)
+        )
         if user is None:
             # Equalize CPU timing against existing accounts to prevent Timing User Enumeration
             verify_password(data.password, DUMMY_PASSWORD_HASH)

@@ -296,12 +296,16 @@ class TransactionService:
                     "Target account has insufficient funds or exceeds credit limit"
                 )
 
+        old_date = tx.transaction_date
         tx.account_id = target_account_id
         tx.kind = target_kind
         tx.amount = target_amount
         tx.transaction_date = target_date
         if "category_id" in data.model_fields_set:
             tx.category_id = data.category_id
+            if data.category_id is None:
+                tx.subcategory_id = None
+        if "subcategory_id" in data.model_fields_set:
             tx.subcategory_id = data.subcategory_id
         if "description" in data.model_fields_set:
             tx.description = data.description
@@ -327,8 +331,8 @@ class TransactionService:
                 try:
                     if hasattr(self.budget_service, "rearm_and_evaluate"):
                         self.budget_service.rearm_and_evaluate(user_id, target_date)
-                        if target_date != tx.transaction_date:
-                            self.budget_service.rearm_and_evaluate(user_id, tx.transaction_date)
+                        if target_date != old_date:
+                            self.budget_service.rearm_and_evaluate(user_id, old_date)
                 except Exception:
                     pass
 
