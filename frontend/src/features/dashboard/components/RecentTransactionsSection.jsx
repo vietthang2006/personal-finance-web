@@ -12,30 +12,36 @@ import { formatDate, toISODate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
 
-const PURPOSE_LABELS = {
-  normal: "Chuyển khoản nội bộ",
-  internal: "Chuyển khoản nội bộ",
-  card_payment: "Thanh toán thẻ tín dụng",
-  credit_card_payment: "Thanh toán thẻ tín dụng",
-};
+function getPurposeLabel(purpose, isEn) {
+  const map = {
+    normal: isEn ? "Internal transfer" : "Chuyển khoản nội bộ",
+    internal: isEn ? "Internal transfer" : "Chuyển khoản nội bộ",
+    card_payment: isEn ? "Credit card payment" : "Thanh toán thẻ tín dụng",
+    credit_card_payment: isEn ? "Credit card payment" : "Thanh toán thẻ tín dụng",
+  };
+  return map[purpose] ?? (isEn ? "Internal transfer" : "Chuyển khoản nội bộ");
+}
 
 const ENTRY_META = {
   income: {
-    label: "Thu nhập",
+    viLabel: "Thu nhập",
+    enLabel: "Income",
     tone: "income",
     amountClass: "text-income",
     prefix: "+",
     Icon: ArrowDownLeft,
   },
   expense: {
-    label: "Chi tiêu",
+    viLabel: "Chi tiêu",
+    enLabel: "Expense",
     tone: "expense",
     amountClass: "text-expense",
     prefix: "−",
     Icon: ArrowUpRight,
   },
   transfer: {
-    label: "Chuyển khoản",
+    viLabel: "Chuyển khoản",
+    enLabel: "Transfer",
     tone: "transfer",
     amountClass: "text-transfer",
     prefix: "",
@@ -43,10 +49,10 @@ const ENTRY_META = {
   },
 };
 
-function formatDateGroupLabel(dateStr, todayISO, yesterdayISO) {
-  if (!dateStr) return "Khác";
-  if (dateStr === todayISO) return "Hôm nay";
-  if (dateStr === yesterdayISO) return "Hôm qua";
+function formatDateGroupLabel(dateStr, todayISO, yesterdayISO, isEn) {
+  if (!dateStr) return isEn ? "Other" : "Khác";
+  if (dateStr === todayISO) return isEn ? "Today" : "Hôm nay";
+  if (dateStr === yesterdayISO) return isEn ? "Yesterday" : "Hôm qua";
   return formatDate(dateStr);
 }
 
@@ -106,7 +112,12 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
       if (!group) {
         group = {
           dateKey: key,
-          label: formatDateGroupLabel(item.transactionDate, todayISO, yesterdayISO),
+          label: formatDateGroupLabel(
+            item.transactionDate,
+            todayISO,
+            yesterdayISO,
+            isEn
+          ),
           entries: [],
         };
         byDate.set(key, group);
@@ -116,7 +127,7 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
     }
 
     return groups;
-  }, [items]);
+  }, [items, isEn]);
 
   return (
     <SectionCard
@@ -183,9 +194,8 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
                     const toAcc = accountById.get(item.toAccountId);
                     const fromCurrency = fromAcc?.currency_code ?? fallbackCurrency;
                     const toCurrency = toAcc?.currency_code ?? fromCurrency;
-                    const categoryLabel =
-                      PURPOSE_LABELS[item.purpose] ?? "Chuyển khoản nội bộ";
-                    const accountRoute = `${fromAcc?.name ?? "Ví nguồn"} → ${toAcc?.name ?? "Ví đích"}`;
+                    const categoryLabel = getPurposeLabel(item.purpose, isEn);
+                    const accountRoute = `${fromAcc?.name ?? (isEn ? "Source wallet" : "Ví nguồn")} → ${toAcc?.name ?? (isEn ? "Destination wallet" : "Ví đích")}`;
                     const titleText = item.description?.trim() || categoryLabel;
                     const isCrossCurrency =
                       fromCurrency !== toCurrency && item.toAmount != null;
@@ -219,8 +229,10 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
                           </p>
                           <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
                             {isCrossCurrency
-                              ? `Nhận ${formatMoney(item.toAmount, toCurrency)}`
-                              : meta.label}
+                              ? `${isEn ? "Received" : "Nhận"} ${formatMoney(item.toAmount, toCurrency)}`
+                              : isEn
+                                ? meta.enLabel
+                                : meta.viLabel}
                           </p>
                         </div>
                       </li>
@@ -233,14 +245,20 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
                   const categoryLabel =
                     cat?.name ??
                     (item.source === "goal"
-                      ? "Trích quỹ mục tiêu"
+                      ? isEn
+                        ? "Goal contribution"
+                        : "Trích quỹ mục tiêu"
                       : item.entryType === "expense"
-                        ? "Chi tiêu"
-                        : "Thu nhập");
+                        ? isEn
+                          ? "Expense"
+                          : "Chi tiêu"
+                        : isEn
+                          ? "Income"
+                          : "Thu nhập");
                   const merchantText = item.merchant?.trim() || "";
                   const subParts = [];
                   if (merchantText) subParts.push(merchantText);
-                  subParts.push(acc?.name ?? "Ví cá nhân");
+                  subParts.push(acc?.name ?? (isEn ? "Personal wallet" : "Ví cá nhân"));
 
                   return (
                     <li
@@ -271,7 +289,7 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
                           {formatMoney(item.amount, txCurrency)}
                         </p>
                         <p className="mt-0.5 text-xs text-ink-muted">
-                          {meta.label}
+                          {isEn ? meta.enLabel : meta.viLabel}
                         </p>
                       </div>
                     </li>

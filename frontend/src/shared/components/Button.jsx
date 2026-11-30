@@ -1,3 +1,5 @@
+import { useI18n } from "@/shared/i18n/i18nContext";
+
 const variants = {
   primary:
     "border-transparent bg-brand-gradient text-white shadow-glow hover:bg-brand-gradient-hover hover:shadow-[0_12px_28px_-8px_rgb(108_92_231_/_0.65)] active:scale-[0.99]",
@@ -27,6 +29,8 @@ export default function Button({
   children,
   ...props
 }) {
+  const { lang } = useI18n();
+  const loadingText = lang === "en" ? "Processing…" : "Đang xử lý…";
   const cls = [
     "inline-flex cursor-pointer items-center justify-center rounded-full border whitespace-nowrap",
     "transition-[background-color,box-shadow,color,transform] duration-200",
@@ -54,7 +58,7 @@ export default function Button({
           aria-hidden="true"
         />
       )}
-      {loading ? "Đang xử lý…" : children}
+      {loading ? loadingText : children}
     </button>
   );
 }

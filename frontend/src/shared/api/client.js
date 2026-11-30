@@ -48,7 +48,12 @@ async function rawFetch(path, { skipAuth, ...options } = {}, accessToken) {
   try {
     return await fetch(`${BASE}${path}`, { ...options, headers });
   } catch {
-    throw new ApiError(0, "NETWORK_ERROR", "Không kết nối được máy chủ");
+    const isEn = getCurrentLang() === "en";
+    throw new ApiError(
+      0,
+      "NETWORK_ERROR",
+      isEn ? "Cannot connect to the server" : "Không kết nối được máy chủ"
+    );
   }
 }
 

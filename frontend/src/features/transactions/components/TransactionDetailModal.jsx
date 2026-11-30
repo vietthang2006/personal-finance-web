@@ -151,8 +151,12 @@ export default function TransactionDetailModal({ transaction, onClose }) {
 
   return (
     <Modal
-      title="Nhãn & Hóa đơn đính kèm"
-      subtitle={transaction.merchant || transaction.description || "Giao dịch"}
+      title={isEn ? "Tags & Receipts" : "Nhãn & Hóa đơn đính kèm"}
+      subtitle={
+        transaction.merchant ||
+        transaction.description ||
+        (isEn ? "Transaction" : "Giao dịch")
+      }
       titleId="tx-detail-title"
       size="lg"
       onClose={onClose}
@@ -162,15 +166,19 @@ export default function TransactionDetailModal({ transaction, onClose }) {
       {/* Phần Nhãn */}
       <div className="mb-5 rounded-2xl bg-surface p-5">
         <h3 className="mb-3 text-sm font-semibold text-ink-primary">
-          Nhãn đã gắn ({txTags.length}/10)
+          {isEn
+            ? `Assigned tags (${txTags.length}/10)`
+            : `Nhãn đã gắn (${txTags.length}/10)`}
         </h3>
 
         {loadingTags ? (
-          <Spinner label="Đang tải nhãn…" />
+          <Spinner label={isEn ? "Loading tags…" : "Đang tải nhãn…"} />
         ) : (
           <div className="mb-3.5 flex flex-wrap gap-2">
             {txTags.length === 0 ? (
-              <p className="text-xs text-ink-muted">Chưa gắn nhãn nào.</p>
+              <p className="text-xs text-ink-muted">
+                {isEn ? "No tags assigned yet." : "Chưa gắn nhãn nào."}
+              </p>
             ) : (
               txTags.map((tag) => (
                 <span
@@ -187,7 +195,9 @@ export default function TransactionDetailModal({ transaction, onClose }) {
                     type="button"
                     onClick={() => handleRemoveTag(tag.id)}
                     className="inline-flex size-4 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-danger-bg hover:text-danger focus-visible:outline-2 focus-visible:outline-brand-600"
-                    aria-label={`Gỡ nhãn ${tag.name}`}
+                    aria-label={
+                      isEn ? `Remove tag ${tag.name}` : `Gỡ nhãn ${tag.name}`
+                    }
                   >
                     <X className="size-3" strokeWidth={2.2} aria-hidden="true" />
                   </button>
@@ -203,11 +213,13 @@ export default function TransactionDetailModal({ transaction, onClose }) {
               <Select
                 size="sm"
                 className="bg-shell"
-                aria-label="Chọn nhãn để gắn"
+                aria-label={isEn ? "Select a tag to assign" : "Chọn nhãn để gắn"}
                 value={selectedTagId}
                 onChange={(e) => setSelectedTagId(e.target.value)}
               >
-                <option value="">-- Chọn nhãn để gắn --</option>
+                <option value="">
+                  {isEn ? "-- Select tag to assign --" : "-- Chọn nhãn để gắn --"}
+                </option>
                 {availableTags.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -222,7 +234,7 @@ export default function TransactionDetailModal({ transaction, onClose }) {
               loading={assignTagsMutation.isPending}
               onClick={handleAddTag}
             >
-              Gắn nhãn
+              {isEn ? "Assign tag" : "Gắn nhãn"}
             </Button>
           </div>
         )}
@@ -233,10 +245,14 @@ export default function TransactionDetailModal({ transaction, onClose }) {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-ink-primary">
-              Hóa đơn / Chứng từ ({attachments.length}/{MAX_ATTACHMENTS_PER_TX})
+              {isEn
+                ? `Receipts / Documents (${attachments.length}/${MAX_ATTACHMENTS_PER_TX})`
+                : `Hóa đơn / Chứng từ (${attachments.length}/${MAX_ATTACHMENTS_PER_TX})`}
             </h3>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Hỗ trợ .jpg, .jpeg, .png, .pdf — tối đa 10 MB/tệp
+              {isEn
+                ? "Supports .jpg, .jpeg, .png, .pdf — up to 10 MB per file"
+                : "Hỗ trợ .jpg, .jpeg, .png, .pdf — tối đa 10 MB/tệp"}
             </p>
           </div>
 
@@ -249,7 +265,15 @@ export default function TransactionDetailModal({ transaction, onClose }) {
             ].join(" ")}
           >
             <Upload className="size-3.5" strokeWidth={2} aria-hidden="true" />
-            <span>{uploadMutation.isPending ? "Đang tải lên…" : "Tải hóa đơn"}</span>
+            <span>
+              {uploadMutation.isPending
+                ? isEn
+                  ? "Uploading…"
+                  : "Đang tải lên…"
+                : isEn
+                  ? "Upload receipt"
+                  : "Tải hóa đơn"}
+            </span>
             <input
               type="file"
               accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
@@ -260,10 +284,18 @@ export default function TransactionDetailModal({ transaction, onClose }) {
           </label>
         </div>
 
-        {loadingAttachments && <Spinner label="Đang tải danh sách hóa đơn…" />}
+        {loadingAttachments && (
+          <Spinner label={isEn ? "Loading receipts…" : "Đang tải danh sách hóa đơn…"} />
+        )}
 
         {!loadingAttachments && attachments.length === 0 && (
-          <EmptyState text="Chưa có hóa đơn đính kèm nào." />
+          <EmptyState
+            text={
+              isEn
+                ? "No receipts attached yet."
+                : "Chưa có hóa đơn đính kèm nào."
+            }
+          />
         )}
 
         {!loadingAttachments && attachments.length > 0 && (
@@ -302,14 +334,14 @@ export default function TransactionDetailModal({ transaction, onClose }) {
                       onClick={() => handleDownload(att)}
                     >
                       <Download className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Tải xuống</span>
+                      <span>{isEn ? "Download" : "Tải xuống"}</span>
                     </Button>
                     <Button
                       variant="danger-subtle"
                       size="sm"
                       loading={deleteAttachmentMutation.isPending}
                       onClick={() => handleDeleteAttachment(att.id)}
-                      aria-label={`Xóa ${att.file_name}`}
+                      aria-label={isEn ? `Delete ${att.file_name}` : `Xóa ${att.file_name}`}
                     >
                       <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                     </Button>
@@ -323,7 +355,7 @@ export default function TransactionDetailModal({ transaction, onClose }) {
 
       <div className="mt-5 flex justify-end border-t border-border-soft pt-4">
         <Button variant="secondary" onClick={onClose}>
-          Đóng
+          {isEn ? "Close" : "Đóng"}
         </Button>
       </div>
     </Modal>

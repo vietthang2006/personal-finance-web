@@ -208,7 +208,7 @@ export const translations = {
     },
     imports: {
       title: "Nhập sao kê ngân hàng",
-      subtitle: "Tải lên file CSV hoặc XLSX (hỗ trợ mẫu sao kê Vietcombank) để đối soát và nhập hàng loạt.",
+      subtitle: "Tải lên file CSV hoặc XLSX (hỗ trợ mẫu sao kê Vietcombank, Techcombank, BIDV, VietinBank) để đối soát và nhập hàng loạt.",
       loading: "Đang tải lịch sử nhập sao kê…",
     },
     profile: {
@@ -428,7 +428,7 @@ export const translations = {
     },
     imports: {
       title: "Import Bank Statements",
-      subtitle: "Upload CSV or XLSX files (including Vietcombank templates) to review and import in bulk.",
+      subtitle: "Upload CSV or XLSX files (including Vietcombank, Techcombank, BIDV & VietinBank templates) to review and import in bulk.",
       loading: "Loading import history…",
     },
     profile: {

@@ -1,8 +1,11 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, Compass } from "lucide-react";
+import { useI18n } from "@/shared/i18n/i18nContext";
 
 export default function PlaceholderPage({ title }) {
-  const isNotFound = title === "Không tìm thấy trang";
+  const { lang } = useI18n();
+  const isEn = lang === "en";
+  const isNotFound = title === "Không tìm thấy trang" || title === "Page not found";
 
   if (isNotFound) {
     return (
@@ -15,17 +18,19 @@ export default function PlaceholderPage({ title }) {
             404
           </p>
           <h1 className="mt-4 text-2xl font-semibold tracking-[-0.01em] text-ink-primary">
-            Không tìm thấy trang
+            {isEn ? "Page not found" : "Không tìm thấy trang"}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-            Đường dẫn không tồn tại hoặc đã được chuyển sang địa chỉ khác.
+            {isEn
+              ? "The URL does not exist or has been moved to another address."
+              : "Đường dẫn không tồn tại hoặc đã được chuyển sang địa chỉ khác."}
           </p>
           <Link
             to="/dashboard"
             className="mt-7 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-gradient px-6 text-sm font-semibold text-white shadow-glow transition-[background-color,box-shadow,transform] duration-200 hover:bg-brand-gradient-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
             <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>Về tổng quan</span>
+            <span>{isEn ? "Back to Dashboard" : "Về tổng quan"}</span>
           </Link>
         </div>
       </main>
@@ -49,10 +54,12 @@ export default function PlaceholderPage({ title }) {
         </div>
 
         <p className="text-base font-semibold text-ink-primary">
-          Đang hoàn thiện tính năng
+          {isEn ? "Feature in progress" : "Đang hoàn thiện tính năng"}
         </p>
         <p className="mt-1.5 max-w-md text-sm leading-relaxed text-ink-secondary">
-          Phân hệ này đang được phát triển và sẽ sớm kết nối dữ liệu trong phiên bản tiếp theo.
+          {isEn
+            ? "This module is under development and will connect live data in the next release."
+            : "Phân hệ này đang được phát triển và sẽ sớm kết nối dữ liệu trong phiên bản tiếp theo."}
         </p>
 
         <Link
@@ -60,7 +67,7 @@ export default function PlaceholderPage({ title }) {
           className="mt-6 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-50 px-5 text-sm font-semibold text-brand-700 transition-colors duration-200 hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
           <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          <span>Về tổng quan</span>
+          <span>{isEn ? "Back to Dashboard" : "Về tổng quan"}</span>
         </Link>
       </div>
     </section>

@@ -39,10 +39,17 @@ import {
 } from "../hooks";
 import {
   STATEMENT_TEMPLATES,
+  buildBidvSampleXlsxBlob,
   buildNormalizedImportFile,
+  buildTechcombankSampleXlsxBlob,
   buildVietcombankSampleXlsxBlob,
+  buildVietinbankSampleXlsxBlob,
   getStatementTemplate,
+  isBankTemplate,
+  parseBidvFile,
+  parseTechcombankFile,
   parseVietcombankFile,
+  parseVietinbankFile,
 } from "../statementTemplates";
 
 const PAGE_SIZE = 20;
@@ -133,27 +140,40 @@ function BatchStepper({ status, isEn }) {
 }
 
 function downloadSampleFile(templateId = "standard") {
-  const isVcb = templateId === "vietcombank";
-  const blob = isVcb
-    ? buildVietcombankSampleXlsxBlob()
-    : new Blob(
-        [
-          `\uFEFF${[
-            "transaction_date,kind,amount,merchant,description",
-            "2026-11-25,expense,65000,Highlands Coffee,Cafe sang",
-            "2026-11-26,expense,185000,Grab,Di chuyen cong tac",
-            "2026-11-27,income,15000000,Cong ty ABC,Luong thang 11",
-          ].join("\n")}`,
-        ],
-        { type: "text/csv;charset=utf-8;" }
-      );
+  let blob;
+  let filename;
+
+  if (templateId === "vietcombank") {
+    blob = buildVietcombankSampleXlsxBlob();
+    filename = "mau-sao-ke-vietcombank.xlsx";
+  } else if (templateId === "techcombank") {
+    blob = buildTechcombankSampleXlsxBlob();
+    filename = "mau-sao-ke-techcombank.xlsx";
+  } else if (templateId === "bidv") {
+    blob = buildBidvSampleXlsxBlob();
+    filename = "mau-sao-ke-bidv.xlsx";
+  } else if (templateId === "vietinbank") {
+    blob = buildVietinbankSampleXlsxBlob();
+    filename = "mau-sao-ke-vietinbank.xlsx";
+  } else {
+    blob = new Blob(
+      [
+        `\uFEFF${[
+          "transaction_date,kind,amount,merchant,description",
+          "2026-11-25,expense,65000,Highlands Coffee,Cafe sang",
+          "2026-11-26,expense,185000,Grab,Di chuyen cong tac",
+          "2026-11-27,income,15000000,Cong ty ABC,Luong thang 11",
+        ].join("\n")}`,
+      ],
+      { type: "text/csv;charset=utf-8;" }
+    );
+    filename = "mau-sao-ke-giao-dich.csv";
+  }
 
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = isVcb
-    ? "mau-sao-ke-vietcombank.xlsx"
-    : "mau-sao-ke-giao-dich.csv";
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -252,14 +272,26 @@ export default function ImportsPage() {
   }
 
   async function parseTemplateFile(file, templateId) {
-    if (templateId !== "vietcombank") {
+    if (!isBankTemplate(templateId)) {
       setParsedTemplateInfo(null);
       return true;
     }
 
+    const tpl = getStatementTemplate(templateId);
     try {
-      const { transactions, summary } = await parseVietcombankFile(file);
-      const normalizedFile = buildNormalizedImportFile(transactions, file.name);
+      const { transactions, summary } =
+        templateId === "techcombank"
+          ? await parseTechcombankFile(file)
+          : templateId === "bidv"
+            ? await parseBidvFile(file)
+            : templateId === "vietinbank"
+              ? await parseVietinbankFile(file)
+              : await parseVietcombankFile(file);
+      const normalizedFile = buildNormalizedImportFile(
+        transactions,
+        file.name,
+        tpl.filePrefix
+      );
       setParsedTemplateInfo({ summary, normalizedFile });
       return true;
     } catch (err) {
@@ -268,8 +300,8 @@ export default function ImportsPage() {
       setUploadError(
         err?.message ||
           (isEn
-            ? "Could not parse the statement file using the Vietcombank template."
-            : "Không thể phân tích tệp sao kê theo mẫu Vietcombank.")
+            ? `Could not parse the statement file using the ${tpl.enShortLabel || tpl.shortLabel} template.`
+            : `Không thể phân tích tệp sao kê theo mẫu ${tpl.shortLabel}.`)
       );
       return false;
     }
@@ -284,12 +316,12 @@ export default function ImportsPage() {
       return;
     }
     const lower = file.name.toLowerCase();
-    if (selectedTemplateId === "vietcombank") {
+    if (isBankTemplate(selectedTemplateId)) {
       if (!lower.endsWith(".xlsx") && !lower.endsWith(".xls") && !lower.endsWith(".csv")) {
         setUploadError(
           isEn
-            ? "Vietcombank statement template supports .xlsx, .xls, or .csv files."
-            : "Mẫu sao kê Vietcombank hỗ trợ tệp định dạng .xlsx, .xls hoặc .csv."
+            ? `${selectedTemplate.enShortLabel || selectedTemplate.shortLabel} statement template supports .xlsx, .xls, or .csv files.`
+            : `Mẫu sao kê ${selectedTemplate.shortLabel} hỗ trợ tệp định dạng .xlsx, .xls hoặc .csv.`
         );
         if (resetInput) resetInput();
         return;
@@ -361,10 +393,9 @@ export default function ImportsPage() {
       return;
     }
 
-    const fileToUpload =
-      selectedTemplateId === "vietcombank"
-        ? parsedTemplateInfo?.normalizedFile
-        : selectedFile;
+    const fileToUpload = isBankTemplate(selectedTemplateId)
+      ? parsedTemplateInfo?.normalizedFile
+      : selectedFile;
 
     if (!fileToUpload) {
       setUploadError(
@@ -462,9 +493,21 @@ export default function ImportsPage() {
               ? isEn
                 ? "Download Vietcombank XLSX sample"
                 : "Tải mẫu XLSX Vietcombank"
-              : isEn
-                ? "Download CSV sample"
-                : "Tải tệp CSV mẫu"}
+              : selectedTemplateId === "techcombank"
+                ? isEn
+                  ? "Download Techcombank XLSX sample"
+                  : "Tải mẫu XLSX Techcombank"
+                : selectedTemplateId === "bidv"
+                  ? isEn
+                    ? "Download BIDV XLSX sample"
+                    : "Tải mẫu XLSX BIDV"
+                  : selectedTemplateId === "vietinbank"
+                    ? isEn
+                      ? "Download VietinBank XLSX sample"
+                      : "Tải mẫu XLSX VietinBank"
+                    : isEn
+                      ? "Download CSV sample"
+                      : "Tải tệp CSV mẫu"}
           </span>
         </Button>
       </header>
@@ -522,9 +565,7 @@ export default function ImportsPage() {
                   </p>
                   <p className="mt-1 text-xs text-ink-muted">
                     {isEn
-                      ? selectedTemplateId === "vietcombank"
-                        ? "Supports Vietcombank Excel (.xlsx) & .csv · Auto-parses Date, Debit, Credit & Details."
-                        : "Supports standard .csv or .xlsx up to 10MB."
+                      ? selectedTemplate.enHint || selectedTemplate.hint
                       : selectedTemplate.hint}
                   </p>
                 </>
@@ -542,13 +583,19 @@ export default function ImportsPage() {
             {parsedTemplateInfo && (
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-income-bg/75 px-4 py-2.5 text-xs text-ink-primary">
                 <span className="font-medium text-income">
-                  Đã lọc {parsedTemplateInfo.summary.totalRows} giao dịch hợp lệ từ sao kê {selectedTemplate.shortLabel}
+                  {isEn
+                    ? `Parsed ${parsedTemplateInfo.summary.totalRows} valid transactions from ${selectedTemplate.enShortLabel || selectedTemplate.shortLabel} statement`
+                    : `Đã lọc ${parsedTemplateInfo.summary.totalRows} giao dịch hợp lệ từ sao kê ${selectedTemplate.shortLabel}`}
                 </span>
                 <span className="tabular-nums text-ink-secondary">
-                  {parsedTemplateInfo.summary.incomeCount} thu nhập ·{" "}
-                  {parsedTemplateInfo.summary.expenseCount} chi tiêu
+                  {parsedTemplateInfo.summary.incomeCount}{" "}
+                  {isEn ? "income" : "thu nhập"} ·{" "}
+                  {parsedTemplateInfo.summary.expenseCount}{" "}
+                  {isEn ? "expense" : "chi tiêu"}
                   {parsedTemplateInfo.summary.skippedRows > 0
-                    ? ` · Bỏ qua ${parsedTemplateInfo.summary.skippedRows} dòng trống/khác`
+                    ? isEn
+                      ? ` · Skipped ${parsedTemplateInfo.summary.skippedRows} empty/other rows`
+                      : ` · Bỏ qua ${parsedTemplateInfo.summary.skippedRows} dòng trống/khác`
                     : ""}
                 </span>
               </div>
@@ -565,7 +612,7 @@ export default function ImportsPage() {
             >
               {STATEMENT_TEMPLATES.map((tpl) => (
                 <option key={tpl.id} value={tpl.id}>
-                  {tpl.name}
+                  {isEn ? tpl.enName || tpl.name : tpl.name}
                 </option>
               ))}
             </Select>
@@ -808,7 +855,9 @@ export default function ImportsPage() {
             {(page > 1 || batches.length === PAGE_SIZE) && (
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-ink-secondary">
                 <span className="tabular-nums">
-                  Trang {page} · Hiển thị {batches.length} lô sao kê
+                  {isEn
+                    ? `Page ${page} · Showing ${batches.length} statement batches`
+                    : `Trang ${page} · Hiển thị ${batches.length} lô sao kê`}
                 </span>
                 <div className="flex items-center gap-2">
                   <Button
@@ -818,7 +867,7 @@ export default function ImportsPage() {
                     onClick={() => setFilters({ page: String(page - 1) })}
                   >
                     <ChevronLeft className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                    <span>Trước</span>
+                    <span>{isEn ? "Previous" : "Trước"}</span>
                   </Button>
                   <Button
                     variant="secondary"
@@ -826,7 +875,7 @@ export default function ImportsPage() {
                     disabled={batches.length < PAGE_SIZE}
                     onClick={() => setFilters({ page: String(page + 1) })}
                   >
-                    <span>Sau</span>
+                    <span>{isEn ? "Next" : "Sau"}</span>
                     <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
                   </Button>
                 </div>
@@ -840,8 +889,12 @@ export default function ImportsPage() {
         <Modal
           title={
             deleteConfirmState.mode === "all"
-              ? "Xóa lịch sử sao kê"
-              : "Xóa mục lịch sử sao kê"
+              ? isEn
+                ? "Clear statement history"
+                : "Xóa lịch sử sao kê"
+              : isEn
+                ? "Remove statement history item"
+                : "Xóa mục lịch sử sao kê"
           }
           titleId="delete-import-history-title"
           size="sm"
@@ -850,8 +903,12 @@ export default function ImportsPage() {
         >
           <p className="text-sm leading-relaxed text-ink-secondary">
             {deleteConfirmState.mode === "all"
-              ? "Các lô chưa ghi sổ sẽ bị xóa vĩnh viễn. Các lô đã ghi sổ sẽ được ẩn khỏi danh sách lịch sử (toàn bộ giao dịch đã ghi vào sổ cái vẫn được giữ nguyên)."
-              : `Bạn có muốn xóa "${deleteConfirmState.batch.file_name}" khỏi danh sách lịch sử sao kê? Toàn bộ giao dịch đã ghi sổ từ tệp này vẫn được giữ nguyên.`}
+              ? isEn
+                ? "Unrecorded draft batches will be permanently deleted. Recorded batches will be hidden from history (all recorded transactions remain intact in your ledger)."
+                : "Các lô chưa ghi sổ sẽ bị xóa vĩnh viễn. Các lô đã ghi sổ sẽ được ẩn khỏi danh sách lịch sử (toàn bộ giao dịch đã ghi vào sổ cái vẫn được giữ nguyên)."
+              : isEn
+                ? `Remove "${deleteConfirmState.batch.file_name}" from your statement history? All transactions already recorded from this file will remain intact.`
+                : `Bạn có muốn xóa "${deleteConfirmState.batch.file_name}" khỏi danh sách lịch sử sao kê? Toàn bộ giao dịch đã ghi sổ từ tệp này vẫn được giữ nguyên.`}
           </p>
 
           <div className="mt-5 flex justify-end gap-2.5 border-t border-border-soft pt-4">
@@ -860,14 +917,14 @@ export default function ImportsPage() {
               onClick={() => setDeleteConfirmState(null)}
               disabled={isClearingHistory || cancelMutation.isPending}
             >
-              Hủy
+              {isEn ? "Cancel" : "Hủy"}
             </Button>
             <Button
               variant="danger"
               loading={isClearingHistory || cancelMutation.isPending}
               onClick={handleConfirmDeleteHistory}
             >
-              Xóa lịch sử
+              {isEn ? "Clear history" : "Xóa lịch sử"}
             </Button>
           </div>
         </Modal>
@@ -880,7 +937,9 @@ export default function ImportsPage() {
           onClose={() => setReviewingBatchId(null)}
           onConfirmed={(res) => {
             setConfirmBanner(
-              `Đã ghi sổ thành công ${res.imported_rows} giao dịch vào sổ cái!`
+              isEn
+                ? `Successfully recorded ${res.imported_rows} transactions to your ledger!`
+                : `Đã ghi sổ thành công ${res.imported_rows} giao dịch vào sổ cái!`
             );
           }}
         />

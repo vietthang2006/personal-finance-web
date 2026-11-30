@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { AlertTriangle, ChevronRight, RotateCcw } from "lucide-react";
 import { Button, Card } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 
 export function SectionCard({
   title,
@@ -47,6 +48,8 @@ export function SectionCard({
 }
 
 export function SectionErrorBlock({ message, onRetry }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   return (
     <div
       role="alert"
@@ -61,10 +64,15 @@ export function SectionErrorBlock({ message, onRetry }) {
         </span>
         <div className="min-w-0">
           <p className="text-sm font-medium text-ink-primary">
-            Không tải được dữ liệu khu vực này
+            {isEn
+              ? "Could not load this section"
+              : "Không tải được dữ liệu khu vực này"}
           </p>
           <p className="mt-0.5 text-[13px] text-ink-secondary">
-            {message || "Máy chủ chưa phản hồi hoặc kết nối bị gián đoạn."}
+            {message ||
+              (isEn
+                ? "The server did not respond or the connection was interrupted."
+                : "Máy chủ chưa phản hồi hoặc kết nối bị gián đoạn.")}
           </p>
         </div>
       </div>
@@ -72,7 +80,7 @@ export function SectionErrorBlock({ message, onRetry }) {
       {onRetry ? (
         <Button variant="secondary" size="sm" onClick={onRetry}>
           <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>Thử lại</span>
+          <span>{isEn ? "Retry" : "Thử lại"}</span>
         </Button>
       ) : null}
     </div>
