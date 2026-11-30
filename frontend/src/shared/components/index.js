@@ -14,3 +14,5 @@ export { default as SegmentedControl } from "./SegmentedControl";
 export { default as ProgressBar } from "./ProgressBar";
 export { default as RadialGauge } from "./RadialGauge";
 export { default as Avatar } from "./Avatar";
+export { default as BrandLogo } from "./BrandLogo";
+export { default as ThemeLangControls } from "./ThemeLangControls";

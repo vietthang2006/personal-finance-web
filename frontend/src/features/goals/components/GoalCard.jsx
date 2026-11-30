@@ -1,7 +1,13 @@
 import { Check, History, Pencil, Plus, Target, X } from "lucide-react";
 import { Badge, Button, Card, ProgressBar, RadialGauge } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import {
+  BASE_ENTITY_CURRENCY,
+  convertAmountDecimal,
+  useEntityFxRate,
+} from "@/shared/lib/fxConversion";
 
 export default function GoalCard({
   goal,
@@ -11,6 +17,18 @@ export default function GoalCard({
   onEdit,
   onCancel,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
+  const { originalCurrency, needsConversion, rate } = useEntityFxRate(
+    currency,
+    BASE_ENTITY_CURRENCY
+  );
+  const canConvert = needsConversion && Boolean(rate);
+  const formatConverted = (val) => {
+    if (!canConvert) return formatMoney(val, originalCurrency);
+    const converted = convertAmountDecimal(val, originalCurrency, currency, rate);
+    return formatMoney(converted ?? val, converted !== null ? currency : originalCurrency);
+  };
   const pct = Number(goal.progress_percent ?? 0);
   const isActive = goal.status === "active";
   const isAchieved = goal.status === "achieved";
@@ -37,15 +55,15 @@ export default function GoalCard({
                 className="bg-shell/85"
                 icon={<Check strokeWidth={2.2} />}
               >
-                Đã hoàn thành
+                {isEn ? "Achieved" : "Đã hoàn thành"}
               </Badge>
             ) : isCancelled ? (
               <Badge variant="neutral" icon={<X strokeWidth={2} />}>
-                Đã hủy
+                {isEn ? "Cancelled" : "Đã hủy"}
               </Badge>
             ) : (
               <Badge variant="brand" icon={<Target strokeWidth={1.85} />}>
-                Đang tích lũy
+                {isEn ? "Active" : "Đang tích lũy"}
               </Badge>
             )}
 
@@ -69,24 +87,36 @@ export default function GoalCard({
 
         {/* Số tiền tích lũy + ProgressBar */}
         <div className="space-y-2">
-          <p className="text-base font-semibold tracking-tight text-ink-primary tabular-nums">
-            {formatMoney(goal.current_amount, currency)}{" "}
-            <span className="text-xs font-normal text-ink-secondary">
-              / {formatMoney(goal.target_amount, currency)}
-            </span>
-          </p>
+          <div>
+            <p className="text-base font-semibold tracking-tight text-ink-primary tabular-nums">
+              {canConvert ? "≈ " : ""}
+              {formatConverted(goal.current_amount)}{" "}
+              <span className="text-xs font-normal text-ink-secondary">
+                / {formatConverted(goal.target_amount)}
+              </span>
+            </p>
+            {canConvert && (
+              <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                {isEn ? "Orig:" : "Gốc:"}{" "}
+                {formatMoney(goal.current_amount, originalCurrency)} /{" "}
+                {formatMoney(goal.target_amount, originalCurrency)}
+              </p>
+            )}
+          </div>
 
           <ProgressBar
             value={pct}
             status={isAchieved ? "income" : "brand"}
-            ariaLabel={`Tiến độ mục tiêu ${goal.name}`}
+            ariaLabel={isEn ? `Progress for ${goal.name}` : `Tiến độ mục tiêu ${goal.name}`}
           />
         </div>
 
         {/* 3 chỉ số mini-stat */}
         <div className="grid grid-cols-3 gap-2 rounded-2xl bg-shell/85 p-3 text-xs">
           <div className="min-w-0">
-            <span className="text-[11px] text-ink-muted">Tiến độ</span>
+            <span className="text-[11px] text-ink-muted">
+              {isEn ? "Progress" : "Tiến độ"}
+            </span>
             <p
               className={[
                 "mt-0.5 truncate font-semibold tabular-nums",
@@ -98,34 +128,54 @@ export default function GoalCard({
           </div>
 
           <div className="min-w-0">
-            <span className="text-[11px] text-ink-muted">Còn thiếu</span>
+            <span className="text-[11px] text-ink-muted">
+              {isEn ? "Remaining" : "Còn thiếu"}
+            </span>
             <p className="mt-0.5 truncate font-semibold text-ink-primary tabular-nums">
-              {formatMoney(goal.remaining, currency)}
+              {formatConverted(goal.remaining)}
             </p>
+            {canConvert && (
+              <p className="truncate text-[10px] text-ink-muted tabular-nums">
+                {formatMoney(goal.remaining, originalCurrency)}
+              </p>
+            )}
           </div>
 
           <div className="min-w-0">
             <span className="text-[11px] text-ink-muted">
-              {goal.monthly_needed != null ? "Góp / tháng" : "Hạn chót"}
+              {goal.monthly_needed != null
+                ? isEn
+                  ? "Monthly"
+                  : "Góp / tháng"
+                : isEn
+                  ? "Deadline"
+                  : "Hạn chót"}
             </span>
             <p className="mt-0.5 truncate font-semibold text-ink-primary tabular-nums">
               {goal.monthly_needed != null
-                ? formatMoney(goal.monthly_needed, currency)
+                ? formatConverted(goal.monthly_needed)
                 : goal.deadline
                   ? formatDate(goal.deadline)
-                  : "Không hạn"}
+                  : isEn
+                    ? "No deadline"
+                    : "Không hạn"}
             </p>
+            {canConvert && goal.monthly_needed != null && (
+              <p className="truncate text-[10px] text-ink-muted tabular-nums">
+                {formatMoney(goal.monthly_needed, originalCurrency)}
+              </p>
+            )}
           </div>
         </div>
 
         {goal.deadline && goal.monthly_needed != null && (
           <p className="text-xs text-ink-secondary tabular-nums">
-            Hạn chót dự kiến: {formatDate(goal.deadline)}
+            {isEn ? "Target deadline:" : "Hạn chót dự kiến:"} {formatDate(goal.deadline)}
           </p>
         )}
         {isAchieved && goal.achieved_at && (
           <p className="text-xs font-medium text-income tabular-nums">
-            Hoàn thành ngày {formatDate(goal.achieved_at)}
+            {isEn ? "Achieved on" : "Hoàn thành ngày"} {formatDate(goal.achieved_at)}
           </p>
         )}
       </div>
@@ -138,7 +188,7 @@ export default function GoalCard({
             onClick={() => onContribute(goal)}
           >
             <Plus className="size-3.5" strokeWidth={2} aria-hidden="true" />
-            <span>Góp tiền</span>
+            <span>{isEn ? "Contribute" : "Góp tiền"}</span>
           </Button>
         )}
         <Button
@@ -148,7 +198,7 @@ export default function GoalCard({
           onClick={() => onViewDetail(goal)}
         >
           <History className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>Lịch sử</span>
+          <span>{isEn ? "History" : "Lịch sử"}</span>
         </Button>
         {isActive && (
           <>
@@ -156,10 +206,10 @@ export default function GoalCard({
               variant="ghost"
               size="sm"
               onClick={() => onEdit(goal)}
-              aria-label={`Sửa mục tiêu ${goal.name}`}
+              aria-label={isEn ? `Edit goal ${goal.name}` : `Sửa mục tiêu ${goal.name}`}
             >
               <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Sửa</span>
+              <span>{isEn ? "Edit" : "Sửa"}</span>
             </Button>
             <Button
               variant="danger-subtle"
@@ -167,7 +217,7 @@ export default function GoalCard({
               className="ml-auto"
               onClick={() => onCancel(goal)}
             >
-              Hủy
+              {isEn ? "Cancel" : "Hủy"}
             </Button>
           </>
         )}

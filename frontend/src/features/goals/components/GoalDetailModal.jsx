@@ -7,8 +7,14 @@ import {
   Modal,
   Spinner,
 } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate, formatDateTime } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import {
+  BASE_ENTITY_CURRENCY,
+  convertAmountDecimal,
+  useEntityFxRate,
+} from "@/shared/lib/fxConversion";
 import { goalErrorMessage } from "../errorMessages";
 import { useGoal } from "../hooks";
 
@@ -17,6 +23,8 @@ export default function GoalDetailModal({
   currency = "VND",
   onClose,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const {
     data: goal,
     isLoading,
@@ -24,18 +32,38 @@ export default function GoalDetailModal({
     error,
     refetch,
   } = useGoal(goalId, Boolean(goalId));
+  const { originalCurrency, needsConversion, rate } = useEntityFxRate(
+    currency,
+    BASE_ENTITY_CURRENCY
+  );
+  const canConvert = needsConversion && Boolean(rate);
+  const formatConverted = (val) => {
+    if (!canConvert) return formatMoney(val, originalCurrency);
+    const converted = convertAmountDecimal(val, originalCurrency, currency, rate);
+    return formatMoney(converted ?? val, converted !== null ? currency : originalCurrency);
+  };
 
   if (!goalId) return null;
 
   return (
     <Modal
-      title={goal ? `Chi tiết mục tiêu — ${goal.name}` : "Chi tiết mục tiêu"}
+      title={
+        goal
+          ? isEn
+            ? `Goal details — ${goal.name}`
+            : `Chi tiết mục tiêu — ${goal.name}`
+          : isEn
+            ? "Goal details"
+            : "Chi tiết mục tiêu"
+      }
       subtitle={goal?.description || undefined}
       titleId="goal-detail-title"
       size="lg"
       onClose={onClose}
     >
-      {isLoading && <Spinner label="Đang tải chi tiết mục tiêu…" />}
+      {isLoading && (
+        <Spinner label={isEn ? "Loading goal details…" : "Đang tải chi tiết mục tiêu…"} />
+      )}
 
       {isError && (
         <ErrorState
@@ -49,37 +77,57 @@ export default function GoalDetailModal({
           {/* Tóm tắt chỉ số pastel */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-2xl bg-kpi-mint px-4 py-3.5">
-              <p className="text-xs font-medium text-ink-secondary">Đã tích lũy</p>
-              <p className="mt-1 text-base font-semibold text-income tabular-nums">
-                {formatMoney(goal.current_amount, currency)}
+              <p className="text-xs font-medium text-ink-secondary">
+                {isEn ? "Saved" : "Đã tích lũy"}
               </p>
+              <p className="mt-1 text-base font-semibold text-income tabular-nums">
+                {canConvert ? "≈ " : ""}
+                {formatConverted(goal.current_amount)}
+              </p>
+              {canConvert && (
+                <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                  {formatMoney(goal.current_amount, originalCurrency)}
+                </p>
+              )}
             </div>
             <div className="rounded-2xl bg-kpi-lavender px-4 py-3.5">
-              <p className="text-xs font-medium text-ink-secondary">Mục tiêu</p>
-              <p className="mt-1 text-base font-semibold text-ink-primary tabular-nums">
-                {formatMoney(goal.target_amount, currency)}
+              <p className="text-xs font-medium text-ink-secondary">
+                {isEn ? "Target" : "Mục tiêu"}
               </p>
+              <p className="mt-1 text-base font-semibold text-ink-primary tabular-nums">
+                {canConvert ? "≈ " : ""}
+                {formatConverted(goal.target_amount)}
+              </p>
+              {canConvert && (
+                <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                  {formatMoney(goal.target_amount, originalCurrency)}
+                </p>
+              )}
             </div>
             <div className="rounded-2xl bg-kpi-violet px-4 py-3.5">
-              <p className="text-xs font-medium text-ink-secondary">Tiến độ</p>
+              <p className="text-xs font-medium text-ink-secondary">
+                {isEn ? "Progress" : "Tiến độ"}
+              </p>
               <p className="mt-1 text-base font-semibold text-brand-700 tabular-nums">
                 {Number(goal.progress_percent).toFixed(1)}%
               </p>
             </div>
             <div className="rounded-2xl bg-surface px-4 py-3.5">
-              <p className="text-xs font-medium text-ink-secondary">Trạng thái</p>
+              <p className="text-xs font-medium text-ink-secondary">
+                {isEn ? "Status" : "Trạng thái"}
+              </p>
               <div className="mt-1.5">
                 {goal.status === "achieved" ? (
                   <Badge variant="income" icon={<Check strokeWidth={2.2} />}>
-                    Hoàn thành
+                    {isEn ? "Achieved" : "Hoàn thành"}
                   </Badge>
                 ) : goal.status === "cancelled" ? (
                   <Badge variant="neutral" icon={<X strokeWidth={2} />}>
-                    Đã hủy
+                    {isEn ? "Cancelled" : "Đã hủy"}
                   </Badge>
                 ) : (
                   <Badge variant="brand" icon={<Target strokeWidth={1.85} />}>
-                    Đang tích lũy
+                    {isEn ? "Active" : "Đang tích lũy"}
                   </Badge>
                 )}
               </div>
@@ -88,14 +136,20 @@ export default function GoalDetailModal({
 
           {goal.deadline && (
             <p className="rounded-2xl bg-surface px-4 py-3 text-xs text-ink-secondary tabular-nums">
-              Hạn chót: <strong className="text-ink-primary">{formatDate(goal.deadline)}</strong>
+              {isEn ? "Deadline:" : "Hạn chót:"}{" "}
+              <strong className="text-ink-primary">{formatDate(goal.deadline)}</strong>
               {goal.monthly_needed != null && (
                 <>
                   {" · "}
-                  Mức tích lũy khuyến nghị mỗi tháng:{" "}
+                  {isEn ? "Recommended monthly:" : "Mức tích lũy khuyến nghị mỗi tháng:"}{" "}
                   <strong className="text-ink-primary">
-                    {formatMoney(goal.monthly_needed, currency)}
+                    {formatConverted(goal.monthly_needed)}
                   </strong>
+                  {canConvert && (
+                    <span className="ml-1 text-ink-muted">
+                      ({formatMoney(goal.monthly_needed, originalCurrency)})
+                    </span>
+                  )}
                 </>
               )}
             </p>
@@ -104,11 +158,19 @@ export default function GoalDetailModal({
           {/* Lịch sử đóng góp dạng timeline dọc */}
           <div>
             <h3 className="mb-3 text-sm font-semibold text-ink-primary">
-              Lịch sử đóng góp ({goal.contributions?.length ?? 0} lần)
+              {isEn
+                ? `Contribution history (${goal.contributions?.length ?? 0})`
+                : `Lịch sử đóng góp (${goal.contributions?.length ?? 0} lần)`}
             </h3>
 
             {!goal.contributions || goal.contributions.length === 0 ? (
-              <EmptyState text="Chưa có giao dịch đóng góp nào cho mục tiêu này." />
+              <EmptyState
+                text={
+                  isEn
+                    ? "No contributions recorded for this goal yet."
+                    : "Chưa có giao dịch đóng góp nào cho mục tiêu này."
+                }
+              />
             ) : (
               <ol className="relative space-y-3 pl-6 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-brand-100">
                 {goal.contributions.map((c) => (
@@ -123,7 +185,12 @@ export default function GoalDetailModal({
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-income tabular-nums">
-                          +{formatMoney(c.amount, currency)}
+                          +{formatConverted(c.amount)}
+                          {canConvert && (
+                            <span className="ml-1.5 text-xs font-normal text-ink-muted">
+                              ({formatMoney(c.amount, originalCurrency)})
+                            </span>
+                          )}
                         </p>
                         <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
                           {formatDateTime(c.contributed_at)}
@@ -144,7 +211,7 @@ export default function GoalDetailModal({
 
       <div className="mt-5 flex justify-end border-t border-border-soft pt-4">
         <Button variant="secondary" onClick={onClose}>
-          Đóng
+          {isEn ? "Close" : "Đóng"}
         </Button>
       </div>
     </Modal>

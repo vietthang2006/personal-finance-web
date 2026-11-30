@@ -1,57 +1,71 @@
-import { Outlet } from "react-router-dom";
-import { PieChart, Target, TrendingUp, Wallet } from "lucide-react";
-
-const VALUE_POINTS = [
-  {
-    icon: Wallet,
-    title: "Theo dõi dòng tiền đa ví",
-    desc: "Quản lý tiền mặt, ngân hàng, ví điện tử và thẻ tín dụng tập trung.",
-  },
-  {
-    icon: PieChart,
-    title: "Kiểm soát ngân sách chủ động",
-    desc: "Phân bổ hạn mức từng danh mục và nhận cảnh báo sớm khi chạm trần.",
-  },
-  {
-    icon: Target,
-    title: "Hoàn thành mục tiêu tiết kiệm",
-    desc: "Theo dõi tiến độ tích lũy và mức cần góp trung bình mỗi tháng.",
-  },
-];
+import { Link, Outlet } from "react-router-dom";
+import { ArrowLeft, PieChart, Target, Wallet } from "lucide-react";
+import { BrandLogo, ThemeLangControls } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 
 export default function AuthLayout() {
+  const { lang, t } = useI18n();
+  const isEn = lang === "en";
+
+  const VALUE_POINTS = [
+    {
+      icon: Wallet,
+      title: t("auth.value1Title"),
+      desc: t("auth.value1Desc"),
+    },
+    {
+      icon: PieChart,
+      title: t("auth.value2Title"),
+      desc: t("auth.value2Desc"),
+    },
+    {
+      icon: Target,
+      title: t("auth.value3Title"),
+      desc: t("auth.value3Desc"),
+    },
+  ];
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 sm:px-6 lg:p-8">
+    <div className="relative flex min-h-screen items-center justify-center bg-canvas px-4 py-14 sm:px-6 lg:p-8">
+      <Link
+        to="/"
+        className="fixed left-4 top-4 z-30 inline-flex h-9 items-center gap-1.5 rounded-full border border-border-soft bg-shell px-3.5 text-xs font-semibold text-ink-primary shadow-2xs transition-colors hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+      >
+        <ArrowLeft className="size-3.5" strokeWidth={2} aria-hidden="true" />
+        <span>{isEn ? "Home" : "Trang chủ"}</span>
+      </Link>
+      <div className="fixed right-4 top-4 z-30">
+        <ThemeLangControls variant="compact" />
+      </div>
       <div className="w-full max-w-[440px] lg:grid lg:max-w-5xl lg:grid-cols-12 lg:overflow-hidden lg:rounded-[32px] lg:bg-shell lg:shadow-shell">
         {/* Panel thương hiệu bên trái (Desktop >= 1024px) */}
         <section
-          aria-label="Giới thiệu ứng dụng"
+          aria-label={t("app.title")}
           className="relative hidden flex-col justify-between overflow-hidden p-10 text-white lg:col-span-5 lg:flex"
           style={{
             backgroundImage:
               "radial-gradient(circle at 18% 15%, rgb(167 154 255 / 0.45) 0%, transparent 45%), radial-gradient(circle at 88% 85%, rgb(139 123 242 / 0.45) 0%, transparent 50%), linear-gradient(155deg, #6C5CE7 0%, #513FCA 52%, #3928A8 100%)",
           }}
         >
-          <div className="relative z-10 flex items-center gap-3">
-            <span
-              className="flex size-10 items-center justify-center rounded-xl bg-white/18 text-white backdrop-blur-xs"
-              aria-hidden="true"
-            >
-              <TrendingUp className="size-5" strokeWidth={2} />
-            </span>
-            <span className="text-base font-semibold tracking-[-0.01em]">
-              Chi tiêu cá nhân
-            </span>
-          </div>
+          <Link
+            to="/"
+            className="relative z-10 inline-flex w-fit items-center rounded-xl transition-opacity hover:opacity-90"
+          >
+            <BrandLogo
+              size="lg"
+              variant="inverse"
+              showTagline
+              tagline={isEn ? "Personal Finance" : "Tài chính cá nhân"}
+            />
+          </Link>
 
           <div className="relative z-10 my-10 space-y-6">
             <div>
               <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.015em] text-white">
-                Làm chủ dòng tiền cá nhân rõ ràng mỗi ngày.
+                {t("auth.heroTitle")}
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-white/85">
-                Mọi ví, giao dịch, hạn mức chi tiêu và mục tiêu tiết kiệm trong một
-                không gian gọn gàng.
+                {t("auth.heroDesc")}
               </p>
             </div>
 
@@ -79,7 +93,7 @@ export default function AuthLayout() {
           </div>
 
           <p className="relative z-10 text-xs text-white/70">
-            Personal Finance Web
+            FINP · Personal Finance Platform
           </p>
         </section>
 
@@ -87,15 +101,13 @@ export default function AuthLayout() {
         <main className="flex flex-col justify-center lg:col-span-7 lg:bg-shell lg:p-12">
           {/* Logo rút gọn cho mobile/tablet (< 1024px) */}
           <div className="mb-6 flex flex-col items-center gap-2.5 text-center lg:hidden">
-            <div
-              className="flex size-11 items-center justify-center rounded-2xl bg-brand-gradient text-white shadow-glow"
-              aria-hidden="true"
-            >
-              <TrendingUp className="size-5" strokeWidth={2} />
-            </div>
-            <h1 className="text-lg font-semibold tracking-[-0.01em] text-ink-primary">
-              Chi tiêu cá nhân
-            </h1>
+            <Link to="/" className="inline-flex items-center">
+              <BrandLogo
+                size="lg"
+                showTagline
+                tagline={isEn ? "Personal Finance" : "Tài chính cá nhân"}
+              />
+            </Link>
           </div>
 
           <div className="w-full rounded-[24px] bg-shell p-6 shadow-card sm:p-8 lg:mx-auto lg:max-w-[400px] lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none">

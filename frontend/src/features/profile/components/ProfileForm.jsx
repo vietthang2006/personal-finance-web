@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { Button, FormError, Input, Select } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { SUPPORTED_CURRENCIES } from "@/shared/lib/currencies";
 import { useAuth } from "@/features/auth";
 import { useUpdateProfile } from "../hooks";
 
 export default function ProfileForm() {
   const { user } = useAuth();
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const update = useUpdateProfile();
   const [form, setForm] = useState({
     full_name: user.full_name ?? "",
@@ -38,7 +41,9 @@ export default function ProfileForm() {
           if (err.details?.default_currency) {
             setCurrencyError(err.details.default_currency);
           } else if (err.status === 422) {
-            setCurrencyError("Mã tiền tệ này chưa được hỗ trợ");
+            setCurrencyError(
+              isEn ? "This currency code is not supported" : "Mã tiền tệ này chưa được hỗ trợ"
+            );
           } else {
             setError(err.message);
           }
@@ -51,10 +56,12 @@ export default function ProfileForm() {
     <form onSubmit={handleSubmit} noValidate>
       <div className="mb-5">
         <h2 className="text-lg font-semibold tracking-[-0.01em] text-ink-primary">
-          Thông tin cá nhân
+          {isEn ? "Personal Information" : "Thông tin cá nhân"}
         </h2>
         <p className="mt-0.5 text-[13px] text-ink-muted">
-          Cập nhật tên hiển thị và đơn vị tiền tệ quy đổi mặc định.
+          {isEn
+            ? "Update your display name and default reporting currency."
+            : "Cập nhật tên hiển thị và đơn vị tiền tệ quy đổi mặc định."}
         </p>
       </div>
 
@@ -63,14 +70,14 @@ export default function ProfileForm() {
       {saved && (
         <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-          <span>Đã lưu thay đổi.</span>
+          <span>{isEn ? "Changes saved." : "Đã lưu thay đổi."}</span>
         </p>
       )}
 
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         <Input label="Email" value={user.email} className="bg-shell" disabled readOnly />
         <Input
-          label="Tên đăng nhập"
+          label={isEn ? "Username" : "Tên đăng nhập"}
           value={user.username}
           className="bg-shell"
           disabled
@@ -80,7 +87,7 @@ export default function ProfileForm() {
 
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         <Input
-          label="Họ tên"
+          label={isEn ? "Full name" : "Họ tên"}
           name="full_name"
           className="bg-shell"
           value={form.full_name}
@@ -90,7 +97,7 @@ export default function ProfileForm() {
         <Select
           id="default_currency"
           name="default_currency"
-          label="Tiền tệ mặc định"
+          label={isEn ? "Default currency" : "Tiền tệ mặc định"}
           containerClassName="mb-4"
           className="bg-shell"
           value={form.default_currency}
@@ -107,7 +114,7 @@ export default function ProfileForm() {
 
       <div className="mt-2 flex justify-end">
         <Button type="submit" loading={update.isPending}>
-          Lưu thay đổi
+          {isEn ? "Save changes" : "Lưu thay đổi"}
         </Button>
       </div>
     </form>

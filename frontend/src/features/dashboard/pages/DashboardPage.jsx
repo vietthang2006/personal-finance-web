@@ -4,6 +4,7 @@ import { useAuth } from "@/features/auth";
 import { useGoals } from "@/features/goals";
 import { useImportBatches } from "@/features/imports";
 import { useCategories } from "@/features/transactions";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import AllocationChartSection from "../components/AllocationChartSection";
 import BudgetOverviewSection from "../components/BudgetOverviewSection";
 import CashflowChartSection from "../components/CashflowChartSection";
@@ -20,6 +21,7 @@ import {
 } from "../decimalMath";
 import {
   useCurrentMonthBudget,
+  useDashboardFxRates,
   useMonthlyTransactionsWindow,
   useRecentActivity,
 } from "../hooks";
@@ -30,6 +32,8 @@ function extractErrorMessage(error, fallback) {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { lang } = useI18n();
+  const isEn = lang === "en";
 
   const monthWindow = useMemo(() => getCurrentMonthWindow(), []);
 
@@ -120,10 +124,16 @@ export default function DashboardPage() {
     };
   }, [allAccounts, baseCurrency]);
 
+  const { rateByCurrency, isLoading: fxLoading } = useDashboardFxRates(
+    monthlyTxQuery.data?.items,
+    accountById,
+    baseCurrency
+  );
+
   const monthlyCashflow = useMemo(() => {
     const items = monthlyTxQuery.data?.items ?? [];
-    return aggregateCashflowByCurrency(items, accountById, baseCurrency);
-  }, [monthlyTxQuery.data?.items, accountById, baseCurrency]);
+    return aggregateCashflowByCurrency(items, accountById, baseCurrency, rateByCurrency);
+  }, [monthlyTxQuery.data?.items, accountById, baseCurrency, rateByCurrency]);
 
   const pendingImports = useMemo(() => {
     const batches = Array.isArray(importsQuery.data) ? importsQuery.data : [];
@@ -174,7 +184,7 @@ export default function DashboardPage() {
         accountsError={accountsQuery.isError}
         onRetryAccounts={() => accountsQuery.refetch()}
         cashflow={monthlyCashflow}
-        cashflowLoading={monthlyTxQuery.isLoading}
+        cashflowLoading={monthlyTxQuery.isLoading || fxLoading}
         cashflowError={monthlyTxQuery.isError}
         onRetryCashflow={() => monthlyTxQuery.refetch()}
         isCashflowTruncated={Boolean(monthlyTxQuery.data?.isTruncated)}
@@ -186,13 +196,16 @@ export default function DashboardPage() {
           <CashflowChartSection
             items={monthlyTxQuery.data?.items}
             accountById={accountById}
+            rateByCurrency={rateByCurrency}
             currency={baseCurrency}
             monthWindow={monthWindow}
-            isLoading={monthlyTxQuery.isLoading || accountsQuery.isLoading}
+            isLoading={monthlyTxQuery.isLoading || accountsQuery.isLoading || fxLoading}
             isError={monthlyTxQuery.isError}
             errorMessage={extractErrorMessage(
               monthlyTxQuery.error,
-              "Không thể tải dữ liệu biểu đồ dòng tiền trong tháng."
+              isEn
+                ? "Could not load monthly cashflow chart data."
+                : "Không thể tải dữ liệu biểu đồ dòng tiền trong tháng."
             )}
             onRetry={() => monthlyTxQuery.refetch()}
           />
@@ -203,25 +216,30 @@ export default function DashboardPage() {
             transactions={monthlyTxQuery.data?.items}
             accounts={accountsSummary.activeAccounts}
             accountById={accountById}
+            rateByCurrency={rateByCurrency}
             categoryById={categoryById}
             currency={baseCurrency}
             monthLabel={monthWindow.monthLabel}
             isLoadingTx={
-              monthlyTxQuery.isLoading ||
+              monthlyTxQuery.isLoading || fxLoading ||
               accountsQuery.isLoading ||
               categoriesQuery.isLoading
             }
             isErrorTx={monthlyTxQuery.isError}
             errorTxMessage={extractErrorMessage(
               monthlyTxQuery.error,
-              "Không thể tải cơ cấu chi tiêu trong tháng."
+              isEn
+                ? "Could not load monthly spending breakdown."
+                : "Không thể tải cơ cấu chi tiêu trong tháng."
             )}
             onRetryTx={() => monthlyTxQuery.refetch()}
             isLoadingAccounts={accountsQuery.isLoading}
             isErrorAccounts={accountsQuery.isError}
             errorAccountsMessage={extractErrorMessage(
               accountsQuery.error,
-              "Không thể tải phân bổ tài sản theo ví."
+              isEn
+                ? "Could not load asset allocation by wallet."
+                : "Không thể tải phân bổ tài sản theo ví."
             )}
             onRetryAccounts={() => accountsQuery.refetch()}
           />
@@ -240,7 +258,9 @@ export default function DashboardPage() {
             isError={recentActivity.isError}
             errorMessage={extractErrorMessage(
               recentActivity.error,
-              "Không thể tải danh sách giao dịch gần đây."
+              isEn
+                ? "Could not load recent transactions."
+                : "Không thể tải danh sách giao dịch gần đây."
             )}
             onRetry={() => recentActivity.refetch()}
           />
@@ -256,7 +276,9 @@ export default function DashboardPage() {
             isError={monthBudget.isError}
             errorMessage={extractErrorMessage(
               monthBudget.error,
-              "Không thể tải tiến độ ngân sách tháng này."
+              isEn
+                ? "Could not load this month's budget progress."
+                : "Không thể tải tiến độ ngân sách tháng này."
             )}
             onRetry={() => monthBudget.refetch()}
           />
@@ -270,7 +292,9 @@ export default function DashboardPage() {
             isError={goalsQuery.isError}
             errorMessage={extractErrorMessage(
               goalsQuery.error,
-              "Không thể tải danh sách mục tiêu tiết kiệm."
+              isEn
+                ? "Could not load savings goals."
+                : "Không thể tải danh sách mục tiêu tiết kiệm."
             )}
             onRetry={() => goalsQuery.refetch()}
           />

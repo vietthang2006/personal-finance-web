@@ -91,6 +91,18 @@ class AccountServiceTests(unittest.TestCase):
         with self.assertRaises(AccountConflictError):
             self.service.update_account(self.user_id, self.account_id, update_data)
 
+    def test_update_account_opening_balance_persists_when_no_transactions(self) -> None:
+        self.service.account_repo.has_transactions.return_value = False
+        self.account.allow_negative = False
+        update_data = AccountUpdate(opening_balance=Decimal("1250000.00"))
+
+        updated = self.service.update_account(self.user_id, self.account_id, update_data)
+
+        self.assertEqual(updated.opening_balance, Decimal("1250000.00"))
+        self.assertEqual(updated.current_balance, Decimal("1250000.00"))
+        self.service.history_repo.upsert_snapshot.assert_called_once()
+        self.service.account_repo.commit.assert_called_once()
+
     def test_credit_limit_cannot_be_lower_than_current_card_debt(self) -> None:
         self.account.kind = "credit_card"
         self.account.current_balance = Decimal("-50000.00")

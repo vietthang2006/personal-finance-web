@@ -2,25 +2,25 @@ const STATUS_PALETTE = {
   brand: {
     activeStart: "#8B7BF2",
     activeEnd: "#5B49D6",
-    inactive: "#E9E5FB",
+    inactive: "var(--color-brand-100)",
     valueClass: "text-ink-primary",
   },
   income: {
     activeStart: "#10B981",
     activeEnd: "#046C4E",
-    inactive: "#DDF3E6",
+    inactive: "var(--color-income-bg)",
     valueClass: "text-income",
   },
   warning: {
     activeStart: "#F59E0B",
     activeEnd: "#B45309",
-    inactive: "#FEF3C7",
+    inactive: "var(--color-warning-bg)",
     valueClass: "text-warning",
   },
   danger: {
     activeStart: "#EF4444",
     activeEnd: "#B91C1C",
-    inactive: "#FEE2E2",
+    inactive: "var(--color-danger-bg)",
     valueClass: "text-danger",
   },
 };

@@ -13,6 +13,7 @@ import {
   Select,
   Spinner,
 } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { TRANSACTION_KINDS } from "../constants";
 import { transactionErrorMessage } from "../errorMessages";
 import {
@@ -24,13 +25,9 @@ import {
   useUpdateSubcategory,
 } from "../hooks";
 
-const KIND_FILTER_OPTIONS = [
-  { value: "", label: "Tất cả" },
-  { value: "expense", label: "Chi tiêu" },
-  { value: "income", label: "Thu nhập" },
-];
-
 function SubcategoryItem({ categoryId, subcategory, onError }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [isEditing, setIsEditing] = useState(false);
   const [draftName, setDraftName] = useState(subcategory.name);
   const updateSubMutation = useUpdateSubcategory();
@@ -123,7 +120,9 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
       <span className="font-medium text-ink-primary">
         {subcategory.name}
         {!subcategory.is_active && (
-          <span className="ml-1 text-ink-muted">(đã ẩn)</span>
+          <span className="ml-1 text-ink-muted">
+            {isEn ? "(hidden)" : "(đã ẩn)"}
+          </span>
         )}
       </span>
 
@@ -139,7 +138,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
             }}
             className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
           >
-            Sửa
+            {isEn ? "Edit" : "Sửa"}
           </button>
 
           <button
@@ -148,17 +147,27 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
             onClick={handleToggleActive}
             className="cursor-pointer text-xs font-medium text-ink-secondary hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-brand-600 disabled:opacity-50"
           >
-            {subcategory.is_active ? "Ẩn" : "Hiện"}
+            {subcategory.is_active
+              ? isEn
+                ? "Hide"
+                : "Ẩn"
+              : isEn
+                ? "Show"
+                : "Hiện"}
           </button>
         </>
       ) : (
-        <span className="text-[11px] text-ink-muted">Mặc định</span>
+        <span className="text-[11px] text-ink-muted">
+          {isEn ? "Default" : "Mặc định"}
+        </span>
       )}
     </div>
   );
 }
 
 function CategoryRow({ category, onEdit }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [expanded, setExpanded] = useState(false);
   const [subName, setSubName] = useState("");
   const [subError, setSubError] = useState("");
@@ -214,13 +223,21 @@ function CategoryRow({ category, onEdit }) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-ink-primary">{category.name}</span>
               <Badge variant={isExpense ? "expense" : "income"}>
-                {isExpense ? "Chi tiêu" : "Thu nhập"}
+                {isExpense
+                  ? isEn
+                    ? "Expense"
+                    : "Chi tiêu"
+                  : isEn
+                    ? "Income"
+                    : "Thu nhập"}
               </Badge>
-              {!category.is_active && <Badge variant="neutral">Đã ẩn</Badge>}
+              {!category.is_active && (
+                <Badge variant="neutral">{isEn ? "Hidden" : "Đã ẩn"}</Badge>
+              )}
             </div>
 
             <p className="mt-0.5 text-xs text-ink-muted">
-              {isSystem ? "Hệ thống" : "Cá nhân"}
+              {isSystem ? (isEn ? "System" : "Hệ thống") : isEn ? "Personal" : "Cá nhân"}
               {category.code ? ` · ${category.code}` : ""}
             </p>
           </div>
@@ -237,13 +254,21 @@ function CategoryRow({ category, onEdit }) {
             ) : (
               <ChevronDown className="size-3.5" strokeWidth={2} aria-hidden="true" />
             )}
-            <span>{expanded ? "Thu gọn" : "Danh mục con"}</span>
+            <span>
+              {expanded
+                ? isEn
+                  ? "Collapse"
+                  : "Thu gọn"
+                : isEn
+                  ? "Subcategories"
+                  : "Danh mục con"}
+            </span>
           </Button>
           {!isSystem && (
             <>
               <Button variant="ghost" size="sm" onClick={() => onEdit(category)}>
                 <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Sửa</span>
+                <span>{isEn ? "Edit" : "Sửa"}</span>
               </Button>
               <Button
                 variant="ghost"
@@ -251,7 +276,13 @@ function CategoryRow({ category, onEdit }) {
                 loading={updateCatMutation.isPending}
                 onClick={handleToggleActive}
               >
-                {category.is_active ? "Ẩn" : "Hiện"}
+                {category.is_active
+                  ? isEn
+                    ? "Hide"
+                    : "Ẩn"
+                  : isEn
+                    ? "Show"
+                    : "Hiện"}
               </Button>
             </>
           )}
@@ -261,11 +292,13 @@ function CategoryRow({ category, onEdit }) {
       {expanded && (
         <div className="mt-4 rounded-2xl bg-brand-50/70 p-4">
           {isLoading ? (
-            <Spinner label="Đang tải danh mục con…" />
+            <Spinner label={isEn ? "Loading subcategories…" : "Đang tải danh mục con…"} />
           ) : (
             <div className="space-y-3">
               {subcategories.length === 0 ? (
-                <p className="text-xs text-ink-muted">Chưa có danh mục con nào.</p>
+                <p className="text-xs text-ink-muted">
+                  {isEn ? "No subcategories yet." : "Chưa có danh mục con nào."}
+                </p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {subcategories.map((sub) => (
@@ -287,7 +320,7 @@ function CategoryRow({ category, onEdit }) {
                   value={subName}
                   onChange={(e) => setSubName(e.target.value)}
                   maxLength={80}
-                  placeholder="Tên danh mục con mới…"
+                  placeholder={isEn ? "New subcategory name…" : "Tên danh mục con mới…"}
                   className="h-9 min-w-52 flex-1 rounded-full border border-border-strong/70 bg-shell px-4 text-xs text-ink-primary placeholder:text-ink-muted focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
                 />
                 <Button
@@ -298,7 +331,7 @@ function CategoryRow({ category, onEdit }) {
                   disabled={!subName.trim()}
                 >
                   <Plus className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                  <span>Thêm mục con</span>
+                  <span>{isEn ? "Add subcategory" : "Thêm mục con"}</span>
                 </Button>
               </form>
             </div>
@@ -312,6 +345,8 @@ function CategoryRow({ category, onEdit }) {
 const CODE_RE = /^[a-z0-9_]{2,50}$/;
 
 export default function CategoriesTab() {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [kindFilter, setKindFilter] = useState("");
   const [includeInactive, setIncludeInactive] = useState(false);
 
@@ -359,13 +394,19 @@ export default function CategoriesTab() {
     setFormError("");
     const trimmed = name.trim();
     if (!trimmed) {
-      setFormError("Vui lòng nhập tên danh mục");
+      setFormError(
+        isEn ? "Please enter a category name" : "Vui lòng nhập tên danh mục"
+      );
       return;
     }
 
     const normalizedCode = code.trim().toLowerCase();
     if (!editing && normalizedCode && !CODE_RE.test(normalizedCode)) {
-      setFormError("Mã code phải từ 2–50 ký tự gồm chữ thường, số hoặc dấu gạch dưới (_)");
+      setFormError(
+        isEn
+          ? "Code must be 2–50 characters using lowercase letters, digits, or underscores (_)"
+          : "Mã code phải từ 2–50 ký tự gồm chữ thường, số hoặc dấu gạch dưới (_)"
+      );
       return;
     }
 
@@ -400,14 +441,24 @@ export default function CategoriesTab() {
     <div className="space-y-5">
       <Card as="form" onSubmit={handleSubmit} tint="default" padding="md">
         <h3 className="mb-4 text-base font-semibold tracking-[-0.01em] text-ink-primary">
-          {editing ? `Sửa danh mục: ${editing.name}` : "Tạo danh mục cá nhân mới"}
+          {editing
+            ? isEn
+              ? `Edit category: ${editing.name}`
+              : `Sửa danh mục: ${editing.name}`
+            : isEn
+              ? "Create personal category"
+              : "Tạo danh mục cá nhân mới"}
         </h3>
         <FormError message={formError} />
         <div className="grid grid-cols-1 items-end gap-3.5 sm:grid-cols-5">
           <div className="sm:col-span-2">
             <Input
-              label="Tên danh mục *"
-              placeholder="Ví dụ: Cafe, Thú cưng, Thưởng…"
+              label={isEn ? "Category name *" : "Tên danh mục *"}
+              placeholder={
+                isEn
+                  ? "e.g. Coffee, Pets, Bonus…"
+                  : "Ví dụ: Cafe, Thú cưng, Thưởng…"
+              }
               className="bg-shell"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -415,8 +466,8 @@ export default function CategoriesTab() {
           </div>
           <div>
             <Input
-              label="Mã code (tùy chọn)"
-              placeholder="vd: pet_care"
+              label={isEn ? "Code (optional)" : "Mã code (tùy chọn)"}
+              placeholder={isEn ? "e.g. pet_care" : "vd: pet_care"}
               className="bg-shell"
               value={code}
               disabled={Boolean(editing)}
@@ -426,7 +477,7 @@ export default function CategoriesTab() {
           <div>
             <Select
               id="cat-kind"
-              label="Loại"
+              label={isEn ? "Type" : "Loại"}
               containerClassName="mb-4"
               className="bg-shell"
               value={kind}
@@ -435,15 +486,15 @@ export default function CategoriesTab() {
             >
               {TRANSACTION_KINDS.map((k) => (
                 <option key={k.value} value={k.value}>
-                  {k.label}
+                  {isEn ? (k.value === "expense" ? "Expense" : "Income") : k.label}
                 </option>
               ))}
             </Select>
           </div>
           <div>
             <Input
-              label="Ký hiệu (tùy chọn)"
-              placeholder="Tùy chọn"
+              label={isEn ? "Icon (optional)" : "Ký hiệu (tùy chọn)"}
+              placeholder={isEn ? "Optional" : "Tùy chọn"}
               className="bg-shell"
               value={icon}
               onChange={(e) => setIcon(e.target.value)}
@@ -453,7 +504,7 @@ export default function CategoriesTab() {
         <div className="flex justify-end gap-2.5">
           {editing && (
             <Button variant="secondary" onClick={resetForm}>
-              Hủy sửa
+              {isEn ? "Cancel" : "Hủy sửa"}
             </Button>
           )}
           <Button
@@ -461,16 +512,28 @@ export default function CategoriesTab() {
             loading={createMutation.isPending || updateMutation.isPending}
           >
             <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-            <span>{editing ? "Lưu thay đổi" : "Thêm danh mục"}</span>
+            <span>
+              {editing
+                ? isEn
+                  ? "Save changes"
+                  : "Lưu thay đổi"
+                : isEn
+                  ? "Add category"
+                  : "Thêm danh mục"}
+            </span>
           </Button>
         </div>
       </Card>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
-          ariaLabel="Lọc danh mục theo loại"
+          ariaLabel={isEn ? "Filter categories by type" : "Lọc danh mục theo loại"}
           size="sm"
-          options={KIND_FILTER_OPTIONS}
+          options={[
+            { value: "", label: isEn ? "All" : "Tất cả" },
+            { value: "expense", label: isEn ? "Expense" : "Chi tiêu" },
+            { value: "income", label: isEn ? "Income" : "Thu nhập" },
+          ]}
           value={kindFilter}
           onChange={setKindFilter}
         />
@@ -482,16 +545,18 @@ export default function CategoriesTab() {
             onChange={(e) => setIncludeInactive(e.target.checked)}
             className="size-3.5 rounded accent-brand-600"
           />
-          <span>Hiện danh mục đã ẩn</span>
+          <span>{isEn ? "Show hidden categories" : "Hiện danh mục đã ẩn"}</span>
         </label>
       </div>
 
-      {isLoading && <Spinner label="Đang tải danh mục…" />}
+      {isLoading && (
+        <Spinner label={isEn ? "Loading categories…" : "Đang tải danh mục…"} />
+      )}
       {isError && (
         <ErrorState message={transactionErrorMessage(error)} onRetry={() => refetch()} />
       )}
       {!isLoading && !isError && categories.length === 0 && (
-        <EmptyState text="Không có danh mục nào." />
+        <EmptyState text={isEn ? "No categories found." : "Không có danh mục nào."} />
       )}
       {!isLoading && !isError && categories.length > 0 && (
         <Card tint="default" padding="none" className="divide-y divide-border-soft/60">

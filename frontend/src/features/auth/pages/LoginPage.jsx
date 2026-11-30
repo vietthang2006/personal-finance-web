@@ -3,11 +3,13 @@ import { Link, useLocation } from "react-router-dom";
 import { Check } from "lucide-react";
 import { Button, FormError, Input, RateLimitBanner } from "@/shared/components";
 import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { useAuth } from "../authContext";
 import { loginErrorMessage } from "../errorMessages";
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { t } = useI18n();
   const location = useLocation();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
@@ -35,23 +37,23 @@ export default function LoginPage() {
     <form onSubmit={handleSubmit}>
       <div className="mb-6">
         <h2 className="text-2xl font-semibold tracking-[-0.015em] text-ink-primary">
-          Đăng nhập
+          {t("auth.loginTitle")}
         </h2>
         <p className="mt-1.5 text-[13px] text-ink-muted">
-          Đăng nhập để tiếp tục quản lý ví, giao dịch và ngân sách của bạn.
+          {t("auth.loginSubtitle")}
         </p>
       </div>
 
       {location.state?.resetDone && (
         <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-xs font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-          <span>Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</span>
+          <span>{t("auth.resetDoneNotice")}</span>
         </p>
       )}
       {location.state?.passwordChanged && (
         <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-xs font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-          <span>Đã đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.</span>
+          <span>{t("auth.passwordChangedNotice")}</span>
         </p>
       )}
 
@@ -59,18 +61,18 @@ export default function LoginPage() {
       <FormError message={error} />
 
       <Input
-        label="Email"
+        label={t("auth.emailOrUsername")}
         name="email"
-        type="email"
-        autoComplete="email"
+        type="text"
+        autoComplete="username"
         spellCheck={false}
-        placeholder="ban@example.com"
+        placeholder={t("auth.emailOrUsernamePlaceholder")}
         value={form.email}
         onChange={onChange}
         required
       />
       <Input
-        label="Mật khẩu"
+        label={t("auth.password")}
         name="password"
         type="password"
         maxLength={72}
@@ -85,21 +87,21 @@ export default function LoginPage() {
           to="/forgot-password"
           className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
-          Quên mật khẩu?
+          {t("auth.forgotPasswordLink")}
         </Link>
       </div>
 
       <Button type="submit" block loading={submitting} disabled={isCoolingDown}>
-        Đăng nhập
+        {t("auth.loginButton")}
       </Button>
 
       <p className="mt-6 border-t border-border-soft pt-5 text-center text-[13px] text-ink-secondary">
-        Chưa có tài khoản?{" "}
+        {t("auth.noAccount")}{" "}
         <Link
           to="/register"
           className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
-          Đăng ký ngay
+          {t("auth.registerNow")}
         </Link>
       </p>
     </form>

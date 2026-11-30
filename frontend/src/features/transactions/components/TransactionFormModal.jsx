@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Lock } from "lucide-react";
 import { Button, FormError, Input, Modal, Select } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { todayISODate, TRANSACTION_KINDS } from "../constants";
 import { transactionErrorMessage } from "../errorMessages";
@@ -116,15 +117,23 @@ export default function TransactionFormModal({
 
   function validate() {
     const errs = {};
-    if (!form.account_id) errs.account_id = "Vui lòng chọn ví";
+    if (!form.account_id) {
+      errs.account_id = isEn ? "Please select a wallet" : "Vui lòng chọn ví";
+    }
     const amt = Number(form.amount);
     if (!form.amount || Number.isNaN(amt) || amt <= 0) {
-      errs.amount = "Số tiền phải lớn hơn 0";
+      errs.amount = isEn
+        ? "Amount must be greater than 0"
+        : "Số tiền phải lớn hơn 0";
     }
     if (!form.transaction_date) {
-      errs.transaction_date = "Vui lòng chọn ngày giao dịch";
+      errs.transaction_date = isEn
+        ? "Please select a transaction date"
+        : "Vui lòng chọn ngày giao dịch";
     } else if (form.transaction_date > todayISODate()) {
-      errs.transaction_date = "Ngày giao dịch không được ở tương lai";
+      errs.transaction_date = isEn
+        ? "Transaction date cannot be in the future"
+        : "Ngày giao dịch không được ở tương lai";
     }
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
@@ -208,9 +217,20 @@ export default function TransactionFormModal({
     );
   }
 
+  const { lang } = useI18n();
+  const isEn = lang === "en";
+
   return (
     <Modal
-      title={isEdit ? "Chỉnh sửa giao dịch" : "Thêm giao dịch mới"}
+      title={
+        isEdit
+          ? isEn
+            ? "Edit transaction"
+            : "Chỉnh sửa giao dịch"
+          : isEn
+            ? "Add new transaction"
+            : "Thêm giao dịch mới"
+      }
       titleId="tx-form-title"
       size="md"
       onClose={onClose}
@@ -220,8 +240,17 @@ export default function TransactionFormModal({
         <div className="mb-4 flex items-start gap-2.5 rounded-2xl bg-warning-bg px-4 py-3 text-xs text-warning">
           <Lock className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <p className="leading-relaxed">
-            Giao dịch thuộc nguồn <strong>{transaction.source}</strong> nên chỉ được phép
-            chỉnh sửa danh mục, ngày, nhà cung cấp, mô tả hoặc nhãn.
+            {isEn ? (
+              <>
+                This transaction is linked to <strong>{transaction.source}</strong>. Only
+                category, date, merchant, note, or tags can be edited.
+              </>
+            ) : (
+              <>
+                Giao dịch thuộc nguồn <strong>{transaction.source}</strong> nên chỉ được phép
+                chỉnh sửa danh mục, ngày, nhà cung cấp, mô tả hoặc nhãn.
+              </>
+            )}
           </p>
         </div>
       )}
@@ -233,14 +262,14 @@ export default function TransactionFormModal({
           <Select
             id="tx-kind"
             name="kind"
-            label="Loại giao dịch *"
+            label={isEn ? "Transaction type *" : "Loại giao dịch *"}
             value={form.kind}
             onChange={onChange}
             disabled={isLockedSource}
           >
             {TRANSACTION_KINDS.map((k) => (
               <option key={k.value} value={k.value}>
-                {k.label}
+                {isEn ? (k.value === "expense" ? "Expense" : "Income") : k.label}
               </option>
             ))}
           </Select>
@@ -248,13 +277,13 @@ export default function TransactionFormModal({
           <Select
             id="tx-account"
             name="account_id"
-            label="Ví / Tài khoản *"
+            label={isEn ? "Wallet / Account *" : "Ví / Tài khoản *"}
             value={form.account_id}
             onChange={onChange}
             disabled={isLockedSource}
             error={fieldErrors.account_id}
           >
-            <option value="">-- Chọn ví --</option>
+            <option value="">{isEn ? "-- Select wallet --" : "-- Chọn ví --"}</option>
             {activeAccounts.map((acc) => (
               <option key={acc.id} value={acc.id}>
                 {acc.name} ({formatMoney(acc.current_balance, acc.currency_code)})
@@ -265,7 +294,7 @@ export default function TransactionFormModal({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            label="Số tiền *"
+            label={isEn ? "Amount *" : "Số tiền *"}
             name="amount"
             type="number"
             min="0.01"
@@ -276,7 +305,7 @@ export default function TransactionFormModal({
             error={fieldErrors.amount}
           />
           <Input
-            label="Ngày giao dịch *"
+            label={isEn ? "Transaction date *" : "Ngày giao dịch *"}
             name="transaction_date"
             type="date"
             max={todayISODate()}
@@ -290,11 +319,11 @@ export default function TransactionFormModal({
           <Select
             id="tx-category"
             name="category_id"
-            label="Danh mục"
+            label={isEn ? "Category" : "Danh mục"}
             value={form.category_id}
             onChange={onChange}
           >
-            <option value="">-- Không chọn --</option>
+            <option value="">{isEn ? "-- None --" : "-- Không chọn --"}</option>
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
                 {cat.icon ? `${cat.icon} ` : ""}
@@ -306,12 +335,12 @@ export default function TransactionFormModal({
           <Select
             id="tx-subcategory"
             name="subcategory_id"
-            label="Danh mục con"
+            label={isEn ? "Subcategory" : "Danh mục con"}
             value={form.subcategory_id}
             onChange={onChange}
             disabled={!form.category_id}
           >
-            <option value="">-- Không chọn --</option>
+            <option value="">{isEn ? "-- None --" : "-- Không chọn --"}</option>
             {subcategories.map((sub) => (
               <option key={sub.id} value={sub.id}>
                 {sub.name}
@@ -321,16 +350,20 @@ export default function TransactionFormModal({
         </div>
 
         <Input
-          label="Đối tác / Cửa hàng (tùy chọn)"
+          label={isEn ? "Merchant / Store (optional)" : "Đối tác / Cửa hàng (tùy chọn)"}
           name="merchant"
-          placeholder="Ví dụ: Grab, Highlands, Siêu thị…"
+          placeholder={
+            isEn
+              ? "e.g. Grab, Coffee shop, Supermarket…"
+              : "Ví dụ: Grab, Highlands, Siêu thị…"
+          }
           value={form.merchant}
           onChange={onChange}
         />
 
         <div className="mb-4 flex flex-col gap-1.5">
           <label htmlFor="tx-desc" className="text-[13px] font-medium text-ink-primary">
-            Ghi chú (tùy chọn)
+            {isEn ? "Note (optional)" : "Ghi chú (tùy chọn)"}
           </label>
           <textarea
             id="tx-desc"
@@ -338,7 +371,9 @@ export default function TransactionFormModal({
             rows={2}
             value={form.description}
             onChange={onChange}
-            placeholder="Nội dung chi tiết giao dịch…"
+            placeholder={
+              isEn ? "Detailed transaction note…" : "Nội dung chi tiết giao dịch…"
+            }
             className="rounded-[14px] border border-border-strong/70 bg-surface px-3.5 py-2.5 text-sm text-ink-primary transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-ink-muted hover:border-brand-200 focus:bg-shell focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
           />
         </div>
@@ -346,7 +381,7 @@ export default function TransactionFormModal({
         {tags.length > 0 && (
           <div className="mb-4">
             <p className="mb-2 text-[13px] font-medium text-ink-primary">
-              Nhãn ({selectedTagIds.length}/10)
+              {isEn ? "Tags" : "Nhãn"} ({selectedTagIds.length}/10)
             </p>
             <div className="flex flex-wrap gap-2">
               {tags.map((tag) => {
@@ -379,10 +414,16 @@ export default function TransactionFormModal({
 
         <div className="mt-6 flex justify-end gap-2.5 border-t border-border-soft pt-4">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Hủy
+            {isEn ? "Cancel" : "Hủy"}
           </Button>
           <Button type="submit" loading={isSubmitting}>
-            {isEdit ? "Lưu thay đổi" : "Tạo giao dịch"}
+            {isEdit
+              ? isEn
+                ? "Save changes"
+                : "Lưu thay đổi"
+              : isEn
+                ? "Create transaction"
+                : "Tạo giao dịch"}
           </Button>
         </div>
       </form>

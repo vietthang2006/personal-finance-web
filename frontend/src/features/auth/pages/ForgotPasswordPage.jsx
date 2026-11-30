@@ -3,10 +3,12 @@ import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
 import { Button, FormError, Input, RateLimitBanner } from "@/shared/components";
 import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import * as authApi from "../api";
 import { forgotPasswordErrorMessage } from "../errorMessages";
 
 export default function ForgotPasswordPage() {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -19,8 +21,8 @@ export default function ForgotPasswordPage() {
     setError("");
     setSubmitting(true);
     try {
-      const res = await authApi.forgotPassword(email.trim());
-      setMessage(res?.message ?? "Nếu email hợp lệ, hướng dẫn đặt lại mật khẩu đã được gửi.");
+      await authApi.forgotPassword(email.trim());
+      setMessage(t("auth.forgotSent"));
     } catch (err) {
       if (!startFromError(err)) {
         setError(forgotPasswordErrorMessage(err));
@@ -42,7 +44,7 @@ export default function ForgotPasswordPage() {
             to="/login"
             className="text-[13px] font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
-            Quay lại đăng nhập
+            {t("auth.backToLogin")}
           </Link>
         </div>
       </div>
@@ -53,34 +55,34 @@ export default function ForgotPasswordPage() {
     <form onSubmit={handleSubmit}>
       <div className="mb-6">
         <h2 className="text-2xl font-semibold tracking-[-0.015em] text-ink-primary">
-          Quên mật khẩu
+          {t("auth.forgotTitle")}
         </h2>
         <p className="mt-1.5 text-[13px] text-ink-muted">
-          Nhập email của bạn, chúng tôi sẽ gửi hướng dẫn đặt lại mật khẩu.
+          {t("auth.forgotSubtitle")}
         </p>
       </div>
 
       <RateLimitBanner message={cooldownMessage} />
       <FormError message={error} />
       <Input
-        label="Email"
+        label={t("auth.email")}
         type="email"
         autoComplete="email"
         spellCheck={false}
-        placeholder="ban@example.com"
+        placeholder={t("auth.emailPlaceholder")}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         required
       />
       <Button type="submit" block loading={submitting} disabled={isCoolingDown}>
-        Gửi hướng dẫn
+        {t("auth.forgotButton")}
       </Button>
       <p className="mt-6 border-t border-border-soft pt-5 text-center text-[13px]">
         <Link
           to="/login"
           className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
-          Quay lại đăng nhập
+          {t("auth.backToLogin")}
         </Link>
       </p>
     </form>

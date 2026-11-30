@@ -29,6 +29,7 @@ openpyxl==3.1.5                 # engine đọc .xlsx cho pandas
 python-dateutil==2.9.0.post0    # relativedelta cho công thức F4 (ngày chạy định kỳ)
 tzdata==2026.5                  # múi giờ user (BR-T02) trong image slim
 httpx==0.28.1                   # gọi API tỷ giá (W14); cũng là phụ thuộc của TestClient
+defusedxml==0.7.1               # parse XML tỷ giá an toàn (chống XXE / XML bomb)
 
 # --- Job nền ---
 APScheduler==3.11.3             # lịch 00:05, 00:10, ... (W19); KHÔNG nâng lên 4.x (API khác)

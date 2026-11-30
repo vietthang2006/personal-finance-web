@@ -58,6 +58,11 @@ class TransactionRepository(BaseRepository[Transaction]):
         self.db.flush()
         return transaction
 
+    def update(self, transaction: Transaction) -> Transaction:
+        self.db.add(transaction)
+        self.db.flush()
+        return transaction
+
     def delete_transaction(self, transaction: Transaction) -> None:
         self.db.delete(transaction)
         self.db.flush()

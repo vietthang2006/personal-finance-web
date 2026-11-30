@@ -175,6 +175,30 @@ class AccountService:
                     status_code=409,
                     message="Cannot modify opening balance because transaction history exists",
                 )
+        else:
+            if data.kind is not None and data.kind != account.kind:
+                account.kind = data.kind
+                if account.kind == "credit_card":
+                    account.allow_negative = True
+            if data.currency_code is not None:
+                next_currency = data.currency_code.upper()
+                if next_currency != account.currency_code:
+                    if not self.currency_repo.exists(next_currency):
+                        raise AccountValidationError(f"Unsupported currency: {next_currency}")
+                    account.currency_code = next_currency
+            if data.opening_balance is not None and data.opening_balance != account.opening_balance:
+                if not account.allow_negative and data.opening_balance < Decimal("0"):
+                    raise AccountValidationError(
+                        "opening_balance cannot be negative for this account type"
+                    )
+                account.opening_balance = data.opening_balance
+                account.current_balance = data.opening_balance
+                if getattr(self, "history_repo", None) is not None:
+                    self.history_repo.upsert_snapshot(
+                        account.id,
+                        datetime.now(timezone.utc).date(),
+                        account.current_balance,
+                    )
 
         if data.name is not None and data.name.strip().lower() != account.name.strip().lower():
             if self.account_repo.exists_by_name(user_id, data.name, exclude_id=account.id):

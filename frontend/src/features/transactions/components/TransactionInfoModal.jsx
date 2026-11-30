@@ -9,6 +9,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { Avatar, Badge, Button, FormError, Modal, Spinner } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate, formatDateTime } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { downloadAttachment } from "../api";
@@ -29,6 +30,8 @@ export default function TransactionInfoModal({
   onEdit,
   onOpenAttachments,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [downloadError, setDownloadError] = useState("");
   const [downloadingId, setDownloadingId] = useState(null);
 
@@ -58,7 +61,12 @@ export default function TransactionInfoModal({
     try {
       await downloadAttachment(txId, att.id, att.file_name);
     } catch (err) {
-      setDownloadError(err?.message || "Không thể tải hóa đơn đính kèm.");
+      setDownloadError(
+        err?.message ||
+          (isEn
+            ? "Could not download receipt attachment."
+            : "Không thể tải hóa đơn đính kèm.")
+      );
     } finally {
       setDownloadingId(null);
     }

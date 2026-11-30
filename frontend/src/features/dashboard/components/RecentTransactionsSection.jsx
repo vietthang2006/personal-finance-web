@@ -7,6 +7,7 @@ import {
   ReceiptText,
 } from "lucide-react";
 import { Avatar } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate, toISODate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
@@ -86,6 +87,8 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
   errorMessage,
   onRetry,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const groupedItems = useMemo(() => {
     const now = new Date();
     const todayISO = toISODate(now);
@@ -117,9 +120,13 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
 
   return (
     <SectionCard
-      title="Giao dịch gần đây"
-      subtitle="5 phát sinh mới nhất gồm thu, chi và chuyển khoản"
-      actionLabel="Xem tất cả"
+      title={isEn ? "Recent Transactions" : "Giao dịch gần đây"}
+      subtitle={
+        isEn
+          ? "Latest 5 entries across income, expenses, and transfers"
+          : "5 phát sinh mới nhất gồm thu, chi và chuyển khoản"
+      }
+      actionLabel={isEn ? "View all" : "Xem tất cả"}
       actionTo="/transactions"
       className="h-full"
     >
@@ -136,23 +143,25 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
             className="mb-3"
           />
           <p className="text-sm font-semibold text-ink-primary">
-            Chưa có giao dịch nào được ghi nhận
+            {isEn ? "No transactions recorded yet" : "Chưa có giao dịch nào được ghi nhận"}
           </p>
           <p className="mt-1 max-w-md text-[13px] leading-relaxed text-ink-secondary">
-            Bắt đầu ghi khoản thu/chi đầu tiên hoặc nhập sao kê CSV từ ngân hàng.
+            {isEn
+              ? "Record your first income/expense or import a CSV bank statement."
+              : "Bắt đầu ghi khoản thu/chi đầu tiên hoặc nhập sao kê CSV từ ngân hàng."}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
             <Link
               to="/transactions"
               className="inline-flex h-9 items-center justify-center rounded-full bg-brand-gradient px-4 text-[13px] font-semibold text-white shadow-glow transition-[background-color,box-shadow] duration-200 hover:bg-brand-gradient-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
-              Ghi giao dịch
+              {isEn ? "Add transaction" : "Ghi giao dịch"}
             </Link>
             <Link
               to="/imports"
               className="inline-flex h-9 items-center justify-center rounded-full bg-brand-100 px-4 text-[13px] font-semibold text-brand-700 transition-colors duration-200 hover:bg-brand-200/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
-              Nhập sao kê CSV
+              {isEn ? "Import CSV statement" : "Nhập sao kê CSV"}
             </Link>
           </div>
         </div>

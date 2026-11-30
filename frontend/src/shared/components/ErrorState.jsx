@@ -1,7 +1,12 @@
 import { AlertTriangle, RotateCcw } from "lucide-react";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import Button from "./Button";
 
-export default function ErrorState({ message = "Có lỗi xảy ra", onRetry }) {
+export default function ErrorState({ message, onRetry }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
+  const resolvedMessage = message ?? (isEn ? "An error occurred" : "Có lỗi xảy ra");
+
   return (
     <div
       className="flex flex-col items-center justify-center gap-3.5 rounded-[24px] bg-danger-bg/75 px-6 py-9 text-center"
@@ -13,7 +18,7 @@ export default function ErrorState({ message = "Có lỗi xảy ra", onRetry }) 
       >
         <AlertTriangle className="size-5" strokeWidth={1.75} />
       </div>
-      <p className="max-w-md text-sm font-medium text-danger">{message}</p>
+      <p className="max-w-md text-sm font-medium text-danger">{resolvedMessage}</p>
       {onRetry && (
         <Button
           variant="secondary"
@@ -22,7 +27,7 @@ export default function ErrorState({ message = "Có lỗi xảy ra", onRetry }) 
           onClick={onRetry}
         >
           <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>Thử lại</span>
+          <span>{isEn ? "Retry" : "Thử lại"}</span>
         </Button>
       )}
     </div>

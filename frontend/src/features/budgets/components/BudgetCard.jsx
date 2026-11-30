@@ -1,9 +1,23 @@
 import { AlertTriangle, Check, Pencil, Trash2, XCircle } from "lucide-react";
 import { Badge, Button, Card, RadialGauge } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import {
+  BASE_ENTITY_CURRENCY,
+  convertAmountDecimal,
+  useEntityFxRate,
+} from "@/shared/lib/fxConversion";
 import { PERIOD_TYPE_MAP } from "../constants";
 import { useBudgetProgress } from "../hooks";
+
+const PERIOD_TYPE_EN = {
+  monthly: "Monthly",
+  weekly: "Weekly",
+  quarterly: "Quarterly",
+  yearly: "Yearly",
+  custom: "Custom",
+};
 
 export default function BudgetCard({
   budget,
@@ -12,7 +26,19 @@ export default function BudgetCard({
   onEdit,
   onDelete,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const { data: progress, isLoading } = useBudgetProgress(budget.id);
+  const { originalCurrency, needsConversion, rate } = useEntityFxRate(
+    currency,
+    BASE_ENTITY_CURRENCY
+  );
+  const canConvert = needsConversion && Boolean(rate);
+  const formatConverted = (val) => {
+    if (!canConvert) return formatMoney(val, originalCurrency);
+    const converted = convertAmountDecimal(val, originalCurrency, currency, rate);
+    return formatMoney(converted ?? val, converted !== null ? currency : originalCurrency);
+  };
 
   const pctNum = progress ? Number(progress.overall_percent_used) : 0;
 
@@ -25,24 +51,41 @@ export default function BudgetCard({
   let gaugeStatus = "brand";
   let statusBadge = {
     variant: "income",
-    label: "Ổn",
+    label: isEn ? "On track" : "Ổn",
     icon: <Check strokeWidth={2.2} />,
   };
   if (pctNum >= 100 || exceededCount > 0) {
     gaugeStatus = "danger";
     statusBadge = {
       variant: "danger",
-      label: exceededCount > 0 ? `${exceededCount} vượt trần` : "Đã vượt",
+      label:
+        exceededCount > 0
+          ? isEn
+            ? `${exceededCount} exceeded`
+            : `${exceededCount} vượt trần`
+          : isEn
+            ? "Exceeded"
+            : "Đã vượt",
       icon: <XCircle strokeWidth={2} />,
     };
   } else if (pctNum >= 80 || warningCount > 0) {
     gaugeStatus = "warning";
     statusBadge = {
       variant: "warning",
-      label: warningCount > 0 ? `${warningCount} cảnh báo` : "Sắp chạm trần",
+      label:
+        warningCount > 0
+          ? isEn
+            ? `${warningCount} warning`
+            : `${warningCount} cảnh báo`
+          : isEn
+            ? "Near limit"
+            : "Sắp chạm trần",
       icon: <AlertTriangle strokeWidth={2} />,
     };
   }
+
+  const spentRaw = progress ? progress.total_spent : 0;
+  const remainingRaw = progress ? progress.total_remaining : budget.total_limit;
 
   return (
     <Card
@@ -59,7 +102,7 @@ export default function BudgetCard({
           ) : (
             <RadialGauge
               value={pctNum}
-              label="đã dùng"
+              label={isEn ? "used" : "đã dùng"}
               status={gaugeStatus}
               size={116}
               segments={30}
@@ -75,11 +118,14 @@ export default function BudgetCard({
                 {statusBadge.label}
               </Badge>
               {budget.status === "archived" && (
-                <Badge variant="neutral">Đã lưu trữ</Badge>
+                <Badge variant="neutral">{isEn ? "Archived" : "Đã lưu trữ"}</Badge>
               )}
               <span className="text-xs text-ink-muted">
-                {PERIOD_TYPE_MAP[budget.period_type] ?? budget.period_type} ·{" "}
-                {budget.categories?.length ?? 0} danh mục
+                {isEn
+                  ? (PERIOD_TYPE_EN[budget.period_type] ?? budget.period_type)
+                  : (PERIOD_TYPE_MAP[budget.period_type] ?? budget.period_type)}{" "}
+                · {budget.categories?.length ?? 0}{" "}
+                {isEn ? "categories" : "danh mục"}
               </span>
             </div>
 
@@ -92,24 +138,32 @@ export default function BudgetCard({
           </div>
 
           <div className="rounded-2xl bg-shell px-4 py-3">
-            <p className="text-xs text-ink-muted">Đã chi / Hạn mức</p>
+            <p className="text-xs text-ink-muted">
+              {isEn ? "Spent / Limit" : "Đã chi / Hạn mức"}
+            </p>
             <p className="mt-0.5 text-base font-semibold tracking-tight text-ink-primary tabular-nums">
-              {progress
-                ? formatMoney(progress.total_spent, currency)
-                : isLoading
-                  ? "…"
-                  : formatMoney(0, currency)}{" "}
+              {isLoading ? "…" : `${canConvert ? "≈ " : ""}${formatConverted(spentRaw)}`}{" "}
               <span className="text-xs font-normal text-ink-muted">
-                / {formatMoney(budget.total_limit, currency)}
+                / {formatConverted(budget.total_limit)}
               </span>
             </p>
+            {canConvert && !isLoading && (
+              <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                {isEn ? "Orig:" : "Gốc:"}{" "}
+                {formatMoney(spentRaw, originalCurrency)} /{" "}
+                {formatMoney(budget.total_limit, originalCurrency)}
+              </p>
+            )}
             <p className="mt-1 text-xs text-ink-secondary tabular-nums">
-              Còn lại:{" "}
+              {isEn ? "Remaining:" : "Còn lại:"}{" "}
               <strong className="font-semibold text-ink-primary">
-                {progress
-                  ? formatMoney(progress.total_remaining, currency)
-                  : formatMoney(budget.total_limit, currency)}
+                {formatConverted(remainingRaw)}
               </strong>
+              {canConvert && (
+                <span className="ml-1.5 text-[11px] text-ink-muted">
+                  ({formatMoney(remainingRaw, originalCurrency)})
+                </span>
+              )}
             </p>
           </div>
         </div>
@@ -121,21 +175,21 @@ export default function BudgetCard({
           size="sm"
           onClick={() => onViewDetail(budget)}
         >
-          Tiến độ & Phân bổ
+          {isEn ? "Progress & Allocation" : "Tiến độ & Phân bổ"}
         </Button>
         <Button variant="secondary" size="sm" onClick={() => onEdit(budget)}>
           <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>Sửa kỳ</span>
+          <span>{isEn ? "Edit period" : "Sửa kỳ"}</span>
         </Button>
         <Button
           variant="danger-subtle"
           size="sm"
           className="ml-auto"
           onClick={() => onDelete(budget)}
-          aria-label={`Xóa ngân sách ${budget.name}`}
+          aria-label={isEn ? `Delete budget ${budget.name}` : `Xóa ngân sách ${budget.name}`}
         >
           <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>Xóa</span>
+          <span>{isEn ? "Delete" : "Xóa"}</span>
         </Button>
       </div>
     </Card>

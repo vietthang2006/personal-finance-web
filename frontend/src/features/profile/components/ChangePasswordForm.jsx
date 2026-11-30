@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { Button, FormError, Input, RateLimitBanner } from "@/shared/components";
 import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import {
   passwordError,
   translatePasswordServerError,
@@ -14,6 +15,8 @@ const EMPTY = { old_password: "", new_password: "", confirm: "" };
 
 export default function ChangePasswordForm() {
   const { user, checkSession } = useAuth();
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const navigate = useNavigate();
   const change = useChangePassword();
   const [form, setForm] = useState(EMPTY);
@@ -36,7 +39,9 @@ export default function ChangePasswordForm() {
 
     const found = {};
     if (!form.old_password) {
-      found.old_password = "Vui lòng nhập mật khẩu hiện tại";
+      found.old_password = isEn
+        ? "Please enter your current password"
+        : "Vui lòng nhập mật khẩu hiện tại";
     }
     const pe = passwordError(form.new_password, {
       email: user?.email,
@@ -45,7 +50,7 @@ export default function ChangePasswordForm() {
     });
     if (pe) found.new_password = pe;
     if (form.confirm !== form.new_password) {
-      found.confirm = "Mật khẩu xác nhận không khớp";
+      found.confirm = isEn ? "Passwords do not match" : "Mật khẩu xác nhận không khớp";
     }
     setErrors(found);
     if (Object.keys(found).length > 0) return;
@@ -69,7 +74,11 @@ export default function ChangePasswordForm() {
           if (startFromError(err)) return;
 
           if (err.status === 400) {
-            setErrors({ old_password: "Mật khẩu hiện tại không đúng" });
+            setErrors({
+              old_password: isEn
+                ? "Current password is incorrect"
+                : "Mật khẩu hiện tại không đúng",
+            });
             return;
           }
 
@@ -81,7 +90,9 @@ export default function ChangePasswordForm() {
           if (pwdRuleMsg) {
             setErrors({ new_password: pwdRuleMsg });
           } else {
-            setFormError(err.message || "Không thể đổi mật khẩu");
+            setFormError(
+              err.message || (isEn ? "Could not change password" : "Không thể đổi mật khẩu")
+            );
           }
         },
       }
@@ -92,10 +103,12 @@ export default function ChangePasswordForm() {
     <form onSubmit={handleSubmit} noValidate>
       <div className="mb-5">
         <h2 className="text-lg font-semibold tracking-[-0.01em] text-ink-primary">
-          Đổi mật khẩu
+          {isEn ? "Change Password" : "Đổi mật khẩu"}
         </h2>
         <p className="mt-0.5 text-[13px] text-ink-muted">
-          Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, chữ số, ký tự đặc biệt và khác mật khẩu cũ.
+          {isEn
+            ? "At least 8 characters with uppercase, lowercase, digit, special character, and different from your old password."
+            : "Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, chữ số, ký tự đặc biệt và khác mật khẩu cũ."}
         </p>
       </div>
 
@@ -105,13 +118,15 @@ export default function ChangePasswordForm() {
         <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span>
-            Đã đổi mật khẩu thành công. Các phiên đăng nhập trên thiết bị khác đã được thu hồi.
+            {isEn
+              ? "Password changed successfully. Other active sessions have been signed out."
+              : "Đã đổi mật khẩu thành công. Các phiên đăng nhập trên thiết bị khác đã được thu hồi."}
           </span>
         </p>
       )}
 
       <Input
-        label="Mật khẩu hiện tại"
+        label={isEn ? "Current password" : "Mật khẩu hiện tại"}
         name="old_password"
         type="password"
         maxLength={72}
@@ -123,7 +138,7 @@ export default function ChangePasswordForm() {
       />
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         <Input
-          label="Mật khẩu mới"
+          label={isEn ? "New password" : "Mật khẩu mới"}
           name="new_password"
           type="password"
           maxLength={72}
@@ -134,7 +149,7 @@ export default function ChangePasswordForm() {
           error={errors.new_password}
         />
         <Input
-          label="Nhập lại mật khẩu mới"
+          label={isEn ? "Confirm new password" : "Nhập lại mật khẩu mới"}
           name="confirm"
           type="password"
           maxLength={72}
@@ -148,7 +163,7 @@ export default function ChangePasswordForm() {
 
       <div className="mt-2 flex justify-end">
         <Button type="submit" loading={change.isPending} disabled={isCoolingDown}>
-          Đổi mật khẩu
+          {isEn ? "Change password" : "Đổi mật khẩu"}
         </Button>
       </div>
     </form>
