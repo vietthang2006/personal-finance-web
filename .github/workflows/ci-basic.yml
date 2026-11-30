@@ -2,9 +2,9 @@ name: Basic Fast CI
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [main, master, develop, staging]
   push:
-    branches: [develop]
+    branches: [main, master, develop, staging]
 
 permissions:
   contents: read
@@ -13,49 +13,62 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Optional per-project overrides (leave blank for automatic repository detection)
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+  BACKEND_DIR: ""
+  FRONTEND_DIR: ""
+  GITLEAKS_CONFIG_PATH: ".gitleaks.toml"
+  GITLEAKS_ALLOWLIST_PATH_REGEX: "(^|/)\\.env(\\.[^/]+)?\\.(example|sample|template)$"
+  GITLEAKS_ALLOWLIST_SECRET_REGEX: "(?i)(replace[-_]?with|generate[-_]?a|dummy[-_]?secret|ephemeral[-_]?test|qa[-_]?automation[-_]?test|test[-_]?secret[-_]?key|eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\\.\\.\\.)"
+  TEST_FALLBACK_SECRET_KEY: "ci-basic-ephemeral-test-secret-key-at-least-32-chars"
+
 jobs:
   secret-scan:
     name: Gitleaks Secret Scan
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # Shallow fetch on push; full history on PR so `--first-parent base^..head` handles merge commits cleanly.
+      # For massive monorepos with linear PR history, set fetch-depth to (github.event.pull_request.commits + 2).
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'push' && 2 || 0 }}
           persist-credentials: false
 
       - name: Guard against committed .env files
         run: |
-          if git ls-files '*.env' '**/.env' '.env.*' | grep -vE '(^|/)\.env\.example$' | grep -q .; then
-            echo "ERROR: Tracked .env file detected outside .env.example:"
-            git ls-files '*.env' '**/.env' '.env.*' | grep -vE '(^|/)\.env\.example$'
+          leaked_env=$(git ls-files | grep -E '(^|/)\.env(\.[^/]+)?$' | grep -vE "${GITLEAKS_ALLOWLIST_PATH_REGEX}" || true)
+          if [ -n "$leaked_env" ]; then
+            echo "ERROR: Tracked .env file detected outside example/sample/template files:"
+            echo "$leaked_env"
             exit 1
           fi
 
-      - name: Prepare Gitleaks config (repo or inline fallback)
+      - name: Prepare Gitleaks config (repo config or env-driven fallback)
         run: |
-          if [ -f .gitleaks.toml ]; then
-            echo "GITLEAKS_CONFIG=.gitleaks.toml" >> "$GITHUB_ENV"
+          if [ -f "$GITLEAKS_CONFIG_PATH" ]; then
+            echo "GITLEAKS_CONFIG=$GITLEAKS_CONFIG_PATH" >> "$GITHUB_ENV"
           else
-            cat <<'EOF' > .gitleaks.basic.toml
-          title = "Basic CI Gitleaks Fallback Config"
-          [extend]
-          useDefault = true
-          [allowlist]
-          description = "Known non-secret placeholders and example env file"
-          paths = [
-              '''^backend/\.env\.example$''',
-              '''^\.github/workflows/ci-basic\.yml$''',
-          ]
-          regexes = [
-              '''replace-with-a-random-secret-of-at-least-32-characters''',
-              '''generate-a-strong-random-secret-key-at-least-32-chars''',
-              '''qa-automation-test-secret-key-at-least-32-chars-long''',
-              '''ci-ephemeral-test-secret-key-at-least-32-characters-long''',
-              '''ci-basic-ephemeral-test-secret-key-at-least-32-chars''',
-              '''timing-equalizer-dummy-secret-key''',
-          ]
-          EOF
+            python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          path_regex = os.environ["GITLEAKS_ALLOWLIST_PATH_REGEX"].replace("'", "''")
+          secret_regex = os.environ["GITLEAKS_ALLOWLIST_SECRET_REGEX"].replace("'", "''")
+          content = "\n".join([
+              'title = "Generic Basic CI Gitleaks Config"',
+              '[extend]',
+              'useDefault = true',
+              '[allowlist]',
+              'description = "Env-configured example paths and synthetic placeholder patterns"',
+              f"paths = ['''{path_regex}''']",
+              f"regexes = ['''{secret_regex}''']",
+              '',
+          ])
+          Path(".gitleaks.basic.toml").write_text(content, encoding="utf-8")
+          PY
             echo "GITLEAKS_CONFIG=.gitleaks.basic.toml" >> "$GITHUB_ENV"
           fi
 
@@ -77,64 +90,123 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Detect backend test layout
+      - name: Detect Python / Backend project layout
         id: layout
         run: |
-          if [ -f pyproject.toml ] && [ -d tests/unit ]; then
-            echo "mode=unified" >> "$GITHUB_OUTPUT"
-          elif [ -d backend/tests ]; then
-            echo "mode=legacy" >> "$GITHUB_OUTPUT"
-          else
-            echo "mode=none" >> "$GITHUB_OUTPUT"
+          be_dir="${BACKEND_DIR}"
+          if [ -z "$be_dir" ]; then
+            if [ -d backend ] && { [ -d backend/tests ] || [ -d backend/app ] || [ -f backend/requirements.txt ]; }; then
+              be_dir="backend"
+            elif [ -d tests ] || [ -f requirements.txt ] || [ -f pyproject.toml ]; then
+              be_dir="."
+            else
+              be_dir=""
+            fi
           fi
 
-      - name: Set up Python 3.12
-        if: steps.layout.outputs.mode != 'none'
+          mode="none"
+          test_target=""
+          has_pip_reqs="false"
+          if [ -n "$be_dir" ]; then
+            if ls requirements*.txt >/dev/null 2>&1 || ls "$be_dir"/requirements*.txt >/dev/null 2>&1; then
+              has_pip_reqs="true"
+            fi
+            if [ -f pyproject.toml ] && [ -d tests/unit ]; then
+              mode="pytest_unit_markers"
+              test_target="tests/unit"
+            elif [ -d "$be_dir/tests" ]; then
+              mode="pytest_dir"
+              test_target="$be_dir/tests"
+            elif [ -d tests ]; then
+              mode="pytest_dir"
+              test_target="tests"
+            fi
+          fi
+
+          echo "be_dir=$be_dir" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "test_target=$test_target" >> "$GITHUB_OUTPUT"
+          echo "has_pip_reqs=$has_pip_reqs" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python (with pip cache)
+        if: steps.layout.outputs.mode != 'none' && steps.layout.outputs.has_pip_reqs == 'true'
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: requirements*.txt
+          cache-dependency-path: "**/requirements*.txt"
 
-      - name: Install backend and unit test dependencies
+      - name: Set up Python (no requirements cache fallback)
+        if: steps.layout.outputs.mode != 'none' && steps.layout.outputs.has_pip_reqs != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Python dependencies and unit test tools
         if: steps.layout.outputs.mode != 'none'
         run: |
+          be_dir="${{ steps.layout.outputs.be_dir }}"
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
+          req_candidates="requirements.txt requirements-dev.txt"
+          if [ "$be_dir" != "." ]; then
+            req_candidates="$req_candidates $be_dir/requirements.txt $be_dir/requirements-dev.txt"
+          fi
+          for req in $req_candidates; do
+            if [ -f "$req" ]; then
+              pip install -r "$req"
+            fi
+          done
           python -c "import pytest" 2>/dev/null || pip install pytest==8.4.2
-          pip install flake8==7.5.0
+          python -c "import flake8" 2>/dev/null || pip install flake8==7.5.0
 
-      - name: Compile, Flake8 critical syntax check, and FastAPI OpenAPI smoke check
+      - name: Compile, Flake8 critical syntax check, and FastAPI smoke check
         if: steps.layout.outputs.mode != 'none'
         env:
-          SECRET_KEY: ci-basic-ephemeral-test-secret-key-at-least-32-chars
+          SECRET_KEY: ${{ env.TEST_FALLBACK_SECRET_KEY }}
           DEBUG: "false"
           SMTP_ENABLED: "false"
         run: |
-          if [ -d backend/app ]; then
-            python -m compileall -q backend/app
-            flake8 backend/app backend/tests --count --select=E9,F63,F7,F82 --show-source --statistics 2>/dev/null || \
-              flake8 backend/app --count --select=E9,F63,F7,F82 --show-source --statistics
-            PYTHONPATH=backend python -c "from app.main import app; paths = app.openapi()['paths']; assert len(paths) > 0"
+          be_dir="${{ steps.layout.outputs.be_dir }}"
+          test_target="${{ steps.layout.outputs.test_target }}"
+          src_dirs=""
+          for candidate in "$be_dir/app" "$be_dir/src" app src; do
+            if [ -d "$candidate" ] && ! echo " $src_dirs " | grep -q " $candidate "; then
+              src_dirs="$src_dirs $candidate"
+            fi
+          done
+          if [ -n "$src_dirs" ]; then
+            python -m compileall -q $src_dirs
+            flake8 $src_dirs "$test_target" --count --select=E9,F63,F7,F82 --show-source --statistics 2>/dev/null || \
+              flake8 $src_dirs --count --select=E9,F63,F7,F82 --show-source --statistics
+          fi
+          if [ -f "$be_dir/app/main.py" ]; then
+            PYTHONPATH="$be_dir" python -c "from app.main import app; paths = app.openapi()['paths']; assert len(paths) > 0"
           fi
 
-      - name: Run Backend Unit Tests
+      - name: Run Unit Tests
         if: steps.layout.outputs.mode != 'none'
         env:
-          SECRET_KEY: ci-basic-ephemeral-test-secret-key-at-least-32-chars
+          SECRET_KEY: ${{ env.TEST_FALLBACK_SECRET_KEY }}
           DEBUG: "false"
           SMTP_ENABLED: "false"
         run: |
-          if [ "${{ steps.layout.outputs.mode }}" = "unified" ]; then
-            pytest -m "unit and not frontend_gap" -v
+          be_dir="${{ steps.layout.outputs.be_dir }}"
+          test_target="${{ steps.layout.outputs.test_target }}"
+          if [ "${{ steps.layout.outputs.mode }}" = "pytest_unit_markers" ]; then
+            if [ -f pyproject.toml ] && grep -q '"frontend_gap' pyproject.toml; then
+              pytest -m "unit and not frontend_gap" -v
+            elif [ -f pyproject.toml ] && grep -q '"unit' pyproject.toml; then
+              pytest -m "unit" -v
+            else
+              pytest "$test_target" -v
+            fi
           else
-            PYTHONPATH=backend pytest backend/tests -v
+            PYTHONPATH="$be_dir" pytest "$test_target" -v
           fi
 
-      - name: Pass cleanly when no backend tests exist yet
+      - name: Pass cleanly when no Python/Backend tests exist
         if: steps.layout.outputs.mode == 'none'
-        run: echo "No backend test suite present on this branch yet; passing cleanly."
+        run: echo "No Python/backend test suite detected; passing cleanly."
 
   frontend-lint-build:
     name: Frontend Lint & Build
@@ -145,34 +217,63 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Detect frontend workspace
+      - name: Detect Frontend project workspace
         id: fe
         run: |
-          if [ -f frontend/package.json ]; then
-            if [ ! -f frontend/package-lock.json ]; then
-              echo "ERROR: frontend/package.json exists without frontend/package-lock.json (npm ci requires lockfile)."
-              exit 1
+          fe_dir="${FRONTEND_DIR}"
+          if [ -z "$fe_dir" ]; then
+            if [ -f frontend/package.json ]; then
+              fe_dir="frontend"
+            elif [ -f package.json ]; then
+              fe_dir="."
+            else
+              fe_dir=""
             fi
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Set up Node 22
-        if: steps.fe.outputs.exists == 'true'
+          if [ -n "$fe_dir" ] && [ -f "$fe_dir/package.json" ]; then
+            has_lock="false"
+            if [ -f "$fe_dir/package-lock.json" ]; then
+              has_lock="true"
+            fi
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "fe_dir=$fe_dir" >> "$GITHUB_OUTPUT"
+            echo "has_lock=$has_lock" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "fe_dir=" >> "$GITHUB_OUTPUT"
+            echo "has_lock=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node (with npm cache)
+        if: steps.fe.outputs.exists == 'true' && steps.fe.outputs.has_lock == 'true'
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: "**/package-lock.json"
 
-      - name: Install, Lint, and Build Frontend
+      - name: Set up Node (no lockfile fallback)
+        if: steps.fe.outputs.exists == 'true' && steps.fe.outputs.has_lock != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install, Lint, Test, and Build Frontend
         if: steps.fe.outputs.exists == 'true'
+        env:
+          CI: "true"
         run: |
-          npm --prefix frontend ci
-          npm --prefix frontend run lint
-          npm --prefix frontend run build
+          fe_dir="${{ steps.fe.outputs.fe_dir }}"
+          if [ "${{ steps.fe.outputs.has_lock }}" = "true" ]; then
+            npm --prefix "$fe_dir" ci
+          else
+            npm --prefix "$fe_dir" install
+          fi
+          npm --prefix "$fe_dir" run lint --if-present
+          npm --prefix "$fe_dir" run test --if-present
+          npm --prefix "$fe_dir" run build --if-present
 
-      - name: Pass cleanly when branch has no frontend
+      - name: Pass cleanly when no Frontend workspace exists
         if: steps.fe.outputs.exists != 'true'
-        run: echo "No frontend/package.json on this branch; skipping FE lint/build cleanly without Skipped status."
+        run: echo "No frontend/package.json detected; passing cleanly without Skipped status."
