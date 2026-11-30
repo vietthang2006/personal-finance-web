@@ -26,6 +26,12 @@ from app.services.category_service import (
     CategoryValidationError,
 )
 from app.services.goal_service import GoalService
+from app.services.google_oauth_service import (
+    GoogleOAuthError,
+    GoogleOAuthNotConfiguredError,
+    GoogleOAuthService,
+    GoogleUserInfo,
+)
 from app.services.import_service import (
     ImportConflictError,
     ImportNotFoundError,
@@ -84,6 +90,10 @@ __all__ = [
     "CategoryServiceError",
     "CategoryValidationError",
     "GoalService",
+    "GoogleOAuthError",
+    "GoogleOAuthNotConfiguredError",
+    "GoogleOAuthService",
+    "GoogleUserInfo",
     "ImportConflictError",
     "ImportNotFoundError",
     "ImportPayloadTooLargeError",
