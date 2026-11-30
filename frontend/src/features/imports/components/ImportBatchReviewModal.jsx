@@ -13,24 +13,31 @@ import {
   SegmentedControl,
   Spinner,
 } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate, formatDateTime } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { importErrorMessage } from "../errorMessages";
 import { useCancelImport, useConfirmImport, useImportBatch } from "../hooks";
 
-const BATCH_BADGE = {
-  staged: { label: "Chờ duyệt", variant: "warning" },
-  confirmed: { label: "Đã ghi sổ", variant: "income" },
-  expired: { label: "Hết hạn", variant: "neutral" },
-  failed: { label: "Lỗi", variant: "danger" },
-};
+function getBatchBadge(status, isEn) {
+  const map = {
+    staged: { label: isEn ? "Pending review" : "Chờ duyệt", variant: "warning" },
+    confirmed: { label: isEn ? "Recorded" : "Đã ghi sổ", variant: "income" },
+    expired: { label: isEn ? "Expired" : "Hết hạn", variant: "neutral" },
+    failed: { label: isEn ? "Failed" : "Lỗi", variant: "danger" },
+  };
+  return map[status] ?? { label: status, variant: "neutral" };
+}
 
-const ROW_BADGE = {
-  valid: { label: "Hợp lệ", variant: "income" },
-  imported: { label: "Đã ghi sổ", variant: "brand" },
-  duplicate: { label: "Trùng lặp", variant: "warning" },
-  invalid: { label: "Không hợp lệ", variant: "danger" },
-};
+function getRowBadge(status, isEn) {
+  const map = {
+    valid: { label: isEn ? "Valid" : "Hợp lệ", variant: "income" },
+    imported: { label: isEn ? "Recorded" : "Đã ghi sổ", variant: "brand" },
+    duplicate: { label: isEn ? "Duplicate" : "Trùng lặp", variant: "warning" },
+    invalid: { label: isEn ? "Invalid" : "Không hợp lệ", variant: "danger" },
+  };
+  return map[status] ?? { label: status, variant: "neutral" };
+}
 
 function ValidRowCategoryPicker({
   row,
@@ -38,6 +45,7 @@ function ValidRowCategoryPicker({
   choice,
   onChangeChoice,
   disabled,
+  isEn,
 }) {
   const catId = choice?.category_id ? Number(choice.category_id) : null;
   const { data: subcategories = [], isLoading: loadingSubs } = useSubcategories(
@@ -61,15 +69,21 @@ function ValidRowCategoryPicker({
             subcategory_id: "",
           });
         }}
-        aria-label={`Danh mục dòng ${row.row_number}`}
+        aria-label={isEn ? `Category for row ${row.row_number}` : `Danh mục dòng ${row.row_number}`}
         className="h-8 min-w-36 rounded-full border border-border-strong/70 bg-shell px-3 text-xs text-ink-primary focus:border-brand-600 focus:outline-none disabled:bg-brand-50"
       >
         <option value="">
           {row.kind === "expense"
-            ? "-- Mặc định (Chi tiêu) --"
+            ? isEn
+              ? "-- Default (Expense) --"
+              : "-- Mặc định (Chi tiêu) --"
             : row.kind === "income"
-              ? "-- Mặc định (Thu nhập) --"
-              : "-- Mặc định theo loại giao dịch --"}
+              ? isEn
+                ? "-- Default (Income) --"
+                : "-- Mặc định (Thu nhập) --"
+              : isEn
+                ? "-- Default by type --"
+                : "-- Mặc định theo loại giao dịch --"}
         </option>
         {matchingCategories.map((c) => (
           <option key={c.id} value={c.id}>
@@ -89,7 +103,9 @@ function ValidRowCategoryPicker({
               subcategory_id: e.target.value,
             });
           }}
-          aria-label={`Danh mục con dòng ${row.row_number}`}
+          aria-label={
+            isEn ? `Subcategory for row ${row.row_number}` : `Danh mục con dòng ${row.row_number}`
+          }
           className={[
             "h-8 min-w-36 rounded-full border bg-shell px-3 text-xs text-ink-primary focus:border-brand-600 focus:outline-none disabled:bg-brand-50",
             !choice?.subcategory_id ? "border-warning" : "border-border-strong/70",
@@ -97,10 +113,16 @@ function ValidRowCategoryPicker({
         >
           <option value="">
             {loadingSubs
-              ? "Đang tải…"
+              ? isEn
+                ? "Loading…"
+                : "Đang tải…"
               : subcategories.length === 0
-                ? "Chưa có mục con"
-                : "-- Chọn mục con * --"}
+                ? isEn
+                  ? "No subcategories"
+                  : "Chưa có mục con"
+                : isEn
+                  ? "-- Select subcategory * --"
+                  : "-- Chọn mục con * --"}
           </option>
           {subcategories.map((s) => (
             <option key={s.id} value={s.id}>
@@ -119,6 +141,8 @@ export default function ImportBatchReviewModal({
   onClose,
   onConfirmed,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [rowStatusFilter, setRowStatusFilter] = useState("all");
   const [choices, setChoices] = useState({});
   const [actionError, setActionError] = useState("");
@@ -171,7 +195,9 @@ export default function ImportBatchReviewModal({
       if (!picked?.category_id) continue;
       if (!picked.subcategory_id) {
         setActionError(
-          `Dòng #${r.row_number}: Khi chọn danh mục, vui lòng chọn thêm Danh mục con tương ứng (hoặc chuyển lại "-- Không gắn danh mục --").`
+          isEn
+            ? `Row #${r.row_number}: When selecting a category, please also choose a matching Subcategory (or switch back to default).`
+            : `Dòng #${r.row_number}: Khi chọn danh mục, vui lòng chọn thêm Danh mục con tương ứng (hoặc chuyển lại "-- Mặc định --").`
         );
         return;
       }
@@ -205,19 +231,29 @@ export default function ImportBatchReviewModal({
 
   if (!batchId) return null;
 
-  const batchStatusInfo = batch
-    ? BATCH_BADGE[batch.status] ?? { label: batch.status, variant: "neutral" }
-    : null;
+  const batchStatusInfo = batch ? getBatchBadge(batch.status, isEn) : null;
 
   return (
     <Modal
-      title={batch ? `Chi tiết lô sao kê — ${batch.file_name}` : "Chi tiết lô sao kê"}
+      title={
+        batch
+          ? isEn
+            ? `Statement Batch Details — ${batch.file_name}`
+            : `Chi tiết lô sao kê — ${batch.file_name}`
+          : isEn
+            ? "Statement Batch Details"
+            : "Chi tiết lô sao kê"
+      }
       subtitle={
         batch ? (
           <span className="inline-flex flex-wrap items-center gap-2">
-            <span>Ví: {account?.name ?? batch.account_id}</span>
+            <span>
+              {isEn ? "Wallet:" : "Ví:"} {account?.name ?? batch.account_id}
+            </span>
             <span>·</span>
-            <span>Hết hạn nháp: {formatDateTime(batch.expires_at)}</span>
+            <span>
+              {isEn ? "Draft expires:" : "Hết hạn nháp:"} {formatDateTime(batch.expires_at)}
+            </span>
             {batchStatusInfo && (
               <Badge variant={batchStatusInfo.variant}>
                 {batchStatusInfo.label}
@@ -231,7 +267,11 @@ export default function ImportBatchReviewModal({
       onClose={onClose}
       disableClose={isBusy}
     >
-      {isLoading && <Spinner label="Đang tải dữ liệu lô sao kê…" />}
+      {isLoading && (
+        <Spinner
+          label={isEn ? "Loading statement batch…" : "Đang tải dữ liệu lô sao kê…"}
+        />
+      )}
 
       {isError && (
         <ErrorState
@@ -246,7 +286,7 @@ export default function ImportBatchReviewModal({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-2xl bg-income-bg px-4 py-3.5">
               <p className="text-xs font-medium text-ink-secondary">
-                Hợp lệ (Sẵn sàng ghi)
+                {isEn ? "Valid (Ready to record)" : "Hợp lệ (Sẵn sàng ghi)"}
               </p>
               <p className="mt-1 text-2xl font-semibold text-income tabular-nums">
                 {batch.valid_rows}
@@ -255,7 +295,7 @@ export default function ImportBatchReviewModal({
 
             <div className="rounded-2xl bg-warning-bg px-4 py-3.5">
               <p className="text-xs font-medium text-ink-secondary">
-                Trùng lặp (Bỏ qua)
+                {isEn ? "Duplicate (Skipped)" : "Trùng lặp (Bỏ qua)"}
               </p>
               <p className="mt-1 text-2xl font-semibold text-warning tabular-nums">
                 {batch.duplicate_rows}
@@ -264,7 +304,7 @@ export default function ImportBatchReviewModal({
 
             <div className="rounded-2xl bg-danger-bg px-4 py-3.5">
               <p className="text-xs font-medium text-ink-secondary">
-                Lỗi định dạng
+                {isEn ? "Format errors" : "Lỗi định dạng"}
               </p>
               <p className="mt-1 text-2xl font-semibold text-danger tabular-nums">
                 {batch.invalid_rows}
@@ -275,21 +315,31 @@ export default function ImportBatchReviewModal({
           {/* Bộ lọc dòng dạng SegmentedControl */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SegmentedControl
-              ariaLabel="Lọc dòng sao kê theo trạng thái"
+              ariaLabel={
+                isEn
+                  ? "Filter statement rows by status"
+                  : "Lọc dòng sao kê theo trạng thái"
+              }
               size="sm"
               value={rowStatusFilter}
               onChange={setRowStatusFilter}
               options={[
-                { value: "all", label: "Tất cả", count: rows.length },
-                { value: "valid", label: "Hợp lệ", count: batch.valid_rows },
-                { value: "duplicate", label: "Trùng", count: batch.duplicate_rows },
-                { value: "invalid", label: "Lỗi", count: batch.invalid_rows },
+                { value: "all", label: isEn ? "All" : "Tất cả", count: rows.length },
+                { value: "valid", label: isEn ? "Valid" : "Hợp lệ", count: batch.valid_rows },
+                {
+                  value: "duplicate",
+                  label: isEn ? "Duplicate" : "Trùng",
+                  count: batch.duplicate_rows,
+                },
+                { value: "invalid", label: isEn ? "Error" : "Lỗi", count: batch.invalid_rows },
               ]}
             />
 
             {isStaged && batch.valid_rows > 0 && (
               <p className="text-xs text-ink-muted">
-                Có thể gắn Danh mục + Mục con trước khi xác nhận
+                {isEn
+                  ? "You can assign Category + Subcategory before confirming"
+                  : "Có thể gắn Danh mục + Mục con trước khi xác nhận"}
               </p>
             )}
           </div>
@@ -297,28 +347,41 @@ export default function ImportBatchReviewModal({
           <FormError message={actionError} />
 
           {filteredRows.length === 0 ? (
-            <EmptyState text="Không có dòng dữ liệu nào ở bộ lọc này." />
+            <EmptyState
+              text={
+                isEn
+                  ? "No rows match this filter."
+                  : "Không có dòng dữ liệu nào ở bộ lọc này."
+              }
+            />
           ) : (
             <div className="max-h-96 overflow-auto rounded-2xl bg-surface">
               <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 z-10 bg-surface text-xs font-medium text-ink-muted">
                   <tr>
                     <th className="px-3.5 py-3 font-medium">#</th>
-                    <th className="px-3.5 py-3 font-medium">Trạng thái</th>
-                    <th className="px-3.5 py-3 font-medium">Ngày</th>
-                    <th className="px-3.5 py-3 text-right font-medium">Số tiền</th>
-                    <th className="px-3.5 py-3 font-medium">Nội dung / Lỗi</th>
+                    <th className="px-3.5 py-3 font-medium">
+                      {isEn ? "Status" : "Trạng thái"}
+                    </th>
+                    <th className="px-3.5 py-3 font-medium">
+                      {isEn ? "Date" : "Ngày"}
+                    </th>
+                    <th className="px-3.5 py-3 text-right font-medium">
+                      {isEn ? "Amount" : "Số tiền"}
+                    </th>
+                    <th className="px-3.5 py-3 font-medium">
+                      {isEn ? "Description / Error" : "Nội dung / Lỗi"}
+                    </th>
                     {isStaged && (
-                      <th className="px-3.5 py-3 font-medium">Phân loại danh mục</th>
+                      <th className="px-3.5 py-3 font-medium">
+                        {isEn ? "Category assignment" : "Phân loại danh mục"}
+                      </th>
                     )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-soft/70">
                   {filteredRows.map((row) => {
-                    const rowStatus = ROW_BADGE[row.status] ?? {
-                      label: row.status,
-                      variant: "neutral",
-                    };
+                    const rowStatus = getRowBadge(row.status, isEn);
 
                     return (
                       <tr
@@ -353,7 +416,8 @@ export default function ImportBatchReviewModal({
                         <td className="max-w-xs px-3.5 py-3">
                           {row.status === "invalid" ? (
                             <span className="font-medium text-danger">
-                              {row.error_message || "Dữ liệu dòng không hợp lệ"}
+                              {row.error_message ||
+                                (isEn ? "Invalid row data" : "Dữ liệu dòng không hợp lệ")}
                             </span>
                           ) : (
                             <div>
@@ -377,6 +441,7 @@ export default function ImportBatchReviewModal({
                                 choice={choices[row.id]}
                                 onChangeChoice={handleUpdateChoice}
                                 disabled={isBusy}
+                                isEn={isEn}
                               />
                             ) : (
                               <span className="text-ink-muted">—</span>
@@ -400,14 +465,14 @@ export default function ImportBatchReviewModal({
                   disabled={confirmMutation.isPending}
                   onClick={handleCancelBatch}
                 >
-                  Hủy lô nháp
+                  {isEn ? "Cancel draft batch" : "Hủy lô nháp"}
                 </Button>
               )}
             </div>
 
             <div className="flex items-center gap-2.5">
               <Button variant="secondary" onClick={onClose} disabled={isBusy}>
-                Đóng
+                {isEn ? "Close" : "Đóng"}
               </Button>
               {isStaged && (
                 <Button
@@ -416,7 +481,9 @@ export default function ImportBatchReviewModal({
                   disabled={batch.valid_rows === 0 || cancelMutation.isPending}
                   onClick={handleConfirm}
                 >
-                  Xác nhận ghi sổ ({batch.valid_rows} dòng)
+                  {isEn
+                    ? `Confirm & record (${batch.valid_rows} rows)`
+                    : `Xác nhận ghi sổ (${batch.valid_rows} dòng)`}
                 </Button>
               )}
             </div>

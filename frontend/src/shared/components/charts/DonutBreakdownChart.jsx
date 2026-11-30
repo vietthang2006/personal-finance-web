@@ -61,7 +61,7 @@ export default function DonutBreakdownChart({
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="#E9E5FB"
+            stroke="var(--color-brand-100)"
             strokeWidth={strokeWidth}
           />
           {slices.map((slice, idx) => {

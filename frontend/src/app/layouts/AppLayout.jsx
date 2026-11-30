@@ -9,12 +9,12 @@ import {
   PieChart,
   Shield,
   Target,
-  TrendingUp,
   Wallet,
   X,
 } from "lucide-react";
 import { navItems } from "@/app/navigation";
-import { Avatar } from "@/shared/components";
+import { Avatar, BrandLogo, ThemeLangControls } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { useAuth } from "@/features/auth";
 
 const NAV_ICON_MAP = {
@@ -55,16 +55,19 @@ const bottomNavClass = ({ isActive }) =>
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
+  const { t } = useI18n();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const displayName = user?.full_name || user?.username || "Người dùng";
+  const displayName = user?.full_name || user?.username || t("app.defaultUser");
   const isAdmin = Array.isArray(user?.roles) && user.roles.includes("admin");
 
-  const resolvedNavItems = isAdmin
-    ? [...navItems, { to: "/admin", label: "Quản trị" }]
-    : navItems;
+  const resolvedNavItems = (
+    isAdmin
+      ? [...navItems, { to: "/admin", labelKey: "nav.admin", label: "Quản trị" }]
+      : navItems
+  ).map((item) => ({ ...item, label: item.labelKey ? t(item.labelKey) : item.label }));
 
-  const mobileBottomItems = navItems.filter((item) =>
+  const mobileBottomItems = resolvedNavItems.filter((item) =>
     MOBILE_BOTTOM_PATHS.includes(item.to)
   );
 
@@ -112,17 +115,9 @@ export default function AppLayout() {
             {/* Thương hiệu */}
             <Link
               to="/dashboard"
-              className="inline-flex items-center gap-3 rounded-2xl px-2 py-1 text-ink-primary transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="inline-flex items-center rounded-2xl px-2 py-1 text-ink-primary transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
-              <span
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-gradient text-white shadow-glow"
-                aria-hidden="true"
-              >
-                <TrendingUp className="size-5" strokeWidth={2} />
-              </span>
-              <span className="text-base font-semibold tracking-[-0.01em] text-ink-primary">
-                Chi tiêu cá nhân
-              </span>
+              <BrandLogo size="md" showTagline />
             </Link>
 
             {/* Menu điều hướng chính */}
@@ -140,8 +135,10 @@ export default function AppLayout() {
             </nav>
           </div>
 
-          {/* Chân sidebar: hồ sơ & đăng xuất */}
-          <div className="mt-8 space-y-2 border-t border-border-soft pt-5">
+          {/* Chân sidebar: giao diện, ngôn ngữ, hồ sơ & đăng xuất */}
+          <div className="mt-8 space-y-2.5 border-t border-border-soft pt-5">
+            <ThemeLangControls variant="sidebar" className="mb-1" />
+
             <Link
               to="/profile"
               className="flex items-center gap-3 rounded-2xl p-2.5 transition-colors duration-200 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
@@ -163,7 +160,7 @@ export default function AppLayout() {
               className="flex h-10 w-full cursor-pointer items-center gap-3 rounded-full px-4 text-sm font-medium text-ink-secondary transition-colors duration-200 hover:bg-brand-50 hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
               <LogOut className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span>Đăng xuất</span>
+              <span>{t("nav.logout")}</span>
             </button>
           </div>
         </aside>
@@ -189,28 +186,23 @@ export default function AppLayout() {
             <Link
               to="/dashboard"
               onClick={() => setMobileOpen(false)}
-              className="inline-flex items-center gap-2.5 rounded-xl py-1 pr-1 text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="inline-flex items-center rounded-xl py-1 pr-1 text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
-              <span
-                className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-brand-gradient text-white shadow-xs"
-                aria-hidden="true"
-              >
-                <TrendingUp className="size-4" strokeWidth={2} />
-              </span>
-              <span className="text-[15px] font-semibold tracking-[-0.01em]">
-                Chi tiêu cá nhân
-              </span>
+              <BrandLogo size="sm" />
             </Link>
           </div>
 
-          <Link
-            to="/profile"
-            onClick={() => setMobileOpen(false)}
-            aria-label={`Hồ sơ của ${displayName}`}
-            className="inline-flex items-center gap-2 rounded-full p-1 transition-colors duration-200 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-          >
-            <Avatar name={displayName} tone="brand" size="sm" />
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeLangControls variant="compact" />
+            <Link
+              to="/profile"
+              onClick={() => setMobileOpen(false)}
+              aria-label={displayName}
+              className="inline-flex items-center gap-2 rounded-full p-1 transition-colors duration-200 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            >
+              <Avatar name={displayName} tone="brand" size="sm" />
+            </Link>
+          </div>
         </header>
 
         {/* Drawer di động */}
@@ -230,17 +222,9 @@ export default function AppLayout() {
                   <Link
                     to="/dashboard"
                     onClick={() => setMobileOpen(false)}
-                    className="inline-flex items-center gap-2.5"
+                    className="inline-flex items-center"
                   >
-                    <span
-                      className="flex size-9 items-center justify-center rounded-xl bg-brand-gradient text-white shadow-glow"
-                      aria-hidden="true"
-                    >
-                      <TrendingUp className="size-4.5" strokeWidth={2} />
-                    </span>
-                    <span className="text-base font-semibold tracking-[-0.01em] text-ink-primary">
-                      Chi tiêu cá nhân
-                    </span>
+                    <BrandLogo size="md" showTagline />
                   </Link>
 
                   <button
@@ -273,6 +257,7 @@ export default function AppLayout() {
               </div>
 
               <div className="space-y-2 border-t border-border-soft pt-4">
+                <ThemeLangControls variant="sidebar" className="mb-1" />
                 <Link
                   to="/profile"
                   onClick={() => setMobileOpen(false)}
@@ -298,7 +283,7 @@ export default function AppLayout() {
                   className="flex h-10 w-full cursor-pointer items-center gap-3 rounded-full px-4 text-sm font-medium text-ink-secondary transition-colors hover:bg-brand-50 hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                 >
                   <LogOut className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Đăng xuất</span>
+                  <span>{t("nav.logout")}</span>
                 </button>
               </div>
             </div>

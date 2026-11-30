@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, CreditCard } from "lucide-react";
 import { Avatar, Card } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { decimalToCents } from "../decimalMath";
 
@@ -9,6 +10,9 @@ const UpcomingCashflowSection = memo(function UpcomingCashflowSection({
   accounts = [],
   isLoading = false,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
+
   const creditCardsWithDebt = useMemo(() => {
     return accounts.filter((acc) => {
       if (acc.is_archived || acc.kind !== "credit_card") return false;
@@ -22,18 +26,23 @@ const UpcomingCashflowSection = memo(function UpcomingCashflowSection({
   }, [accounts]);
 
   return (
-    <Card as="section" tint="default" padding="sm" aria-label="Khoản thu/chi sắp tới">
+    <Card
+      as="section"
+      tint="default"
+      padding="sm"
+      aria-label={isEn ? "Upcoming cashflow" : "Khoản thu/chi sắp tới"}
+    >
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold tracking-[-0.01em] text-ink-primary">
-            Khoản thu/chi sắp tới
+            {isEn ? "Upcoming cashflow" : "Khoản thu/chi sắp tới"}
           </h2>
           {!isLoading && creditCardsWithDebt.length > 0 && (
             <Link
               to="/transactions?tab=transfers"
               className="text-xs font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
-              Thanh toán thẻ tín dụng
+              {isEn ? "Pay credit card" : "Thanh toán thẻ tín dụng"}
             </Link>
           )}
         </div>
@@ -56,15 +65,16 @@ const UpcomingCashflowSection = memo(function UpcomingCashflowSection({
                       {card.name}
                     </p>
                     <p className="text-xs text-ink-muted tabular-nums">
-                      Sao kê ngày {card.billing_day ?? "—"} · Hạn thanh toán ngày{" "}
-                      {card.due_day ?? "—"} hàng tháng
+                      {isEn
+                        ? `Statement day ${card.billing_day ?? "—"} · Due day ${card.due_day ?? "—"} monthly`
+                        : `Sao kê ngày ${card.billing_day ?? "—"} · Hạn thanh toán ngày ${card.due_day ?? "—"} hàng tháng`}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 text-right tabular-nums">
                   <span className="text-sm font-semibold text-expense">
-                    Dư nợ{" "}
+                    {isEn ? "Debt" : "Dư nợ"}{" "}
                     {formatMoney(
                       String(card.current_balance).replace(/^-/, ""),
                       card.currency_code
@@ -74,7 +84,7 @@ const UpcomingCashflowSection = memo(function UpcomingCashflowSection({
                     to="/transactions?tab=transfers"
                     className="inline-flex h-8 items-center rounded-full bg-brand-50 px-3 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                   >
-                    Thanh toán
+                    {isEn ? "Pay" : "Thanh toán"}
                   </Link>
                 </div>
               </li>
@@ -89,7 +99,9 @@ const UpcomingCashflowSection = memo(function UpcomingCashflowSection({
             size="sm"
           />
           <p className="text-[13px] text-ink-muted">
-            Chưa có dữ liệu giao dịch định kỳ & khoản vay.
+            {isEn
+              ? "No recurring transactions or loans yet."
+              : "Chưa có dữ liệu giao dịch định kỳ & khoản vay."}
           </p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { getCurrentLang } from "@/shared/i18n/i18nContext";
 import { tokenStorage } from "@/shared/lib/tokenStorage";
 
 const BASE = import.meta.env.VITE_API_URL ?? "/api/v1";
@@ -110,6 +111,8 @@ export function setUnauthorizedHandler(fn) {
 //  2. Chuẩn lồng:                                     { error: { code, message, details } }
 //  3. FastAPI / Pydantic mặc định:                    { detail: "..." } hoặc { detail: [{ loc, msg }] }
 function parseError(status, data, headers) {
+  const isEn = getCurrentLang() === "en";
+  const genericError = isEn ? "Something went wrong" : "Có lỗi xảy ra";
   const retryAfter = status === 429 ? parseRetryAfter(headers) : null;
   const fallbackCode = status === 429 ? "RATE_LIMITED" : null;
 
@@ -117,7 +120,7 @@ function parseError(status, data, headers) {
     return new ApiError(
       status,
       data.error.code ?? fallbackCode,
-      data.error.message ?? "Có lỗi xảy ra",
+      data.error.message ?? genericError,
       data.error.details ?? null,
       retryAfter
     );
@@ -127,7 +130,7 @@ function parseError(status, data, headers) {
     return new ApiError(
       status,
       data.error_code ?? fallbackCode,
-      data.message ?? "Có lỗi xảy ra",
+      data.message ?? genericError,
       data.details && Object.keys(data.details).length > 0 ? data.details : null,
       retryAfter
     );
@@ -148,13 +151,13 @@ function parseError(status, data, headers) {
     return new ApiError(
       status,
       "VALIDATION_ERROR",
-      "Dữ liệu không hợp lệ",
+      isEn ? "Invalid data" : "Dữ liệu không hợp lệ",
       fields,
       retryAfter
     );
   }
 
-  return new ApiError(status, fallbackCode, "Có lỗi xảy ra", null, retryAfter);
+  return new ApiError(status, fallbackCode, genericError, null, retryAfter);
 }
 
 async function fetchWithAuthRetry(path, options = {}) {

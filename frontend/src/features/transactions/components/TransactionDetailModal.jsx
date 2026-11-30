@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Download, FileImage, FileText, Trash2, Upload, X } from "lucide-react";
 import { Button, EmptyState, FormError, Modal, Select, Spinner } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDateTime } from "@/shared/lib/formatDate";
 import { downloadAttachment } from "../api";
 import {
@@ -21,6 +22,8 @@ import {
 } from "../hooks";
 
 export default function TransactionDetailModal({ transaction, onClose }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [error, setError] = useState("");
   const [selectedTagId, setSelectedTagId] = useState("");
   const [downloadingId, setDownloadingId] = useState(null);
@@ -75,15 +78,27 @@ export default function TransactionDetailModal({ transaction, onClose }) {
     setError("");
 
     if (attachments.length >= MAX_ATTACHMENTS_PER_TX) {
-      setError(`Mỗi giao dịch chỉ đính kèm tối đa ${MAX_ATTACHMENTS_PER_TX} tệp.`);
+      setError(
+        isEn
+          ? `Each transaction can have at most ${MAX_ATTACHMENTS_PER_TX} attachments.`
+          : `Mỗi giao dịch chỉ đính kèm tối đa ${MAX_ATTACHMENTS_PER_TX} tệp.`
+      );
       return;
     }
     if (file.size === 0) {
-      setError("Không thể tải lên tệp rỗng (0 byte).");
+      setError(
+        isEn
+          ? "Cannot upload an empty file (0 bytes)."
+          : "Không thể tải lên tệp rỗng (0 byte)."
+      );
       return;
     }
     if (file.size > MAX_ATTACHMENT_SIZE_BYTES) {
-      setError("Dung lượng tệp vượt quá giới hạn tối đa 10MB.");
+      setError(
+        isEn
+          ? "File size exceeds the 10MB limit."
+          : "Dung lượng tệp vượt quá giới hạn tối đa 10MB."
+      );
       return;
     }
 
@@ -94,7 +109,11 @@ export default function TransactionDetailModal({ transaction, onClose }) {
     const normalizedMime = (file.type || "").split(";")[0].trim().toLowerCase();
 
     if (!hasAllowedExt || !ALLOWED_ATTACHMENT_TYPES.includes(normalizedMime)) {
-      setError("Chỉ hỗ trợ tệp .jpg, .jpeg, .png hoặc .pdf hợp lệ.");
+      setError(
+        isEn
+          ? "Only valid .jpg, .jpeg, .png, or .pdf files are supported."
+          : "Chỉ hỗ trợ tệp .jpg, .jpeg, .png hoặc .pdf hợp lệ."
+      );
       return;
     }
 
@@ -110,7 +129,10 @@ export default function TransactionDetailModal({ transaction, onClose }) {
     try {
       await downloadAttachment(txId, att.id, att.file_name);
     } catch (err) {
-      setError(err.message || "Không thể tải tệp đính kèm.");
+      setError(
+        err.message ||
+          (isEn ? "Could not download attachment." : "Không thể tải tệp đính kèm.")
+      );
     } finally {
       setDownloadingId(null);
     }

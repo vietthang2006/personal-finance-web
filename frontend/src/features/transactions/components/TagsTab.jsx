@@ -9,10 +9,13 @@ import {
   Input,
   Spinner,
 } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { transactionErrorMessage } from "../errorMessages";
 import { useCreateTag, useDeleteTag, useTags, useUpdateTag } from "../hooks";
 
 export default function TagsTab() {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState("");
   const [color, setColor] = useState("#6C5CE7");
@@ -43,11 +46,15 @@ export default function TagsTab() {
     setFormError("");
     const trimmed = name.trim();
     if (!trimmed) {
-      setFormError("Vui lòng nhập tên nhãn");
+      setFormError(isEn ? "Please enter a tag name" : "Vui lòng nhập tên nhãn");
       return;
     }
     if (!/^#[0-9A-Fa-f]{6}$/.test(color)) {
-      setFormError("Mã màu phải theo định dạng #RRGGBB");
+      setFormError(
+        isEn
+          ? "Color code must be in #RRGGBB format"
+          : "Mã màu phải theo định dạng #RRGGBB"
+      );
       return;
     }
 
@@ -81,15 +88,25 @@ export default function TagsTab() {
     <div className="space-y-5">
       <Card as="form" onSubmit={handleSubmit} tint="default" padding="md">
         <h3 className="mb-4 text-base font-semibold tracking-[-0.01em] text-ink-primary">
-          {editing ? `Sửa nhãn: ${editing.name}` : "Tạo nhãn cá nhân mới"}
+          {editing
+            ? isEn
+              ? `Edit tag: ${editing.name}`
+              : `Sửa nhãn: ${editing.name}`
+            : isEn
+              ? "Create personal tag"
+              : "Tạo nhãn cá nhân mới"}
         </h3>
         <FormError message={formError} />
 
         <div className="flex flex-wrap items-end gap-4">
           <div className="min-w-52 flex-1">
             <Input
-              label="Tên nhãn *"
-              placeholder="Ví dụ: Công tác, Gia đình, Khẩn cấp…"
+              label={isEn ? "Tag name *" : "Tên nhãn *"}
+              placeholder={
+                isEn
+                  ? "e.g. Work, Family, Urgent…"
+                  : "Ví dụ: Công tác, Gia đình, Khẩn cấp…"
+              }
               className="bg-shell"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -101,7 +118,7 @@ export default function TagsTab() {
               htmlFor="tag-color"
               className="text-[13px] font-medium text-ink-primary"
             >
-              Màu sắc
+              {isEn ? "Color" : "Màu sắc"}
             </label>
             <div className="flex h-11 items-center gap-2.5 rounded-[14px] border border-border-strong/70 bg-shell px-3">
               <input
@@ -118,7 +135,7 @@ export default function TagsTab() {
           <div className="mb-4 flex gap-2">
             {editing && (
               <Button variant="secondary" onClick={resetForm}>
-                Hủy
+                {isEn ? "Cancel" : "Hủy"}
               </Button>
             )}
             <Button
@@ -126,7 +143,15 @@ export default function TagsTab() {
               loading={createMutation.isPending || updateMutation.isPending}
             >
               <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-              <span>{editing ? "Lưu nhãn" : "Thêm nhãn"}</span>
+              <span>
+                {editing
+                  ? isEn
+                    ? "Save tag"
+                    : "Lưu nhãn"
+                  : isEn
+                    ? "Add tag"
+                    : "Thêm nhãn"}
+              </span>
             </Button>
           </div>
         </div>
@@ -134,12 +159,14 @@ export default function TagsTab() {
 
       <FormError message={actionError} />
 
-      {isLoading && <Spinner label="Đang tải danh sách nhãn…" />}
+      {isLoading && (
+        <Spinner label={isEn ? "Loading tags…" : "Đang tải danh sách nhãn…"} />
+      )}
       {isError && (
         <ErrorState message={transactionErrorMessage(error)} onRetry={() => refetch()} />
       )}
       {!isLoading && !isError && tags.length === 0 && (
-        <EmptyState text="Bạn chưa tạo nhãn nào." />
+        <EmptyState text={isEn ? "You haven't created any tags yet." : "Bạn chưa tạo nhãn nào."} />
       )}
       {!isLoading && !isError && tags.length > 0 && (
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">

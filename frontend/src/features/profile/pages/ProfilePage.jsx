@@ -1,20 +1,22 @@
 import { useAuth } from "@/features/auth";
-import { Avatar, Card } from "@/shared/components";
+import { Avatar, Card, ThemeLangControls } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import ProfileForm from "../components/ProfileForm";
 import ChangePasswordForm from "../components/ChangePasswordForm";
 
 export default function ProfilePage() {
   const { user } = useAuth();
-  const displayName = user?.full_name || user?.username || "Người dùng";
+  const { t } = useI18n();
+  const displayName = user?.full_name || user?.username || t("app.defaultUser");
 
   return (
     <section className="mx-auto max-w-3xl space-y-6">
       <header>
         <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
-          Hồ sơ cá nhân
+          {t("profile.title")}
         </h1>
         <p className="mt-1 text-[13px] text-ink-muted">
-          Quản lý thông tin tài khoản, tiền tệ mặc định và mật khẩu đăng nhập.
+          {t("profile.subtitle")}
         </p>
       </header>
 
@@ -41,6 +43,20 @@ export default function ProfilePage() {
               {user.default_currency}
             </span>
           )}
+        </div>
+      </Card>
+
+      <Card tint="default" padding="md">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold tracking-[-0.01em] text-ink-primary">
+              {t("profile.preferencesTitle")}
+            </h2>
+            <p className="mt-0.5 text-[13px] text-ink-muted">
+              {t("theme.label")} & {t("lang.label")}
+            </p>
+          </div>
+          <ThemeLangControls variant="sidebar" className="w-full sm:w-auto" />
         </div>
       </Card>
 

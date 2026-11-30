@@ -2,13 +2,13 @@ import { memo, useMemo, useState } from "react";
 import { PieChart } from "lucide-react";
 import { Avatar, SegmentedControl } from "@/shared/components";
 import { DonutBreakdownChart } from "@/shared/components/charts";
-import { centsToDecimalString, decimalToCents } from "../decimalMath";
+import { useI18n } from "@/shared/i18n/i18nContext";
+import {
+  centsToDecimalString,
+  convertAmountToBaseCents,
+  decimalToCents,
+} from "../decimalMath";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
-
-const MODE_OPTIONS = [
-  { value: "expense", label: "Chi tiêu" },
-  { value: "assets", label: "Tài sản" },
-];
 
 const ACCOUNT_KIND_LABELS = {
   cash: "Tiền mặt",
@@ -44,6 +44,7 @@ const AllocationChartSection = memo(function AllocationChartSection({
   transactions = [],
   accounts = [],
   accountById,
+  rateByCurrency,
   categoryById,
   currency = "VND",
   monthLabel = "",
@@ -56,6 +57,8 @@ const AllocationChartSection = memo(function AllocationChartSection({
   errorAccountsMessage,
   onRetryAccounts,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [mode, setMode] = useState("expense");
 
   const expenseBreakdown = useMemo(() => {
@@ -66,9 +69,14 @@ const AllocationChartSection = memo(function AllocationChartSection({
       const tx = transactions[i];
       if (tx.kind !== "expense") continue;
       const account = accountById?.get(tx.account_id);
-      if (!account || account.currency_code !== currency) continue;
+      if (!account) continue;
 
-      const cents = decimalToCents(tx.amount);
+      const cents = convertAmountToBaseCents(
+        tx.amount,
+        account.currency_code,
+        currency,
+        rateByCurrency
+      );
       if (cents === null || cents <= 0n) continue;
 
       let key;
@@ -122,7 +130,7 @@ const AllocationChartSection = memo(function AllocationChartSection({
       totalDecimal: centsToDecimalString(totalCents),
       hasData: totalCents > 0n,
     };
-  }, [transactions, accountById, categoryById, currency]);
+  }, [transactions, accountById, rateByCurrency, categoryById, currency]);
 
   const assetBreakdown = useMemo(() => {
     const totals = new Map();
@@ -181,10 +189,20 @@ const AllocationChartSection = memo(function AllocationChartSection({
   const onRetry = isExpenseMode ? onRetryTx : onRetryAccounts;
   const activeBreakdown = isExpenseMode ? expenseBreakdown : assetBreakdown;
 
-  const title = isExpenseMode ? "Cơ cấu chi tiêu" : "Phân bổ tài sản";
+  const title = isExpenseMode
+    ? isEn
+      ? "Expense Breakdown"
+      : "Cơ cấu chi tiêu"
+    : isEn
+      ? "Asset Allocation"
+      : "Phân bổ tài sản";
   const subtitle = isExpenseMode
-    ? `Theo danh mục trong ${monthLabel || "tháng này"} (${currency})`
-    : `Tài sản dương theo loại ví (quy đổi ${currency})`;
+    ? isEn
+      ? `By category in ${monthLabel || "this month"} (${currency})`
+      : `Theo danh mục trong ${monthLabel || "tháng này"} (${currency})`
+    : isEn
+      ? `Positive assets by wallet type (${currency})`
+      : `Tài sản dương theo loại ví (quy đổi ${currency})`;
 
   return (
     <SectionCard
@@ -194,10 +212,13 @@ const AllocationChartSection = memo(function AllocationChartSection({
       headerRight={
         <SegmentedControl
           size="sm"
-          options={MODE_OPTIONS}
+          options={[
+            { value: "expense", label: isEn ? "Expense" : "Chi tiêu" },
+            { value: "assets", label: isEn ? "Assets" : "Tài sản" },
+          ]}
           value={mode}
           onChange={setMode}
-          ariaLabel="Chế độ xem cơ cấu tài chính"
+          ariaLabel={isEn ? "Financial breakdown view" : "Chế độ xem cơ cấu tài chính"}
         />
       }
     >
@@ -214,13 +235,21 @@ const AllocationChartSection = memo(function AllocationChartSection({
           />
           <p className="mt-3 text-sm font-medium text-ink-primary">
             {isExpenseMode
-              ? `Chưa có khoản chi bằng ${currency} trong tháng này`
-              : "Chưa có ví nào có số dư dương"}
+              ? isEn
+                ? `No expenses in ${currency} this month`
+                : `Chưa có khoản chi bằng ${currency} trong tháng này`
+              : isEn
+                ? "No wallets with positive balance yet"
+                : "Chưa có ví nào có số dư dương"}
           </p>
           <p className="mt-1 max-w-xs text-[13px] text-ink-muted">
             {isExpenseMode
-              ? "Tỷ trọng chi tiêu theo từng danh mục sẽ tự động tổng hợp khi có phát sinh."
-              : "Thêm số dư vào ví tiền mặt, ngân hàng hoặc tiết kiệm để xem tỷ lệ phân bổ."}
+              ? isEn
+                ? "Expense breakdown by category will appear automatically once you record expenses."
+                : "Tỷ trọng chi tiêu theo từng danh mục sẽ tự động tổng hợp khi có phát sinh."
+              : isEn
+                ? "Add balance to cash, bank, or savings wallets to see your allocation."
+                : "Thêm số dư vào ví tiền mặt, ngân hàng hoặc tiết kiệm để xem tỷ lệ phân bổ."}
           </p>
         </div>
       ) : (
@@ -228,7 +257,15 @@ const AllocationChartSection = memo(function AllocationChartSection({
           <DonutBreakdownChart
             items={activeBreakdown.items}
             totalDecimal={activeBreakdown.totalDecimal}
-            totalLabel={isExpenseMode ? "Tổng chi" : "Tài sản dương"}
+            totalLabel={
+              isExpenseMode
+                ? isEn
+                  ? "Total expense"
+                  : "Tổng chi"
+                : isEn
+                  ? "Total assets"
+                  : "Tài sản dương"
+            }
             currency={currency}
           />
         </div>

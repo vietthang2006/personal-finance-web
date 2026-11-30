@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, Plus, Search, Target, X, XCircle } from "lucide-react";
 import { useAuth } from "@/features/auth";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import {
   Badge,
   Button,
@@ -22,13 +23,6 @@ import { useGoals } from "../hooks";
 const URL_DEFAULTS = {
   status: "all",
 };
-
-const STATUS_TABS = [
-  { value: "all", label: "Tất cả" },
-  { value: "active", label: "Đang tích lũy" },
-  { value: "achieved", label: "Đã hoàn thành" },
-  { value: "cancelled", label: "Đã hủy" },
-];
 
 function parseTimestamp(value) {
   if (!value) return null;
@@ -79,7 +73,19 @@ function compareCancelledGoals(a, b) {
 
 export default function GoalsPage() {
   const { user } = useAuth();
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const currency = user?.default_currency ?? "VND";
+
+  const statusTabs = useMemo(
+    () => [
+      { value: "all", label: isEn ? "All" : "Tất cả" },
+      { value: "active", label: isEn ? "Active" : "Đang tích lũy" },
+      { value: "achieved", label: isEn ? "Achieved" : "Đã hoàn thành" },
+      { value: "cancelled", label: isEn ? "Cancelled" : "Đã hủy" },
+    ],
+    [isEn]
+  );
 
   const [filters, setFilters] = useUrlFilters(URL_DEFAULTS);
   const statusFilter = filters.status || "all";
@@ -190,10 +196,12 @@ export default function GoalsPage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
-            Mục tiêu tiết kiệm
+            {isEn ? "Savings Goals" : "Mục tiêu tiết kiệm"}
           </h1>
           <p className="mt-1 text-[13px] text-ink-muted">
-            Lập kế hoạch tích lũy dài hạn, theo dõi mức cần góp mỗi tháng và trích quỹ từ ví.
+            {isEn
+              ? "Plan long-term savings, track monthly target contributions, and fund from wallets."
+              : "Lập kế hoạch tích lũy dài hạn, theo dõi mức cần góp mỗi tháng và trích quỹ từ ví."}
           </p>
         </div>
 
@@ -204,7 +212,7 @@ export default function GoalsPage() {
           }}
         >
           <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-          <span>Tạo mục tiêu mới</span>
+          <span>{isEn ? "New goal" : "Tạo mục tiêu mới"}</span>
         </Button>
       </header>
 
@@ -217,9 +225,9 @@ export default function GoalsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <SegmentedControl
-            ariaLabel="Lọc trạng thái mục tiêu"
+            ariaLabel={isEn ? "Filter goal status" : "Lọc trạng thái mục tiêu"}
             size="sm"
-            options={STATUS_TABS}
+            options={statusTabs}
             value={statusFilter}
             onChange={(val) => setFilters({ status: val })}
           />
@@ -234,8 +242,8 @@ export default function GoalsPage() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tra cứu theo tên mục tiêu…"
-              aria-label="Tra cứu theo tên mục tiêu"
+              placeholder={isEn ? "Search by goal name…" : "Tra cứu theo tên mục tiêu…"}
+              aria-label={isEn ? "Search by goal name" : "Tra cứu theo tên mục tiêu"}
               className="h-9 w-full rounded-full border border-border-soft bg-surface pl-9 pr-8 text-[13px] text-ink-primary placeholder:text-ink-muted transition-colors focus:border-border-focus focus:bg-shell focus:outline-none"
             />
             {searchQuery && (
@@ -252,14 +260,16 @@ export default function GoalsPage() {
         </div>
 
         <span className="rounded-full bg-brand-50 px-3.5 py-1.5 text-xs text-ink-secondary">
-          Tiền tệ mặc định:{" "}
+          {isEn ? "Default currency:" : "Tiền tệ mặc định:"}{" "}
           <strong className="font-mono font-semibold text-ink-primary">
             {currency}
           </strong>
         </span>
       </div>
 
-      {isLoading && <Spinner label="Đang tải danh sách mục tiêu…" />}
+      {isLoading && (
+        <Spinner label={isEn ? "Loading goals…" : "Đang tải danh sách mục tiêu…"} />
+      )}
 
       {isError && (
         <ErrorState
@@ -272,14 +282,18 @@ export default function GoalsPage() {
         <EmptyState
           text={
             statusFilter === "all"
-              ? "Bạn chưa có mục tiêu tiết kiệm nào."
-              : "Không có mục tiêu nào ở trạng thái đã chọn."
+              ? isEn
+                ? "You don't have any savings goals yet."
+                : "Bạn chưa có mục tiêu tiết kiệm nào."
+              : isEn
+                ? "No goals found for this status."
+                : "Không có mục tiêu nào ở trạng thái đã chọn."
           }
           action={
             (statusFilter === "all" || statusFilter === "active") && (
               <Button onClick={() => setFormState({ goal: null })}>
                 <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-                <span>Tạo mục tiêu đầu tiên</span>
+                <span>{isEn ? "Create first goal" : "Tạo mục tiêu đầu tiên"}</span>
               </Button>
             )
           }
@@ -288,10 +302,14 @@ export default function GoalsPage() {
 
       {!isLoading && !isError && goals.length > 0 && filteredGoals.length === 0 && (
         <EmptyState
-          text={`Không tìm thấy mục tiêu nào khớp với "${searchQuery.trim()}".`}
+          text={
+            isEn
+              ? `No goals matching "${searchQuery.trim()}".`
+              : `Không tìm thấy mục tiêu nào khớp với "${searchQuery.trim()}".`
+          }
           action={
             <Button variant="secondary" onClick={() => setSearchQuery("")}>
-              Xóa tìm kiếm
+              {isEn ? "Clear search" : "Xóa tìm kiếm"}
             </Button>
           }
         />
@@ -311,21 +329,25 @@ export default function GoalsPage() {
                 </span>
                 <div>
                   <h2 className="text-base font-semibold text-ink-primary">
-                    Đang hoàn thành (Đang tích lũy)
+                    {isEn ? "In Progress (Active)" : "Đang hoàn thành (Đang tích lũy)"}
                   </h2>
                   <p className="text-xs text-ink-muted">
-                    Các mục tiêu đang trong quá trình góp quỹ
+                    {isEn
+                      ? "Goals currently being funded"
+                      : "Các mục tiêu đang trong quá trình góp quỹ"}
                   </p>
                 </div>
               </div>
-              <Badge variant="brand">{groupedGoals.active.length} mục tiêu</Badge>
+              <Badge variant="brand">
+                {groupedGoals.active.length} {isEn ? "goals" : "mục tiêu"}
+              </Badge>
             </div>
 
             {groupedGoals.active.length > 0 ? (
               renderGoalRow(groupedGoals.active)
             ) : (
               <p className="rounded-2xl border border-dashed border-border-strong bg-surface/60 px-4 py-4 text-[13px] text-ink-muted">
-                Chưa có mục tiêu nào đang tích lũy.
+                {isEn ? "No active goals yet." : "Chưa có mục tiêu nào đang tích lũy."}
               </p>
             )}
           </div>
@@ -342,21 +364,25 @@ export default function GoalsPage() {
                 </span>
                 <div>
                   <h2 className="text-base font-semibold text-ink-primary">
-                    Đã hoàn thành
+                    {isEn ? "Achieved" : "Đã hoàn thành"}
                   </h2>
                   <p className="text-xs text-ink-muted">
-                    Các mục tiêu đã đạt 100% số tiền đề ra
+                    {isEn
+                      ? "Goals that reached 100% of their target"
+                      : "Các mục tiêu đã đạt 100% số tiền đề ra"}
                   </p>
                 </div>
               </div>
-              <Badge variant="income">{groupedGoals.achieved.length} mục tiêu</Badge>
+              <Badge variant="income">
+                {groupedGoals.achieved.length} {isEn ? "goals" : "mục tiêu"}
+              </Badge>
             </div>
 
             {groupedGoals.achieved.length > 0 ? (
               renderGoalRow(groupedGoals.achieved)
             ) : (
               <p className="rounded-2xl border border-dashed border-border-strong bg-surface/60 px-4 py-4 text-[13px] text-ink-muted">
-                Chưa có mục tiêu nào đã hoàn thành.
+                {isEn ? "No achieved goals yet." : "Chưa có mục tiêu nào đã hoàn thành."}
               </p>
             )}
           </div>
@@ -374,14 +400,18 @@ export default function GoalsPage() {
                   </span>
                   <div>
                     <h2 className="text-base font-semibold text-ink-secondary">
-                      Đã hủy
+                      {isEn ? "Cancelled" : "Đã hủy"}
                     </h2>
                     <p className="text-xs text-ink-muted">
-                      Các mục tiêu đã ngừng tích lũy
+                      {isEn
+                        ? "Goals that were discontinued"
+                        : "Các mục tiêu đã ngừng tích lũy"}
                     </p>
                   </div>
                 </div>
-                <Badge variant="neutral">{groupedGoals.cancelled.length} mục tiêu</Badge>
+                <Badge variant="neutral">
+                  {groupedGoals.cancelled.length} {isEn ? "goals" : "mục tiêu"}
+                </Badge>
               </div>
 
               {renderGoalRow(groupedGoals.cancelled)}

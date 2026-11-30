@@ -17,6 +17,7 @@ import {
   Select,
   Spinner,
 } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { TRANSFER_PURPOSE_MAP } from "../constants";
@@ -27,7 +28,16 @@ import TransferFormModal from "./TransferFormModal";
 
 const PAGE_SIZE = 20;
 
+const PURPOSE_EN = {
+  normal: "Standard transfer",
+  debt_payment: "Debt payment",
+  credit_card_payment: "Card payment",
+  savings_deposit: "Savings deposit",
+};
+
 export default function TransfersTab({ accounts = [] }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [filters, setFilters] = useState({
     from_account_id: "",
     to_account_id: "",
@@ -79,13 +89,13 @@ export default function TransfersTab({ accounts = [] }) {
             <div className="min-w-40">
               <Select
                 id="f-tr-from"
-                label="Từ ví"
+                label={isEn ? "From wallet" : "Từ ví"}
                 size="sm"
                 className="bg-shell"
                 value={filters.from_account_id}
                 onChange={(e) => updateFilter({ from_account_id: e.target.value })}
               >
-                <option value="">Tất cả</option>
+                <option value="">{isEn ? "All" : "Tất cả"}</option>
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -97,13 +107,13 @@ export default function TransfersTab({ accounts = [] }) {
             <div className="min-w-40">
               <Select
                 id="f-tr-to"
-                label="Đến ví"
+                label={isEn ? "To wallet" : "Đến ví"}
                 size="sm"
                 className="bg-shell"
                 value={filters.to_account_id}
                 onChange={(e) => updateFilter({ to_account_id: e.target.value })}
               >
-                <option value="">Tất cả</option>
+                <option value="">{isEn ? "All" : "Tất cả"}</option>
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -117,7 +127,7 @@ export default function TransfersTab({ accounts = [] }) {
                 htmlFor="f-tr-start"
                 className="text-xs font-medium text-ink-secondary"
               >
-                Từ ngày
+                {isEn ? "From date" : "Từ ngày"}
               </label>
               <input
                 id="f-tr-start"
@@ -133,7 +143,7 @@ export default function TransfersTab({ accounts = [] }) {
                 htmlFor="f-tr-end"
                 className="text-xs font-medium text-ink-secondary"
               >
-                Đến ngày
+                {isEn ? "To date" : "Đến ngày"}
               </label>
               <input
                 id="f-tr-end"
@@ -159,19 +169,21 @@ export default function TransfersTab({ accounts = [] }) {
                 }}
               >
                 <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                <span>Xóa lọc</span>
+                <span>{isEn ? "Clear filters" : "Xóa lọc"}</span>
               </Button>
             )}
           </div>
 
           <Button onClick={() => setShowCreate(true)}>
             <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-            <span>Chuyển tiền giữa ví</span>
+            <span>{isEn ? "Transfer between wallets" : "Chuyển tiền giữa ví"}</span>
           </Button>
         </div>
       </Card>
 
-      {isLoading && <Spinner label="Đang tải lịch sử chuyển khoản…" />}
+      {isLoading && (
+        <Spinner label={isEn ? "Loading transfer history…" : "Đang tải lịch sử chuyển khoản…"} />
+      )}
 
       {isError && (
         <ErrorState message={transactionErrorMessage(error)} onRetry={() => refetch()} />
@@ -181,18 +193,22 @@ export default function TransfersTab({ accounts = [] }) {
         <EmptyState
           text={
             page > 1
-              ? "Không còn bản ghi ở trang này."
-              : "Chưa có giao dịch chuyển khoản nào."
+              ? isEn
+                ? "No records on this page."
+                : "Không còn bản ghi ở trang này."
+              : isEn
+                ? "No transfers yet."
+                : "Chưa có giao dịch chuyển khoản nào."
           }
           action={
             page > 1 ? (
               <Button variant="secondary" onClick={() => setPage((p) => p - 1)}>
-                Quay lại trang trước
+                {isEn ? "Previous page" : "Quay lại trang trước"}
               </Button>
             ) : (
               <Button onClick={() => setShowCreate(true)}>
                 <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-                <span>Tạo chuyển khoản đầu tiên</span>
+                <span>{isEn ? "Create first transfer" : "Tạo chuyển khoản đầu tiên"}</span>
               </Button>
             )
           }
@@ -205,16 +221,16 @@ export default function TransfersTab({ accounts = [] }) {
             <table className="w-full text-left text-sm">
               <thead className="sticky top-0 z-10 bg-surface text-xs font-medium text-ink-muted">
                 <tr>
-                  <th className="px-5 py-4 font-medium">Lộ trình chuyển khoản</th>
-                  <th className="hidden px-4 py-4 font-medium sm:table-cell">Ngày</th>
-                  <th className="px-4 py-4 text-right font-medium">Số tiền gửi</th>
+                  <th className="px-5 py-4 font-medium">{isEn ? "Transfer route" : "Lộ trình chuyển khoản"}</th>
+                  <th className="hidden px-4 py-4 font-medium sm:table-cell">{isEn ? "Date" : "Ngày"}</th>
+                  <th className="px-4 py-4 text-right font-medium">{isEn ? "Sent amount" : "Số tiền gửi"}</th>
                   <th className="hidden px-4 py-4 text-right font-medium md:table-cell">
-                    Số tiền nhận
+                    {isEn ? "Received amount" : "Số tiền nhận"}
                   </th>
                   <th className="hidden px-4 py-4 text-right font-medium lg:table-cell">
-                    Tỷ giá
+                    {isEn ? "FX rate" : "Tỷ giá"}
                   </th>
-                  <th className="px-5 py-4 text-right font-medium">Chi tiết</th>
+                  <th className="px-5 py-4 text-right font-medium">{isEn ? "Details" : "Chi tiết"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-soft/60">
@@ -240,7 +256,9 @@ export default function TransfersTab({ accounts = [] }) {
                             </p>
                             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                               <Badge variant="transfer">
-                                {TRANSFER_PURPOSE_MAP[tr.purpose] ?? tr.purpose}
+                                {isEn
+                                  ? (PURPOSE_EN[tr.purpose] ?? tr.purpose)
+                                  : (TRANSFER_PURPOSE_MAP[tr.purpose] ?? tr.purpose)}
                               </Badge>
                               {tr.description && (
                                 <span className="truncate">{tr.description}</span>
@@ -273,7 +291,7 @@ export default function TransfersTab({ accounts = [] }) {
                           onClick={() => setViewingTransferId(tr.id)}
                         >
                           <Eye className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                          <span>Xem</span>
+                          <span>{isEn ? "View" : "Xem"}</span>
                         </Button>
                       </td>
                     </tr>
@@ -286,7 +304,9 @@ export default function TransfersTab({ accounts = [] }) {
           {(page > 1 || transfers.length === PAGE_SIZE) && (
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-soft px-5 py-3.5 text-xs text-ink-secondary">
               <span className="tabular-nums">
-                Trang {page} · Hiển thị {transfers.length} bản ghi
+                {isEn
+                  ? `Page ${page} · Showing ${transfers.length} records`
+                  : `Trang ${page} · Hiển thị ${transfers.length} bản ghi`}
               </span>
               <div className="flex items-center gap-2">
                 <Button
@@ -296,7 +316,7 @@ export default function TransfersTab({ accounts = [] }) {
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
                   <ChevronLeft className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                  <span>Trước</span>
+                  <span>{isEn ? "Prev" : "Trước"}</span>
                 </Button>
                 <Button
                   variant="secondary"
@@ -304,7 +324,7 @@ export default function TransfersTab({ accounts = [] }) {
                   disabled={transfers.length < PAGE_SIZE}
                   onClick={() => setPage((p) => p + 1)}
                 >
-                  <span>Sau</span>
+                  <span>{isEn ? "Next" : "Sau"}</span>
                   <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
                 </Button>
               </div>

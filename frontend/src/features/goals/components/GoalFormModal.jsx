@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Button, FormError, Input, Modal } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import { BASE_ENTITY_CURRENCY } from "@/shared/lib/fxConversion";
 import { tomorrowISODate } from "../constants";
 import { goalErrorMessage } from "../errorMessages";
 import { useCreateGoal, useUpdateGoal } from "../hooks";
@@ -50,20 +52,28 @@ export default function GoalFormModal({
     const errs = {};
     const trimmedName = form.name.trim();
     if (!trimmedName) {
-      errs.name = "Vui lòng nhập tên mục tiêu";
+      errs.name = isEn ? "Please enter a goal name" : "Vui lòng nhập tên mục tiêu";
     } else if (trimmedName.length > 100) {
-      errs.name = "Tên mục tiêu tối đa 100 ký tự";
+      errs.name = isEn
+        ? "Goal name must be at most 100 characters"
+        : "Tên mục tiêu tối đa 100 ký tự";
     }
 
     const target = Number(form.target_amount);
     if (!form.target_amount || Number.isNaN(target) || target <= 0) {
-      errs.target_amount = "Số tiền mục tiêu phải lớn hơn 0";
+      errs.target_amount = isEn
+        ? "Target amount must be greater than 0"
+        : "Số tiền mục tiêu phải lớn hơn 0";
     } else if (isEdit && target < currentSaved) {
-      errs.target_amount = `Không được nhỏ hơn số tiền đã tích lũy (${formatMoney(currentSaved, currency)})`;
+      errs.target_amount = isEn
+        ? `Cannot be less than the saved amount (${formatMoney(currentSaved, currency)})`
+        : `Không được nhỏ hơn số tiền đã tích lũy (${formatMoney(currentSaved, currency)})`;
     }
 
     if (form.deadline && form.deadline < minDeadline) {
-      errs.deadline = "Hạn chót phải từ ngày mai trở đi";
+      errs.deadline = isEn
+        ? "Deadline must be from tomorrow onward"
+        : "Hạn chót phải từ ngày mai trở đi";
     }
 
     setFieldErrors(errs);
@@ -124,9 +134,20 @@ export default function GoalFormModal({
     );
   }
 
+  const { lang } = useI18n();
+  const isEn = lang === "en";
+
   return (
     <Modal
-      title={isEdit ? "Chỉnh sửa mục tiêu tiết kiệm" : "Tạo mục tiêu tiết kiệm mới"}
+      title={
+        isEdit
+          ? isEn
+            ? "Edit savings goal"
+            : "Chỉnh sửa mục tiêu tiết kiệm"
+          : isEn
+            ? "Create new savings goal"
+            : "Tạo mục tiêu tiết kiệm mới"
+      }
       titleId="goal-form-title"
       size="md"
       onClose={onClose}
@@ -136,9 +157,13 @@ export default function GoalFormModal({
 
       <form onSubmit={handleSubmit} noValidate>
         <Input
-          label="Tên mục tiêu *"
+          label={isEn ? "Goal name *" : "Tên mục tiêu *"}
           name="name"
-          placeholder="Ví dụ: Quỹ khẩn cấp 6 tháng, Du lịch Nhật Bản…"
+          placeholder={
+            isEn
+              ? "e.g. 6-month emergency fund, Japan trip…"
+              : "Ví dụ: Quỹ khẩn cấp 6 tháng, Du lịch Nhật Bản…"
+          }
           value={form.name}
           onChange={onChange}
           error={fieldErrors.name}
@@ -146,18 +171,22 @@ export default function GoalFormModal({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            label={`Số tiền mục tiêu (${currency}) *`}
+            label={
+              isEn
+                ? `Target amount (${BASE_ENTITY_CURRENCY}) *`
+                : `Số tiền mục tiêu (${BASE_ENTITY_CURRENCY}) *`
+            }
             name="target_amount"
             type="number"
             min={isEdit && currentSaved > 0 ? String(currentSaved) : "1"}
             step="any"
-            placeholder="Ví dụ: 50000000"
+            placeholder={isEn ? "e.g. 50000000" : "Ví dụ: 50000000"}
             value={form.target_amount}
             onChange={onChange}
             error={fieldErrors.target_amount}
           />
           <Input
-            label="Hạn chót dự kiến (tùy chọn)"
+            label={isEn ? "Target deadline (optional)" : "Hạn chót dự kiến (tùy chọn)"}
             name="deadline"
             type="date"
             min={minDeadline}
@@ -172,7 +201,7 @@ export default function GoalFormModal({
             htmlFor="goal-desc"
             className="text-[13px] font-medium text-ink-primary"
           >
-            Mô tả kế hoạch (tùy chọn)
+            {isEn ? "Plan description (optional)" : "Mô tả kế hoạch (tùy chọn)"}
           </label>
           <textarea
             id="goal-desc"
@@ -181,17 +210,27 @@ export default function GoalFormModal({
             maxLength={500}
             value={form.description}
             onChange={onChange}
-            placeholder="Ghi chú mục đích hoặc kế hoạch tích lũy…"
+            placeholder={
+              isEn
+                ? "Notes on purpose or saving plan…"
+                : "Ghi chú mục đích hoặc kế hoạch tích lũy…"
+            }
             className="rounded-[14px] border border-border-strong/70 bg-surface px-3.5 py-2.5 text-sm text-ink-primary transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-ink-muted hover:border-brand-200 focus:bg-shell focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
           />
         </div>
 
         <div className="mt-6 flex justify-end gap-2.5 border-t border-border-soft pt-4">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Hủy
+            {isEn ? "Cancel" : "Hủy"}
           </Button>
           <Button type="submit" loading={isSubmitting}>
-            {isEdit ? "Lưu thay đổi" : "Tạo mục tiêu"}
+            {isEdit
+              ? isEn
+                ? "Save changes"
+                : "Lưu thay đổi"
+              : isEn
+                ? "Create goal"
+                : "Tạo mục tiêu"}
           </Button>
         </div>
       </form>

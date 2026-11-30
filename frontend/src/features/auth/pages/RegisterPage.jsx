@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, FormError, Input, RateLimitBanner } from "@/shared/components";
 import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
+import { getCurrentLang, useI18n } from "@/shared/i18n/i18nContext";
 import {
   EMAIL_RE,
   USERNAME_RE,
@@ -12,22 +13,33 @@ import { useAuth } from "../authContext";
 import { registerErrorMessage } from "../errorMessages";
 
 function validate(f) {
+  const isEn = getCurrentLang() === "en";
   const errors = {};
-  if (f.full_name.trim().length > 150) errors.full_name = "Họ tên tối đa 150 ký tự";
-  if (!USERNAME_RE.test(f.username.trim()))
-    errors.username = "3–50 ký tự: chữ, số, dấu gạch dưới, chấm hoặc gạch ngang";
-  if (!EMAIL_RE.test(f.email.trim())) errors.email = "Email không hợp lệ";
+  if (f.full_name.trim().length > 150) {
+    errors.full_name = isEn ? "Full name must be at most 150 characters" : "Họ tên tối đa 150 ký tự";
+  }
+  if (!USERNAME_RE.test(f.username.trim())) {
+    errors.username = isEn
+      ? "3–50 characters (letters, digits, _, ., -) with at least one letter or digit"
+      : "3–50 ký tự (chữ, số, _, ., -) và phải có ít nhất 1 chữ cái hoặc số";
+  }
+  if (!EMAIL_RE.test(f.email.trim())) {
+    errors.email = isEn ? "Invalid email address" : "Email không hợp lệ";
+  }
   const pe = passwordError(f.password, {
     email: f.email,
     username: f.username,
   });
   if (pe) errors.password = pe;
-  if (f.confirm !== f.password) errors.confirm = "Mật khẩu xác nhận không khớp";
+  if (f.confirm !== f.password) {
+    errors.confirm = isEn ? "Passwords do not match" : "Mật khẩu xác nhận không khớp";
+  }
   return errors;
 }
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { t } = useI18n();
   const [form, setForm] = useState({
     full_name: "",
     username: "",
@@ -96,10 +108,10 @@ export default function RegisterPage() {
     <form onSubmit={handleSubmit} noValidate>
       <div className="mb-6">
         <h2 className="text-2xl font-semibold tracking-[-0.015em] text-ink-primary">
-          Tạo tài khoản
+          {t("auth.registerTitle")}
         </h2>
         <p className="mt-1.5 text-[13px] text-ink-muted">
-          Bắt đầu theo dõi thu chi, ngân sách và mục tiêu tiết kiệm của bạn.
+          {t("auth.registerSubtitle")}
         </p>
       </div>
 
@@ -107,45 +119,48 @@ export default function RegisterPage() {
       <FormError message={formError} />
 
       <Input
-        label="Họ tên (không bắt buộc)"
+        label={`${t("auth.fullName")} (${t("common.optional")})`}
         name="full_name"
         autoComplete="name"
+        placeholder={t("auth.fullNamePlaceholder")}
         value={form.full_name}
         onChange={onChange}
         error={errors.full_name}
       />
       <Input
-        label="Tên đăng nhập"
+        label={t("auth.username")}
         name="username"
         autoComplete="username"
         spellCheck={false}
+        placeholder={t("auth.usernamePlaceholder")}
         value={form.username}
         onChange={onChange}
         error={errors.username}
       />
       <Input
-        label="Email"
+        label={t("auth.email")}
         name="email"
         type="email"
         autoComplete="email"
         spellCheck={false}
+        placeholder={t("auth.emailPlaceholder")}
         value={form.email}
         onChange={onChange}
         error={errors.email}
       />
       <Input
-        label="Mật khẩu"
+        label={t("auth.password")}
         name="password"
         type="password"
         maxLength={72}
         autoComplete="new-password"
-        placeholder="Tối thiểu 8 ký tự, gồm hoa, thường, số & ký tự đặc biệt…"
+        placeholder={t("auth.passwordHint")}
         value={form.password}
         onChange={onChange}
         error={errors.password}
       />
       <Input
-        label="Nhập lại mật khẩu"
+        label={t("auth.confirmPassword")}
         name="confirm"
         type="password"
         maxLength={72}
@@ -162,16 +177,16 @@ export default function RegisterPage() {
         disabled={isCoolingDown}
         className="mt-2"
       >
-        Tạo tài khoản
+        {t("auth.registerButton")}
       </Button>
 
       <p className="mt-6 border-t border-border-soft pt-5 text-center text-[13px] text-ink-secondary">
-        Đã có tài khoản?{" "}
+        {t("auth.hasAccount")}{" "}
         <Link
           to="/login"
           className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
-          Đăng nhập
+          {t("auth.loginNow")}
         </Link>
       </p>
     </form>

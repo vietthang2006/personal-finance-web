@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
+import { getCurrentLang } from "@/shared/i18n/i18nContext";
 
 export function formatCooldownDuration(seconds) {
+  const isEn = getCurrentLang() === "en";
   if (seconds >= 60) {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
+    if (isEn) {
+      return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+    }
     return secs > 0 ? `${mins} phút ${secs} giây` : `${mins} phút`;
   }
-  return `${seconds} giây`;
+  return isEn ? `${seconds}s` : `${seconds} giây`;
 }
 
 /**
@@ -42,7 +47,9 @@ export function useRateLimitCountdown(defaultRetrySeconds = 60) {
 
   const isCoolingDown = secondsLeft > 0;
   const cooldownMessage = isCoolingDown
-    ? `Bạn đã thao tác quá số lần cho phép. Vui lòng chờ ${formatCooldownDuration(secondsLeft)} rồi thử lại.`
+    ? getCurrentLang() === "en"
+      ? `Too many attempts. Please wait ${formatCooldownDuration(secondsLeft)} and try again.`
+      : `Bạn đã thao tác quá số lần cho phép. Vui lòng chờ ${formatCooldownDuration(secondsLeft)} rồi thử lại.`
     : "";
 
   return {

@@ -2,8 +2,14 @@ import { memo, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Check, Target } from "lucide-react";
 import { Avatar, Badge, ProgressBar } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import {
+  BASE_ENTITY_CURRENCY,
+  convertAmountDecimal,
+  useEntityFxRate,
+} from "@/shared/lib/fxConversion";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
 
 function GoalsSkeleton() {
@@ -35,6 +41,19 @@ const SavingsGoalsSection = memo(function SavingsGoalsSection({
   errorMessage,
   onRetry,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
+  const { originalCurrency, needsConversion, rate } = useEntityFxRate(
+    currency,
+    BASE_ENTITY_CURRENCY
+  );
+  const canConvert = needsConversion && Boolean(rate);
+  const formatConverted = (val) => {
+    if (!canConvert) return formatMoney(val, originalCurrency);
+    const converted = convertAmountDecimal(val, originalCurrency, currency, rate);
+    return formatMoney(converted ?? val, converted !== null ? currency : originalCurrency);
+  };
+
   const visibleGoals = useMemo(() => {
     const raw = Array.isArray(goals) ? goals : [];
     const activeOrAchieved = raw.filter(
@@ -58,9 +77,9 @@ const SavingsGoalsSection = memo(function SavingsGoalsSection({
 
   return (
     <SectionCard
-      title="Mục tiêu tiết kiệm"
-      subtitle="Tiến độ tích lũy và hạn hoàn thành"
-      actionLabel="Xem tất cả"
+      title={isEn ? "Savings Goals" : "Mục tiêu tiết kiệm"}
+      subtitle={isEn ? "Accumulation progress and deadlines" : "Tiến độ tích lũy và hạn hoàn thành"}
+      actionLabel={isEn ? "View all" : "Xem tất cả"}
       actionTo="/goals"
       className="h-full"
     >
@@ -77,16 +96,18 @@ const SavingsGoalsSection = memo(function SavingsGoalsSection({
             className="mb-3"
           />
           <p className="text-sm font-semibold text-ink-primary">
-            Chưa có mục tiêu tiết kiệm
+            {isEn ? "No savings goals yet" : "Chưa có mục tiêu tiết kiệm"}
           </p>
           <p className="mt-1 max-w-xs text-[13px] leading-relaxed text-ink-secondary">
-            Đặt mục tiêu cụ thể để theo dõi tiến độ trích quỹ hàng tháng.
+            {isEn
+              ? "Set specific goals to track monthly contribution targets."
+              : "Đặt mục tiêu cụ thể để theo dõi tiến độ trích quỹ hàng tháng."}
           </p>
           <Link
             to="/goals"
             className="mt-4 inline-flex h-9 items-center justify-center rounded-full bg-brand-gradient px-4 text-[13px] font-semibold text-white shadow-glow transition-[background-color,box-shadow] duration-200 hover:bg-brand-gradient-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
-            Tạo mục tiêu
+            {isEn ? "Create goal" : "Tạo mục tiêu"}
           </Link>
         </div>
       ) : (
@@ -110,7 +131,7 @@ const SavingsGoalsSection = memo(function SavingsGoalsSection({
                         variant="income"
                         icon={<Check strokeWidth={2.2} />}
                       >
-                        Hoàn thành
+                        {isEn ? "Achieved" : "Hoàn thành"}
                       </Badge>
                     )}
                   </div>
@@ -128,27 +149,39 @@ const SavingsGoalsSection = memo(function SavingsGoalsSection({
                 <ProgressBar
                   value={pct}
                   status={isAchieved ? "income" : "brand"}
-                  ariaLabel={`Tiến độ mục tiêu ${goal.name}`}
+                  ariaLabel={isEn ? `Goal progress ${goal.name}` : `Tiến độ mục tiêu ${goal.name}`}
                 />
 
                 <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs tabular-nums">
                   <span className="text-ink-secondary">
                     <strong className="font-semibold text-ink-primary">
-                      {formatMoney(goal.current_amount, currency)}
+                      {canConvert ? "≈ " : ""}
+                      {formatConverted(goal.current_amount)}
                     </strong>{" "}
-                    / {formatMoney(goal.target_amount, currency)}
+                    / {formatConverted(goal.target_amount)}
+                    {canConvert && (
+                      <span className="ml-1.5 text-[11px] text-ink-muted">
+                        ({formatMoney(goal.current_amount, originalCurrency)} /{" "}
+                        {formatMoney(goal.target_amount, originalCurrency)})
+                      </span>
+                    )}
                   </span>
 
                   <span className="text-ink-muted">
                     {goal.deadline
-                      ? `Hạn ${formatDate(goal.deadline)}`
-                      : "Không giới hạn ngày"}
+                      ? isEn
+                        ? `Due ${formatDate(goal.deadline)}`
+                        : `Hạn ${formatDate(goal.deadline)}`
+                      : isEn
+                        ? "No deadline"
+                        : "Không giới hạn ngày"}
                   </span>
                 </div>
 
                 {!isAchieved && goal.monthly_needed != null ? (
                   <p className="text-xs text-ink-muted tabular-nums">
-                    Cần góp {formatMoney(goal.monthly_needed, currency)}/tháng
+                    {isEn ? "Monthly target:" : "Cần góp"}{" "}
+                    {formatConverted(goal.monthly_needed)}/{isEn ? "mo" : "tháng"}
                   </p>
                 ) : null}
               </li>

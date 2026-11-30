@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useAccounts } from "@/features/accounts";
 import { useAuth } from "@/features/auth";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import {
   Badge,
   Button,
@@ -52,20 +53,20 @@ const URL_DEFAULTS = {
 };
 
 const STATUS_BADGE = {
-  staged: { label: "Chờ duyệt", variant: "warning", icon: Clock },
-  confirmed: { label: "Đã ghi sổ", variant: "income", icon: Check },
-  expired: { label: "Hết hạn", variant: "neutral", icon: Clock },
-  failed: { label: "Lỗi", variant: "danger", icon: AlertCircle },
+  staged: { label: "Chờ duyệt", enLabel: "Pending review", variant: "warning", icon: Clock },
+  confirmed: { label: "Đã ghi sổ", enLabel: "Confirmed", variant: "income", icon: Check },
+  expired: { label: "Hết hạn", enLabel: "Expired", variant: "neutral", icon: Clock },
+  failed: { label: "Lỗi", enLabel: "Failed", variant: "danger", icon: AlertCircle },
 };
 
 const STEPPER_STAGES = [
-  { key: "upload", label: "Tải lên" },
-  { key: "parse", label: "Phân tích" },
-  { key: "staged", label: "Chờ duyệt" },
-  { key: "confirmed", label: "Đã ghi sổ" },
+  { key: "upload", label: "Tải lên", enLabel: "Upload" },
+  { key: "parse", label: "Phân tích", enLabel: "Parse" },
+  { key: "staged", label: "Chờ duyệt", enLabel: "Pending" },
+  { key: "confirmed", label: "Đã ghi sổ", enLabel: "Confirmed" },
 ];
 
-function BatchStepper({ status }) {
+function BatchStepper({ status, isEn }) {
   const isFailed = status === "failed";
   const isExpired = status === "expired";
   const activeIndex =
@@ -73,7 +74,7 @@ function BatchStepper({ status }) {
 
   return (
     <ol
-      aria-label="Tiến trình lô sao kê"
+      aria-label={isEn ? "Statement batch progress" : "Tiến trình lô sao kê"}
       className="flex flex-wrap items-center gap-2 sm:gap-3"
     >
       {STEPPER_STAGES.map((stage, idx) => {
@@ -113,7 +114,7 @@ function BatchStepper({ status }) {
                     : "text-ink-muted",
               ].join(" ")}
             >
-              {stage.label}
+              {isEn ? stage.enLabel : stage.label}
             </span>
             {idx < STEPPER_STAGES.length - 1 && (
               <span
@@ -161,6 +162,8 @@ function downloadSampleFile(templateId = "standard") {
 
 export default function ImportsPage() {
   const { user } = useAuth();
+  const { t, lang } = useI18n();
+  const isEn = lang === "en";
   const hiddenStorageKey = `pf_hidden_import_batches_${user?.id || "anon"}`;
 
   const [filters, setFilters, resetFilters] = useUrlFilters(URL_DEFAULTS);
@@ -263,7 +266,10 @@ export default function ImportsPage() {
       setParsedTemplateInfo(null);
       setSelectedFile(null);
       setUploadError(
-        err?.message || "Không thể phân tích tệp sao kê theo mẫu Vietcombank."
+        err?.message ||
+          (isEn
+            ? "Could not parse the statement file using the Vietcombank template."
+            : "Không thể phân tích tệp sao kê theo mẫu Vietcombank.")
       );
       return false;
     }
@@ -281,18 +287,28 @@ export default function ImportsPage() {
     if (selectedTemplateId === "vietcombank") {
       if (!lower.endsWith(".xlsx") && !lower.endsWith(".xls") && !lower.endsWith(".csv")) {
         setUploadError(
-          "Mẫu sao kê Vietcombank hỗ trợ tệp định dạng .xlsx, .xls hoặc .csv."
+          isEn
+            ? "Vietcombank statement template supports .xlsx, .xls, or .csv files."
+            : "Mẫu sao kê Vietcombank hỗ trợ tệp định dạng .xlsx, .xls hoặc .csv."
         );
         if (resetInput) resetInput();
         return;
       }
     } else if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
-      setUploadError("Chỉ hỗ trợ tệp sao kê định dạng .csv hoặc .xlsx.");
+      setUploadError(
+        isEn
+          ? "Only .csv or .xlsx statement files are supported."
+          : "Chỉ hỗ trợ tệp sao kê định dạng .csv hoặc .xlsx."
+      );
       if (resetInput) resetInput();
       return;
     }
     if (file.size > MAX_IMPORT_SIZE_BYTES) {
-      setUploadError("Dung lượng tệp vượt quá giới hạn tối đa 10MB.");
+      setUploadError(
+        isEn
+          ? "File size exceeds the 10MB limit."
+          : "Dung lượng tệp vượt quá giới hạn tối đa 10MB."
+      );
       if (resetInput) resetInput();
       return;
     }
@@ -329,11 +345,19 @@ export default function ImportsPage() {
     setConfirmBanner("");
 
     if (!effectiveUploadAccountId) {
-      setUploadError("Vui lòng chọn ví đang hoạt động để nhận sao kê.");
+      setUploadError(
+        isEn
+          ? "Please select an active wallet to receive the statement."
+          : "Vui lòng chọn ví đang hoạt động để nhận sao kê."
+      );
       return;
     }
     if (!selectedFile) {
-      setUploadError("Vui lòng chọn tệp sao kê cần tải lên.");
+      setUploadError(
+        isEn
+          ? "Please select a statement file to upload."
+          : "Vui lòng chọn tệp sao kê cần tải lên."
+      );
       return;
     }
 
@@ -344,7 +368,9 @@ export default function ImportsPage() {
 
     if (!fileToUpload) {
       setUploadError(
-        "Chưa thể chuẩn hóa dữ liệu từ tệp sao kê đã chọn. Vui lòng chọn lại tệp."
+        isEn
+          ? "Could not normalize data from the selected file. Please choose the file again."
+          : "Chưa thể chuẩn hóa dữ liệu từ tệp sao kê đã chọn. Vui lòng chọn lại tệp."
       );
       return;
     }
@@ -419,10 +445,10 @@ export default function ImportsPage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
-            Nhập sao kê
+            {t("imports.title")}
           </h1>
           <p className="mt-1 text-[13px] text-ink-muted">
-            Tải tệp CSV/XLSX để phân tích trùng lặp, phân loại danh mục và xác nhận ghi sổ.
+            {t("imports.subtitle")}
           </p>
         </div>
 
@@ -433,8 +459,12 @@ export default function ImportsPage() {
           <Download className="size-4" strokeWidth={1.75} aria-hidden="true" />
           <span>
             {selectedTemplateId === "vietcombank"
-              ? "Tải mẫu XLSX Vietcombank"
-              : "Tải tệp CSV mẫu"}
+              ? isEn
+                ? "Download Vietcombank XLSX sample"
+                : "Tải mẫu XLSX Vietcombank"
+              : isEn
+                ? "Download CSV sample"
+                : "Tải tệp CSV mẫu"}
           </span>
         </Button>
       </header>
@@ -479,16 +509,23 @@ export default function ImportsPage() {
                     {selectedFile.name}
                   </p>
                   <p className="mt-1 text-xs text-ink-secondary tabular-nums">
-                    {(selectedFile.size / 1024).toFixed(1)} KB · Bấm để chọn tệp khác
+                    {(selectedFile.size / 1024).toFixed(1)} KB ·{" "}
+                    {isEn ? "Click to choose another file" : "Bấm để chọn tệp khác"}
                   </p>
                 </>
               ) : (
                 <>
                   <p className="text-sm font-semibold text-ink-primary">
-                    Kéo thả tệp sao kê vào đây hoặc bấm để chọn
+                    {isEn
+                      ? "Drag & drop statement file here or click to browse"
+                      : "Kéo thả tệp sao kê vào đây hoặc bấm để chọn"}
                   </p>
                   <p className="mt-1 text-xs text-ink-muted">
-                    {selectedTemplate.hint}
+                    {isEn
+                      ? selectedTemplateId === "vietcombank"
+                        ? "Supports Vietcombank Excel (.xlsx) & .csv · Auto-parses Date, Debit, Credit & Details."
+                        : "Supports standard .csv or .xlsx up to 10MB."
+                      : selectedTemplate.hint}
                   </p>
                 </>
               )}
@@ -521,7 +558,7 @@ export default function ImportsPage() {
           <div className="flex flex-col justify-between gap-4 lg:col-span-5">
             <Select
               id="imp-template"
-              label="Mẫu sao kê *"
+              label={isEn ? "Statement template *" : "Mẫu sao kê *"}
               className="bg-shell"
               value={selectedTemplateId}
               onChange={(e) => handleTemplateChange(e.target.value)}
@@ -535,14 +572,18 @@ export default function ImportsPage() {
 
             <Select
               id="imp-account"
-              label="Ví nhận sao kê *"
+              label={isEn ? "Destination wallet *" : "Ví nhận sao kê *"}
               className="bg-shell"
               value={effectiveUploadAccountId}
               disabled={loadingAccounts || activeAccounts.length === 0}
               onChange={(e) => setSelectedAccountId(e.target.value)}
             >
               {activeAccounts.length === 0 ? (
-                <option value="">Chưa có ví hoạt động — Hãy tạo ví trước</option>
+                <option value="">
+                  {isEn
+                    ? "No active wallets — Create one first"
+                    : "Chưa có ví hoạt động — Hãy tạo ví trước"}
+                </option>
               ) : (
                 activeAccounts.map((acc) => (
                   <option key={acc.id} value={acc.id}>
@@ -558,11 +599,13 @@ export default function ImportsPage() {
               loading={previewMutation.isPending}
               disabled={!effectiveUploadAccountId || !selectedFile}
             >
-              Phân tích & Xem trước lô
+              {isEn ? "Analyze & Preview Batch" : "Phân tích & Xem trước lô"}
             </Button>
 
             <p className="text-xs text-ink-muted">
-              Các lô nháp chờ duyệt có hiệu lực trong vòng 24 giờ kể từ lúc tải lên.
+              {isEn
+                ? "Pending staged batches expire 24 hours after upload."
+                : "Các lô nháp chờ duyệt có hiệu lực trong vòng 24 giờ kể từ lúc tải lên."}
             </p>
           </div>
         </div>
@@ -575,7 +618,7 @@ export default function ImportsPage() {
             <div className="min-w-48">
               <Select
                 id="f-imp-acc"
-                label="Lọc lịch sử theo ví"
+                label={isEn ? "Filter history by wallet" : "Lọc lịch sử theo ví"}
                 size="sm"
                 className="bg-shell"
                 value={filters.account_id}
@@ -583,7 +626,7 @@ export default function ImportsPage() {
                   setFilters({ account_id: e.target.value, page: "1" })
                 }
               >
-                <option value="">Tất cả ví</option>
+                <option value="">{isEn ? "All wallets" : "Tất cả ví"}</option>
                 {allAccounts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -595,7 +638,7 @@ export default function ImportsPage() {
             {filters.account_id && (
               <Button variant="ghost" size="sm" onClick={() => resetFilters()}>
                 <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                <span>Xóa lọc</span>
+                <span>{isEn ? "Clear filter" : "Xóa lọc"}</span>
               </Button>
             )}
           </div>
@@ -608,7 +651,11 @@ export default function ImportsPage() {
                 onClick={() => persistHiddenBatchIds([])}
               >
                 <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Hiện lại ({hiddenBatchIds.length})</span>
+                <span>
+                  {isEn
+                    ? `Restore (${hiddenBatchIds.length})`
+                    : `Hiện lại (${hiddenBatchIds.length})`}
+                </span>
               </Button>
             )}
 
@@ -619,13 +666,15 @@ export default function ImportsPage() {
                 onClick={() => setDeleteConfirmState({ mode: "all" })}
               >
                 <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Xóa lịch sử sao kê</span>
+                <span>{isEn ? "Clear import history" : "Xóa lịch sử sao kê"}</span>
               </Button>
             )}
           </div>
         </div>
 
-        {isLoading && <Spinner label="Đang tải lịch sử lô sao kê…" />}
+        {isLoading && (
+          <Spinner label={isEn ? "Loading import batches…" : "Đang tải lịch sử lô sao kê…"} />
+        )}
 
         {isError && (
           <ErrorState
@@ -635,7 +684,9 @@ export default function ImportsPage() {
         )}
 
         {!isLoading && !isError && visibleBatches.length === 0 && (
-          <EmptyState text="Chưa có đợt nhập sao kê nào." />
+          <EmptyState
+            text={isEn ? "No import batches yet." : "Chưa có đợt nhập sao kê nào."}
+          />
         )}
 
         {!isLoading && !isError && visibleBatches.length > 0 && (
@@ -644,6 +695,7 @@ export default function ImportsPage() {
               const acc = accountMap[b.account_id];
               const st = STATUS_BADGE[b.status] ?? {
                 label: b.status,
+                enLabel: b.status,
                 variant: "neutral",
                 icon: Clock,
               };
@@ -668,11 +720,11 @@ export default function ImportsPage() {
                             variant={st.variant}
                             icon={<StatusIcon strokeWidth={2} />}
                           >
-                            {st.label}
+                            {isEn ? st.enLabel : st.label}
                           </Badge>
                         </div>
                         <p className="mt-1 text-xs text-ink-muted tabular-nums">
-                          {acc?.name ?? b.account_id} · Tạo lúc{" "}
+                          {acc?.name ?? b.account_id} · {isEn ? "Created at" : "Tạo lúc"}{" "}
                           {formatDateTime(b.created_at)}
                         </p>
                       </div>
@@ -684,7 +736,13 @@ export default function ImportsPage() {
                         size="sm"
                         onClick={() => setReviewingBatchId(b.id)}
                       >
-                        {b.status === "staged" ? "Duyệt & Ghi sổ" : "Xem chi tiết"}
+                        {b.status === "staged"
+                          ? isEn
+                            ? "Review & Confirm"
+                            : "Duyệt & Ghi sổ"
+                          : isEn
+                            ? "View details"
+                            : "Xem chi tiết"}
                       </Button>
                       {b.status !== "confirmed" ? (
                         <Button
@@ -694,7 +752,15 @@ export default function ImportsPage() {
                           onClick={() => handleQuickCancel(b.id)}
                         >
                           <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                          <span>{b.status === "staged" ? "Hủy" : "Xóa"}</span>
+                          <span>
+                            {b.status === "staged"
+                              ? isEn
+                                ? "Cancel"
+                                : "Hủy"
+                              : isEn
+                                ? "Delete"
+                                : "Xóa"}
+                          </span>
                         </Button>
                       ) : (
                         <Button
@@ -705,7 +771,7 @@ export default function ImportsPage() {
                           }
                         >
                           <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                          <span>Xóa lịch sử</span>
+                          <span>{isEn ? "Delete history" : "Xóa lịch sử"}</span>
                         </Button>
                       )}
                     </div>
@@ -713,24 +779,24 @@ export default function ImportsPage() {
 
                   {/* Stepper trạng thái lô */}
                   <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-shell px-4 py-3.5">
-                    <BatchStepper status={b.status} />
+                    <BatchStepper status={b.status} isEn={isEn} />
 
                     <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
                       <span className="rounded-full bg-surface px-2.5 py-1 font-medium text-ink-primary">
-                        Tổng {b.total_rows}
+                        {isEn ? "Total" : "Tổng"} {b.total_rows}
                       </span>
                       <span className="rounded-full bg-income-bg px-2.5 py-1 font-semibold text-income">
-                        Hợp lệ {b.valid_rows}
+                        {isEn ? "Valid" : "Hợp lệ"} {b.valid_rows}
                       </span>
                       <span className="rounded-full bg-warning-bg px-2.5 py-1 font-medium text-warning">
-                        Trùng {b.duplicate_rows}
+                        {isEn ? "Duplicate" : "Trùng"} {b.duplicate_rows}
                       </span>
                       <span className="rounded-full bg-danger-bg px-2.5 py-1 font-medium text-danger">
-                        Lỗi {b.invalid_rows}
+                        {isEn ? "Invalid" : "Lỗi"} {b.invalid_rows}
                       </span>
                       {b.imported_rows > 0 && (
                         <span className="rounded-full bg-brand-100 px-2.5 py-1 font-semibold text-brand-700">
-                          Đã ghi {b.imported_rows}
+                          {isEn ? "Imported" : "Đã ghi"} {b.imported_rows}
                         </span>
                       )}
                     </div>

@@ -26,6 +26,7 @@ import {
   Select,
   Spinner,
 } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
 import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
@@ -47,8 +48,6 @@ const TABS = [
   { id: "tags", label: "Nhãn" },
 ];
 
-const TAB_OPTIONS = TABS.map((t) => ({ value: t.id, label: t.label }));
-
 const SOURCE_LABELS = {
   import: "Sao kê",
   goal: "Mục tiêu",
@@ -68,6 +67,8 @@ const URL_DEFAULTS = {
 };
 
 export default function TransactionsPage() {
+  const { t, lang } = useI18n();
+  const isEn = lang === "en";
   const [filters, setFilters, resetFilters] = useUrlFilters(URL_DEFAULTS);
   const activeTab = TABS.some((t) => t.id === filters.tab)
     ? filters.tab
@@ -179,10 +180,10 @@ export default function TransactionsPage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
-            Giao dịch
+            {t("transactions.title")}
           </h1>
           <p className="mt-1 text-[13px] text-ink-muted">
-            Ghi nhận thu chi, đính kèm hóa đơn, chuyển khoản giữa các ví và quản lý danh mục.
+            {t("transactions.subtitle")}
           </p>
         </div>
 
@@ -193,11 +194,11 @@ export default function TransactionsPage() {
               className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-50 px-4 text-sm font-semibold text-brand-700 transition-colors duration-200 hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
               <FileUp className="size-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>Nhập sao kê</span>
+              <span>{t("nav.imports")}</span>
             </Link>
             <Button onClick={() => setFormState({ transaction: null })}>
               <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-              <span>Thêm giao dịch</span>
+              <span>{t("transactions.addTx")}</span>
             </Button>
           </div>
         )}
@@ -206,8 +207,13 @@ export default function TransactionsPage() {
       {/* Điều hướng 4 tab dạng SegmentedControl */}
       <div>
         <SegmentedControl
-          ariaLabel="Phân khu giao dịch"
-          options={TAB_OPTIONS}
+          ariaLabel={t("transactions.title")}
+          options={[
+            { value: "transactions", label: t("transactions.tabTransactions") },
+            { value: "transfers", label: t("transactions.tabTransfers") },
+            { value: "categories", label: t("transactions.tabCategories") },
+            { value: "tags", label: t("transactions.tabTags") },
+          ]}
           value={activeTab}
           onChange={(tabId) => setFilters({ tab: tabId })}
         />
@@ -221,7 +227,7 @@ export default function TransactionsPage() {
               <div className="min-w-40 flex-1 sm:flex-none">
                 <Select
                   id="f-tx-acc"
-                  label="Ví"
+                  label={isEn ? "Wallet" : "Ví"}
                   size="sm"
                   className="bg-shell"
                   value={filters.account_id}
@@ -229,7 +235,7 @@ export default function TransactionsPage() {
                     setFilters({ account_id: e.target.value, page: "1" })
                   }
                 >
-                  <option value="">Tất cả ví</option>
+                  <option value="">{isEn ? "All wallets" : "Tất cả ví"}</option>
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}
@@ -241,7 +247,7 @@ export default function TransactionsPage() {
               <div className="min-w-32 flex-1 sm:flex-none">
                 <Select
                   id="f-tx-kind"
-                  label="Loại"
+                  label={isEn ? "Type" : "Loại"}
                   size="sm"
                   className="bg-shell"
                   value={filters.kind}
@@ -253,16 +259,16 @@ export default function TransactionsPage() {
                     })
                   }
                 >
-                  <option value="">Tất cả</option>
-                  <option value="expense">Chi tiêu</option>
-                  <option value="income">Thu nhập</option>
+                  <option value="">{isEn ? "All" : "Tất cả"}</option>
+                  <option value="expense">{isEn ? "Expense" : "Chi tiêu"}</option>
+                  <option value="income">{isEn ? "Income" : "Thu nhập"}</option>
                 </Select>
               </div>
 
               <div className="min-w-40 flex-1 sm:flex-none">
                 <Select
                   id="f-tx-cat"
-                  label="Danh mục"
+                  label={isEn ? "Category" : "Danh mục"}
                   size="sm"
                   className="bg-shell"
                   value={filters.category_id}
@@ -270,7 +276,7 @@ export default function TransactionsPage() {
                     setFilters({ category_id: e.target.value, page: "1" })
                   }
                 >
-                  <option value="">Tất cả</option>
+                  <option value="">{isEn ? "All" : "Tất cả"}</option>
                   {categories
                     .filter((c) => !filters.kind || c.kind === filters.kind)
                     .map((c) => (
@@ -286,7 +292,7 @@ export default function TransactionsPage() {
                   htmlFor="f-tx-start"
                   className="text-xs font-medium text-ink-secondary"
                 >
-                  Từ ngày
+                  {isEn ? "From date" : "Từ ngày"}
                 </label>
                 <input
                   id="f-tx-start"
@@ -304,7 +310,7 @@ export default function TransactionsPage() {
                   htmlFor="f-tx-end"
                   className="text-xs font-medium text-ink-secondary"
                 >
-                  Đến ngày
+                  {isEn ? "To date" : "Đến ngày"}
                 </label>
                 <input
                   id="f-tx-end"
@@ -324,13 +330,15 @@ export default function TransactionsPage() {
                   onClick={() => resetFilters(["tab"])}
                 >
                   <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                  <span>Xóa lọc</span>
+                  <span>{isEn ? "Clear filters" : "Xóa lọc"}</span>
                 </Button>
               )}
             </div>
           </Card>
 
-          {isLoading && <Spinner label="Đang tải danh sách giao dịch…" />}
+          {isLoading && (
+            <Spinner label={isEn ? "Loading transactions…" : "Đang tải danh sách giao dịch…"} />
+          )}
 
           {isError && (
             <ErrorState
@@ -343,8 +351,12 @@ export default function TransactionsPage() {
             <EmptyState
               text={
                 page > 1
-                  ? "Không còn giao dịch ở trang này."
-                  : "Chưa có giao dịch nào phù hợp."
+                  ? isEn
+                    ? "No transactions on this page."
+                    : "Không còn giao dịch ở trang này."
+                  : isEn
+                    ? "No matching transactions found."
+                    : "Chưa có giao dịch nào phù hợp."
               }
               action={
                 page > 1 ? (
@@ -352,12 +364,12 @@ export default function TransactionsPage() {
                     variant="secondary"
                     onClick={() => setFilters({ page: String(page - 1) })}
                   >
-                    Quay lại trang trước
+                    {isEn ? "Previous page" : "Quay lại trang trước"}
                   </Button>
                 ) : (
                   <Button onClick={() => setFormState({ transaction: null })}>
                     <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-                    <span>Tạo giao dịch đầu tiên</span>
+                    <span>{isEn ? "Add first transaction" : "Tạo giao dịch đầu tiên"}</span>
                   </Button>
                 )
               }
@@ -369,11 +381,11 @@ export default function TransactionsPage() {
               {selectedTransactions.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft bg-brand-50/75 px-5 py-3">
                   <span className="text-[13px] font-medium text-ink-primary tabular-nums">
-                    Đã chọn{" "}
+                    {isEn ? "Selected" : "Đã chọn"}{" "}
                     <strong className="font-semibold text-brand-700">
                       {selectedTransactions.length}
                     </strong>{" "}
-                    giao dịch
+                    {isEn ? "transactions" : "giao dịch"}
                   </span>
                   <div className="flex items-center gap-2">
                     <Button
@@ -381,7 +393,7 @@ export default function TransactionsPage() {
                       size="sm"
                       onClick={() => setSelectedIds([])}
                     >
-                      Bỏ chọn
+                      {isEn ? "Deselect" : "Bỏ chọn"}
                     </Button>
                     <Button
                       variant="danger"
@@ -389,7 +401,11 @@ export default function TransactionsPage() {
                       onClick={() => setBulkDeletingTxs(selectedTransactions)}
                     >
                       <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Xóa {selectedTransactions.length} giao dịch</span>
+                      <span>
+                        {isEn
+                          ? `Delete ${selectedTransactions.length}`
+                          : `Xóa ${selectedTransactions.length} giao dịch`}
+                      </span>
                     </Button>
                   </div>
                 </div>
@@ -406,15 +422,15 @@ export default function TransactionsPage() {
                           checked={allDeletableSelected}
                           disabled={deletableTransactions.length === 0}
                           onChange={toggleSelectAll}
-                          aria-label="Chọn tất cả giao dịch có thể xóa trên trang"
+                          aria-label={isEn ? "Select all deletable transactions" : "Chọn tất cả giao dịch có thể xóa trên trang"}
                           className="size-4 cursor-pointer rounded border-border-strong accent-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
                         />
                       </th>
-                      <th className="px-4 py-4 font-medium">Giao dịch</th>
-                      <th className="hidden px-4 py-4 font-medium md:table-cell">Ví</th>
-                      <th className="hidden px-4 py-4 font-medium sm:table-cell">Ngày</th>
-                      <th className="px-4 py-4 text-right font-medium">Số tiền</th>
-                      <th className="px-5 py-4 text-right font-medium">Thao tác</th>
+                      <th className="px-4 py-4 font-medium">{isEn ? "Transaction" : "Giao dịch"}</th>
+                      <th className="hidden px-4 py-4 font-medium md:table-cell">{isEn ? "Wallet" : "Ví"}</th>
+                      <th className="hidden px-4 py-4 font-medium sm:table-cell">{isEn ? "Date" : "Ngày"}</th>
+                      <th className="px-4 py-4 text-right font-medium">{isEn ? "Amount" : "Số tiền"}</th>
+                      <th className="px-5 py-4 text-right font-medium">{isEn ? "Actions" : "Thao tác"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-soft/60">
@@ -518,7 +534,13 @@ export default function TransactionsPage() {
                               {formatMoney(tx.amount, acc?.currency_code ?? "VND")}
                             </p>
                             <p className="mt-0.5 text-xs text-ink-muted">
-                              {isExpense ? "Chi tiêu" : "Thu nhập"}
+                              {isExpense
+                                ? isEn
+                                  ? "Expense"
+                                  : "Chi tiêu"
+                                : isEn
+                                  ? "Income"
+                                  : "Thu nhập"}
                             </p>
                           </td>
 
@@ -528,31 +550,31 @@ export default function TransactionsPage() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setViewingTx(tx)}
-                                aria-label="Chi tiết giao dịch"
-                                title="Chi tiết giao dịch"
+                                aria-label={isEn ? "Transaction details" : "Chi tiết giao dịch"}
+                                title={isEn ? "Transaction details" : "Chi tiết giao dịch"}
                               >
                                 <Eye className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                                <span className="hidden xl:inline">Chi tiết</span>
+                                <span className="hidden xl:inline">{isEn ? "Details" : "Chi tiết"}</span>
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setDetailTx(tx)}
-                                aria-label="Hóa đơn và nhãn"
-                                title="Hóa đơn / Nhãn"
+                                aria-label={isEn ? "Receipts and tags" : "Hóa đơn và nhãn"}
+                                title={isEn ? "Receipts / Tags" : "Hóa đơn / Nhãn"}
                               >
                                 <Paperclip className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                                <span className="hidden xl:inline">Hóa đơn</span>
+                                <span className="hidden xl:inline">{isEn ? "Receipts" : "Hóa đơn"}</span>
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setFormState({ transaction: tx })}
-                                aria-label="Sửa giao dịch"
-                                title="Sửa"
+                                aria-label={isEn ? "Edit transaction" : "Sửa giao dịch"}
+                                title={isEn ? "Edit" : "Sửa"}
                               >
                                 <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                                <span className="hidden xl:inline">Sửa</span>
+                                <span className="hidden xl:inline">{isEn ? "Edit" : "Sửa"}</span>
                               </Button>
                               <Button
                                 variant="danger-subtle"

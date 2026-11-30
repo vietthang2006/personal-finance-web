@@ -103,6 +103,86 @@
   --shadow-shell: 0 30px 80px -30px rgb(34 28 90 / 0.25);
 }
 
+:root[data-theme="dark"] {
+  --color-canvas: #0D0C18;
+  --color-shell: #141322;
+  --color-surface: #1B1A2E;
+  --color-surface-raised: #222038;
+  --color-surface-subtle: #181729;
+  --color-surface-elevated: #25233D;
+  --color-surface-hover: #282642;
+  --color-surface-active: #312E50;
+  --color-border-soft: #2A2842;
+  --color-border-subtle: #232138;
+  --color-border: #2A2842;
+  --color-border-strong: #3B385C;
+  --color-border-focus: #8B7BF2;
+  --color-overlay: rgb(5 4 12 / 0.72);
+
+  --color-brand-50: #221E42;
+  --color-brand-100: #2B2654;
+  --color-brand-200: #3A3370;
+  --color-brand-400: #9D8FF6;
+  --color-brand-500: #8B7BF2;
+  --color-brand-600: #7A68F2;
+  --color-brand-700: #A89BFF;
+
+  --color-brand: #7A68F2;
+  --text-color-brand: #A89BFF;
+  --color-brand-hover: #8B7BF2;
+  --color-brand-soft: #221E42;
+  --color-brand-border: #3A3370;
+
+  --color-ink-primary: #F2F1FA;
+  --color-ink-secondary: #B9B6D3;
+  --color-ink-muted: #8E8AA8;
+  --color-ink-inverse: #14122B;
+
+  --color-income: #34D399;
+  --color-income-bg: #0D2E24;
+  --color-income-soft: #0D2E24;
+  --color-income-border: #174E3D;
+
+  --color-expense: #FB923C;
+  --color-expense-bg: #341E10;
+  --color-expense-soft: #341E10;
+  --color-expense-border: #59331B;
+
+  --color-transfer: #38BDF8;
+  --color-transfer-bg: #0F293A;
+  --color-transfer-soft: #0F293A;
+  --color-transfer-border: #1B4763;
+
+  --color-warning: #FBBF24;
+  --color-warning-bg: #33260B;
+  --color-warning-soft: #33260B;
+  --color-warning-border: #574113;
+
+  --color-danger: #F87171;
+  --text-color-danger: #F87171;
+  --color-danger-hover: #EF4444;
+  --color-danger-bg: #361519;
+  --color-danger-soft: #361519;
+  --color-danger-border: #5B2329;
+
+  --color-info: #A89BFF;
+  --color-info-soft: #221E42;
+  --color-info-border: #3A3370;
+
+  --color-kpi-lavender: #252242;
+  --color-kpi-violet: #2A2145;
+  --color-kpi-mint: #122D24;
+  --color-kpi-peach: #332117;
+
+  --shadow-2xs: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.28), 0 4px 12px -6px rgb(0 0 0 / 0.35);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.28), 0 8px 20px -8px rgb(0 0 0 / 0.42);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.28), 0 12px 32px -12px rgb(0 0 0 / 0.48);
+  --shadow-card-hover: 0 4px 10px rgb(0 0 0 / 0.35), 0 20px 38px -12px rgb(0 0 0 / 0.6);
+  --shadow-glow: 0 10px 24px -8px rgb(122 104 242 / 0.5);
+  --shadow-shell: 0 30px 80px -30px rgb(0 0 0 / 0.7);
+}
+
 @keyframes modal-enter {
   from {
     opacity: 0;
@@ -120,6 +200,55 @@
   }
   100% {
     background-position: -200% 0;
+  }
+}
+
+@keyframes landing-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes landing-scan {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(220%);
+    opacity: 0;
+  }
+}
+
+@keyframes landing-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes landing-flow {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
   }
 }
 
@@ -215,6 +344,26 @@
 
 @utility animate-modal-enter {
   animation: modal-enter 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility animate-landing-float {
+  animation: landing-float 4.5s ease-in-out infinite;
+}
+
+@utility animate-landing-float-delayed {
+  animation: landing-float 5.2s ease-in-out 1.2s infinite;
+}
+
+@utility animate-landing-scan {
+  animation: landing-scan 3.2s ease-in-out infinite;
+}
+
+@utility animate-landing-pulse-ring {
+  animation: landing-pulse-ring 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@utility animate-landing-flow {
+  animation: landing-flow 2.4s linear infinite;
 }
 
 @utility skeleton-shimmer {

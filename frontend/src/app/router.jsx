@@ -1,8 +1,9 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter } from "react-router-dom";
 import AuthLayout from "@/app/layouts/AuthLayout";
 import AppLayout from "@/app/layouts/AppLayout";
 import { PlaceholderPage } from "@/shared/components";
 import { authRoutes, passwordRoutes, GuestRoute, ProtectedRoute, RoleRoute } from "@/features/auth";
+import { landingRoutes } from "@/features/landing";
 import { profileRoutes } from "@/features/profile";
 import { dashboardRoutes } from "@/features/dashboard";
 import { accountsRoutes } from "@/features/accounts";
@@ -12,6 +13,9 @@ import { budgetsRoutes } from "@/features/budgets";
 import { goalsRoutes } from "@/features/goals";
 
 export const router = createBrowserRouter([
+  // 0. Trang chủ giới thiệu sản phẩm (public, thuần Frontend)
+  ...landingRoutes,
+
   // 1. Chỉ dành cho người CHƯA đăng nhập (Đăng nhập, Đăng ký)
   {
     element: <GuestRoute />,
@@ -34,7 +38,6 @@ export const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          { path: "/", element: <Navigate to="/dashboard" replace /> },
           ...dashboardRoutes,
           ...accountsRoutes,
           ...transactionsRoutes,

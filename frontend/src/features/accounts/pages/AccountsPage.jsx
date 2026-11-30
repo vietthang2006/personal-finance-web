@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowLeftRight, Plus } from "lucide-react";
-import { useAuth } from "@/features/auth";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
 import {
   Button,
@@ -30,15 +30,9 @@ const URL_DEFAULTS = {
   archived: "false",
 };
 
-const ARCHIVE_OPTIONS = [
-  { value: "false", label: "Đang dùng" },
-  { value: "true", label: "Đã lưu trữ" },
-];
-
 export default function AccountsPage() {
-  const { user } = useAuth();
-  const isAdmin = Array.isArray(user?.roles) && user.roles.includes("admin");
-
+  const { t, lang } = useI18n();
+  const isEn = lang === "en";
   const [urlFilters, setUrlFilters] = useUrlFilters(URL_DEFAULTS);
   const showArchivedOnly = urlFilters.archived === "true";
   const kindFilter = urlFilters.kind || "all";
@@ -73,16 +67,24 @@ export default function AccountsPage() {
     return accountsByArchive.filter((acc) => acc.kind === kindFilter);
   }, [accountsByArchive, kindFilter]);
 
+  const archiveOptions = useMemo(
+    () => [
+      { value: "false", label: t("accounts.activeTab") },
+      { value: "true", label: t("accounts.archivedTab") },
+    ],
+    [t]
+  );
+
   const kindOptions = useMemo(
     () => [
-      { value: "all", label: "Tất cả", count: accountsByArchive.length },
+      { value: "all", label: t("accounts.allKinds"), count: accountsByArchive.length },
       ...ACCOUNT_KINDS.map((k) => ({
         value: k.value,
-        label: k.label,
+        label: isEn ? (k.enLabel ?? k.label) : k.label,
         count: accountsByArchive.filter((a) => a.kind === k.value).length,
       })),
     ],
-    [accountsByArchive]
+    [accountsByArchive, isEn, t]
   );
 
   function handleArchiveToggle(account) {
@@ -102,8 +104,8 @@ export default function AccountsPage() {
       onSuccess: (res) => {
         setSyncNotice(
           res.inserted > 0
-            ? `Đã đồng bộ ${res.inserted} bản ghi tỷ giá mới từ Vietcombank.`
-            : "Tỷ giá VCB đã ở trạng thái mới nhất."
+            ? t("accounts.syncSuccess", { count: res.inserted })
+            : t("accounts.syncUpToDate")
         );
       },
       onError: (err) => setActionError(accountErrorMessage(err)),
@@ -115,26 +117,26 @@ export default function AccountsPage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
-            Ví & Tài khoản
+            {t("accounts.title")}
           </h1>
           <p className="mt-1 text-[13px] text-ink-muted">
-            Theo dõi số dư, thẻ tín dụng và tổng tài sản ròng đa tiền tệ.
+            {t("accounts.subtitle")}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Button variant="secondary" onClick={() => setShowFxModal(true)}>
             <ArrowLeftRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>Tỷ giá VCB</span>
+            <span>{t("accounts.fxButton")}</span>
           </Button>
           <Button onClick={() => setFormModalState({ account: null })}>
             <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-            <span>Thêm ví / thẻ</span>
+            <span>{t("accounts.addButton")}</span>
           </Button>
         </div>
       </header>
 
-      {isLoading && <Spinner label="Đang tải danh sách ví…" />}
+      {isLoading && <Spinner label={t("accounts.loading")} />}
 
       {isError && (
         <ErrorState message={accountErrorMessage(error)} onRetry={() => refetch()} />
@@ -144,7 +146,7 @@ export default function AccountsPage() {
         <>
           <AccountSummaryCards
             summary={data}
-            onSyncRates={isAdmin ? handleQuickSyncRates : undefined}
+            onSyncRates={handleQuickSyncRates}
             syncingRates={syncRatesMutation.isPending}
           />
 
@@ -164,9 +166,9 @@ export default function AccountsPage() {
             />
 
             <SegmentedControl
-              ariaLabel="Trạng thái lưu trữ ví"
+              ariaLabel={t("accounts.title")}
               size="sm"
-              options={ARCHIVE_OPTIONS}
+              options={archiveOptions}
               value={showArchivedOnly ? "true" : "false"}
               onChange={(val) => setUrlFilters({ archived: val })}
             />
@@ -178,17 +180,17 @@ export default function AccountsPage() {
             <EmptyState
               text={
                 showArchivedOnly
-                  ? "Chưa có ví nào được lưu trữ."
+                  ? t("accounts.emptyArchived")
                   : accountsByArchive.length === 0
-                    ? "Bạn chưa có ví hoặc tài khoản nào."
-                    : "Không có ví nào phù hợp với bộ lọc hiện tại."
+                    ? t("accounts.emptyActive")
+                    : t("accounts.emptyKind")
               }
               action={
                 !showArchivedOnly &&
                 accountsByArchive.length === 0 && (
                   <Button onClick={() => setFormModalState({ account: null })}>
                     <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-                    <span>Tạo ví đầu tiên</span>
+                    <span>{t("accounts.addButton")}</span>
                   </Button>
                 )
               }

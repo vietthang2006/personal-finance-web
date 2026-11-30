@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 
 function formatCompactTick(val, currency) {
@@ -37,6 +38,8 @@ export default function CashflowAreaChart({
   mode = "cumulative", // "cumulative" | "daily"
   currency = "VND",
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const uid = useId().replace(/:/g, "");
   const [hoverIdx, setHoverIdx] = useState(null);
 
@@ -97,11 +100,11 @@ export default function CashflowAreaChart({
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
             <span className="size-2.5 rounded-full bg-income" aria-hidden="true" />
-            <span>Thu nhập</span>
+            <span>{isEn ? "Income" : "Thu nhập"}</span>
           </span>
           <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
             <span className="size-2.5 rounded-full bg-brand-600" aria-hidden="true" />
-            <span>Chi tiêu</span>
+            <span>{isEn ? "Expense" : "Chi tiêu"}</span>
           </span>
         </div>
 
@@ -120,7 +123,9 @@ export default function CashflowAreaChart({
             </span>
           ) : (
             <span className="text-ink-muted">
-              Di chuột lên biểu đồ để xem chi tiết từng ngày
+              {isEn
+                ? "Hover over the chart to inspect daily totals"
+                : "Di chuột lên biểu đồ để xem chi tiết từng ngày"}
             </span>
           )}
         </div>
@@ -154,7 +159,7 @@ export default function CashflowAreaChart({
                 x2={width - pad.right}
                 y1={t.y}
                 y2={t.y}
-                stroke="#ECE9FA"
+                stroke="var(--color-border-soft)"
                 strokeDasharray={idx === 0 ? undefined : "4 4"}
                 strokeWidth="1"
               />
@@ -162,7 +167,7 @@ export default function CashflowAreaChart({
                 x={pad.left - 8}
                 y={t.y + 4}
                 textAnchor="end"
-                fill="#646082"
+                fill="var(--color-ink-muted)"
                 fontSize="11"
                 className="tabular-nums"
               >

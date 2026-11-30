@@ -8,6 +8,7 @@ import {
   RateLimitBanner,
 } from "@/shared/components";
 import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import {
   passwordError,
   translatePasswordServerError,
@@ -17,6 +18,7 @@ import { useAuth } from "../authContext";
 import { resetPasswordErrorMessage } from "../errorMessages";
 
 export default function ResetPasswordPage() {
+  const { t, lang } = useI18n();
   const [params] = useSearchParams();
   const token = params.get("token");
   const navigate = useNavigate();
@@ -32,13 +34,13 @@ export default function ResetPasswordPage() {
   if (!token || expired) {
     return (
       <div className="space-y-5">
-        <ErrorState message="Liên kết không hợp lệ hoặc đã hết hạn." />
+        <ErrorState message={t("auth.resetInvalidToken")} />
         <p className="text-center text-[13px]">
           <Link
             to="/forgot-password"
             className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
-            Yêu cầu liên kết mới
+            {t("auth.requestNewLink")}
           </Link>
         </p>
       </div>
@@ -58,7 +60,10 @@ export default function ResetPasswordPage() {
     const found = {};
     const pe = passwordError(form.password);
     if (pe) found.password = pe;
-    if (form.confirm !== form.password) found.confirm = "Mật khẩu xác nhận không khớp";
+    if (form.confirm !== form.password) {
+      found.confirm =
+        lang === "en" ? "Passwords do not match" : "Mật khẩu xác nhận không khớp";
+    }
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -93,28 +98,28 @@ export default function ResetPasswordPage() {
     <form onSubmit={handleSubmit} noValidate>
       <div className="mb-6">
         <h2 className="text-2xl font-semibold tracking-[-0.015em] text-ink-primary">
-          Đặt lại mật khẩu
+          {t("auth.resetTitle")}
         </h2>
         <p className="mt-1.5 text-[13px] text-ink-muted">
-          Thiết lập mật khẩu mới đủ mạnh cho tài khoản của bạn.
+          {t("auth.resetSubtitle")}
         </p>
       </div>
 
       <RateLimitBanner message={cooldownMessage} />
       <FormError message={formError} />
       <Input
-        label="Mật khẩu mới"
+        label={t("auth.newPassword")}
         name="password"
         type="password"
         maxLength={72}
         autoComplete="new-password"
-        placeholder="Tối thiểu 8 ký tự, gồm hoa, thường, số & ký tự đặc biệt…"
+        placeholder={t("auth.passwordHint")}
         value={form.password}
         onChange={onChange}
         error={errors.password}
       />
       <Input
-        label="Nhập lại mật khẩu mới"
+        label={t("auth.confirmNewPassword")}
         name="confirm"
         type="password"
         maxLength={72}
@@ -130,7 +135,7 @@ export default function ResetPasswordPage() {
         disabled={isCoolingDown}
         className="mt-2"
       >
-        Đặt lại mật khẩu
+        {t("auth.resetButton")}
       </Button>
     </form>
   );

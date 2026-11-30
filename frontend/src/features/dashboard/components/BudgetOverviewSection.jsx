@@ -2,14 +2,20 @@ import { memo, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Check, PieChart, XCircle } from "lucide-react";
 import { Avatar, Badge, ProgressBar, RadialGauge } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import {
+  BASE_ENTITY_CURRENCY,
+  convertAmountDecimal,
+  useEntityFxRate,
+} from "@/shared/lib/fxConversion";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
 
-function resolveBudgetState({ isExceeded, isWarning, percentNum }) {
+function resolveBudgetState({ isExceeded, isWarning, percentNum, isEn }) {
   if (isExceeded || percentNum >= 100) {
     return {
-      label: "Đã vượt",
+      label: isEn ? "Exceeded" : "Đã vượt",
       badgeVariant: "danger",
       barStatus: "danger",
       gaugeStatus: "danger",
@@ -19,7 +25,7 @@ function resolveBudgetState({ isExceeded, isWarning, percentNum }) {
   }
   if (isWarning || percentNum >= 80) {
     return {
-      label: "Sắp chạm hạn mức",
+      label: isEn ? "Near limit" : "Sắp chạm hạn mức",
       badgeVariant: "warning",
       barStatus: "warning",
       gaugeStatus: "warning",
@@ -28,7 +34,7 @@ function resolveBudgetState({ isExceeded, isWarning, percentNum }) {
     };
   }
   return {
-    label: "Ổn",
+    label: isEn ? "On track" : "Ổn",
     badgeVariant: "income",
     barStatus: "brand",
     gaugeStatus: "brand",
@@ -71,6 +77,19 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
   errorMessage,
   onRetry,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
+  const { originalCurrency, needsConversion, rate } = useEntityFxRate(
+    currency,
+    BASE_ENTITY_CURRENCY
+  );
+  const canConvert = needsConversion && Boolean(rate);
+  const formatConverted = (val) => {
+    if (!canConvert) return formatMoney(val, originalCurrency);
+    const converted = convertAmountDecimal(val, originalCurrency, currency, rate);
+    return formatMoney(converted ?? val, converted !== null ? currency : originalCurrency);
+  };
+
   const hasValidProgress = Boolean(
     progress &&
       progress.total_spent !== undefined &&
@@ -99,17 +118,20 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
     isExceeded: anyExceeded || overallPercent >= 100,
     isWarning: anyWarning || overallPercent >= 80,
     percentNum: overallPercent,
+    isEn,
   });
 
   return (
     <SectionCard
-      title="Ngân sách tháng này"
+      title={isEn ? "This Month's Budget" : "Ngân sách tháng này"}
       subtitle={
         budget && hasValidProgress
           ? `${progress.name} · ${formatDate(progress.start_date)} – ${formatDate(progress.end_date)}`
-          : "Theo dõi mức chi tiêu so với hạn mức"
+          : isEn
+            ? "Monitor spending against your limit"
+            : "Theo dõi mức chi tiêu so với hạn mức"
       }
-      actionLabel="Quản lý"
+      actionLabel={isEn ? "Manage" : "Quản lý"}
       actionTo="/budgets"
       className="h-full"
     >
@@ -126,18 +148,22 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
             className="mb-3"
           />
           <p className="text-sm font-semibold text-ink-primary">
-            Chưa có ngân sách cho kỳ hiện tại
+            {isEn ? "No budget for the current period" : "Chưa có ngân sách cho kỳ hiện tại"}
           </p>
           <p className="mt-1 max-w-xs text-[13px] leading-relaxed text-ink-secondary">
             {otherActiveCount > 0
-              ? `Bạn có ${otherActiveCount} kỳ ngân sách ở giai đoạn khác, chưa bao phủ hôm nay.`
-              : "Thiết lập hạn mức chi tiêu theo tháng để nhận cảnh báo sớm."}
+              ? isEn
+                ? `You have ${otherActiveCount} budget period(s) for other dates not covering today.`
+                : `Bạn có ${otherActiveCount} kỳ ngân sách ở giai đoạn khác, chưa bao phủ hôm nay.`
+              : isEn
+                ? "Set monthly spending limits to receive early alerts."
+                : "Thiết lập hạn mức chi tiêu theo tháng để nhận cảnh báo sớm."}
           </p>
           <Link
             to="/budgets"
             className="mt-4 inline-flex h-9 items-center justify-center rounded-full bg-brand-100 px-4 text-[13px] font-semibold text-brand-700 transition-colors hover:bg-brand-200/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
-            Thiết lập ngân sách
+            {isEn ? "Set up budget" : "Thiết lập ngân sách"}
           </Link>
         </div>
       ) : (
@@ -146,17 +172,25 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
           <div className="flex flex-col items-center rounded-2xl bg-shell px-4 py-5 text-center">
             <RadialGauge
               value={overallPercent}
-              label="hạn mức"
+              label={isEn ? "limit" : "hạn mức"}
               status={overallState.gaugeStatus}
               size={152}
             />
 
             <p className="mt-3 text-sm font-semibold text-ink-primary tabular-nums">
-              Đã chi {formatMoney(progress.total_spent, currency)}{" "}
+              {isEn ? "Spent" : "Đã chi"} {canConvert ? "≈ " : ""}
+              {formatConverted(progress.total_spent)}{" "}
               <span className="font-normal text-ink-muted">
-                / {formatMoney(progress.total_limit, currency)}
+                / {formatConverted(progress.total_limit)}
               </span>
             </p>
+            {canConvert && (
+              <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                {isEn ? "Orig:" : "Gốc:"}{" "}
+                {formatMoney(progress.total_spent, originalCurrency)} /{" "}
+                {formatMoney(progress.total_limit, originalCurrency)}
+              </p>
+            )}
 
             <div className="mt-2">
               <Badge variant={overallState.badgeVariant} icon={overallState.icon}>
@@ -169,13 +203,15 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
           {sortedCategories.length === 0 ? (
             <div className="rounded-2xl bg-shell/80 px-4 py-4 text-center">
               <p className="text-[13px] text-ink-secondary">
-                Kỳ này chưa phân bổ hạn mức chi tiết theo danh mục.
+                {isEn
+                  ? "No category limits allocated for this period yet."
+                  : "Kỳ này chưa phân bổ hạn mức chi tiết theo danh mục."}
               </p>
               <Link
                 to="/budgets"
                 className="mt-2 inline-block text-xs font-semibold text-brand-700 hover:underline"
               >
-                Phân bổ tại trang Ngân sách
+                {isEn ? "Allocate in Budgets" : "Phân bổ tại trang Ngân sách"}
               </Link>
             </div>
           ) : (
@@ -186,6 +222,7 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
                   isExceeded: Boolean(cat.is_exceeded),
                   isWarning: Boolean(cat.is_warning),
                   percentNum: pct,
+                  isEn,
                 });
 
                 return (
@@ -210,16 +247,22 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
                     <ProgressBar
                       value={pct}
                       status={state.barStatus}
-                      ariaLabel={`Ngân sách danh mục ${cat.category_name}`}
+                      ariaLabel={`${cat.category_name}`}
                     />
 
                     <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-ink-muted tabular-nums">
                       <span>
-                        {formatMoney(cat.spent_amount, currency)} /{" "}
-                        {formatMoney(cat.limit_amount, currency)}
+                        {formatConverted(cat.spent_amount)} /{" "}
+                        {formatConverted(cat.limit_amount)}
+                        {canConvert && (
+                          <span className="ml-1 text-[11px]">
+                            ({formatMoney(cat.spent_amount, originalCurrency)} /{" "}
+                            {formatMoney(cat.limit_amount, originalCurrency)})
+                          </span>
+                        )}
                       </span>
                       <span>
-                        Còn lại {formatMoney(cat.remaining_amount, currency)}
+                        {isEn ? "Left" : "Còn lại"} {formatConverted(cat.remaining_amount)}
                       </span>
                     </div>
                   </li>

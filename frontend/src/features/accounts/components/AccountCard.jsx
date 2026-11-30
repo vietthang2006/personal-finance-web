@@ -13,6 +13,7 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { ACCOUNT_KIND_MAP } from "../constants";
 
@@ -22,11 +23,11 @@ const CARD_THEMES = {
     dark: false,
     background:
       "radial-gradient(circle at 92% 14%, rgb(255 255 255 / 0.55) 0%, transparent 44%), linear-gradient(135deg, #D3EDDC 0%, #B8E4C9 100%)",
-    pillClass: "bg-white/75 text-income",
-    mutedClass: "text-ink-secondary",
-    balanceClass: "text-ink-primary",
-    actionBtnClass: "bg-white/75 text-ink-primary hover:bg-white",
-    dividerClass: "border-ink-primary/10",
+    pillClass: "bg-white/75 text-[#046C4E]",
+    mutedClass: "text-[#4B4868]",
+    balanceClass: "text-[#14122B]",
+    actionBtnClass: "bg-white/75 text-[#14122B] hover:bg-white",
+    dividerClass: "border-[#14122B]/10",
   },
   bank: {
     icon: Building2,
@@ -55,11 +56,11 @@ const CARD_THEMES = {
     dark: false,
     background:
       "radial-gradient(circle at 92% 14%, rgb(255 255 255 / 0.55) 0%, transparent 44%), linear-gradient(135deg, #E2DEFA 0%, #CFC7F6 100%)",
-    pillClass: "bg-white/75 text-brand-700",
-    mutedClass: "text-ink-secondary",
-    balanceClass: "text-ink-primary",
-    actionBtnClass: "bg-white/75 text-ink-primary hover:bg-white",
-    dividerClass: "border-ink-primary/10",
+    pillClass: "bg-white/75 text-[#5B49D6]",
+    mutedClass: "text-[#4B4868]",
+    balanceClass: "text-[#14122B]",
+    actionBtnClass: "bg-white/75 text-[#14122B] hover:bg-white",
+    dividerClass: "border-[#14122B]/10",
   },
   credit_card: {
     icon: CreditCard,
@@ -83,6 +84,8 @@ export default function AccountCard({
   onViewHistory,
   archivingId,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -146,12 +149,12 @@ export default function AccountCard({
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${theme.pillClass}`}
             >
               <KindIcon className="size-3.5" strokeWidth={1.85} aria-hidden="true" />
-              <span>{kindInfo.label}</span>
+              <span>{isEn ? (kindInfo.enLabel ?? kindInfo.label) : kindInfo.label}</span>
             </span>
 
             {account.is_archived && (
               <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${theme.pillClass}`}>
-                Đã lưu trữ
+                {isEn ? "Archived" : "Đã lưu trữ"}
               </span>
             )}
           </div>
@@ -190,7 +193,7 @@ export default function AccountCard({
                     className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-ink-primary transition-colors hover:bg-brand-50"
                   >
                     <Pencil className="size-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Chỉnh sửa</span>
+                    <span>{isEn ? "Edit" : "Chỉnh sửa"}</span>
                   </button>
 
                   <button
@@ -208,7 +211,15 @@ export default function AccountCard({
                     ) : (
                       <Archive className="size-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
                     )}
-                    <span>{account.is_archived ? "Khôi phục" : "Lưu trữ"}</span>
+                    <span>
+                      {account.is_archived
+                        ? isEn
+                          ? "Restore"
+                          : "Khôi phục"
+                        : isEn
+                          ? "Archive"
+                          : "Lưu trữ"}
+                    </span>
                   </button>
 
                   <button
@@ -221,7 +232,7 @@ export default function AccountCard({
                     className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-danger transition-colors hover:bg-danger-bg"
                   >
                     <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Xóa ví</span>
+                    <span>{isEn ? "Delete wallet" : "Xóa ví"}</span>
                   </button>
                 </div>
               )}
@@ -246,7 +257,13 @@ export default function AccountCard({
         {/* Số dư nổi bật */}
         <div className="mt-5">
           <p className={`text-xs font-medium ${theme.mutedClass}`}>
-            {isCreditCard ? "Số dư / Dư nợ hiện tại" : "Số dư hiện tại"}
+            {isCreditCard
+              ? isEn
+                ? "Current balance / debt"
+                : "Số dư / Dư nợ hiện tại"
+              : isEn
+                ? "Current balance"
+                : "Số dư hiện tại"}
           </p>
           <p
             className={[
@@ -269,7 +286,9 @@ export default function AccountCard({
                   theme.dark ? "text-amber-200" : "text-warning",
                 ].join(" ")}
               >
-                Chưa có tỷ giá quy đổi sang {defaultCurrency}
+                {isEn
+                  ? `No FX rate to ${defaultCurrency} yet`
+                  : `Chưa có tỷ giá quy đổi sang ${defaultCurrency}`}
               </p>
             )}
         </div>
@@ -278,7 +297,9 @@ export default function AccountCard({
         {isCreditCard && (
           <div className="mt-4 space-y-2 rounded-2xl bg-white/12 px-3.5 py-3 text-xs text-white">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-white/80">Hạn mức đã dùng</span>
+              <span className="text-white/80">
+                {isEn ? "Credit limit used" : "Hạn mức đã dùng"}
+              </span>
               <span className="font-semibold tabular-nums">
                 {usedRatio.toFixed(0)}% /{" "}
                 {formatMoney(account.credit_limit, account.currency_code)}
@@ -286,7 +307,11 @@ export default function AccountCard({
             </div>
             <div
               role="progressbar"
-              aria-label={`Hạn mức đã dùng thẻ ${account.name}`}
+              aria-label={
+                isEn
+                  ? `Credit limit used for ${account.name}`
+                  : `Hạn mức đã dùng thẻ ${account.name}`
+              }
               aria-valuenow={Math.round(usedRatio)}
               aria-valuemin={0}
               aria-valuemax={100}
@@ -301,7 +326,9 @@ export default function AccountCard({
               />
             </div>
             <p className="text-[11px] text-white/75 tabular-nums">
-              Sao kê ngày {account.billing_day} · Đến hạn ngày {account.due_day}
+              {isEn
+                ? `Statement day ${account.billing_day} · Due day ${account.due_day}`
+                : `Sao kê ngày ${account.billing_day} · Đến hạn ngày ${account.due_day}`}
             </p>
           </div>
         )}
@@ -317,11 +344,13 @@ export default function AccountCard({
           className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${theme.actionBtnClass}`}
         >
           <History className="size-3.5" strokeWidth={1.85} aria-hidden="true" />
-          <span>Lịch sử & Số dư</span>
+          <span>{isEn ? "History & Balance" : "Lịch sử & Số dư"}</span>
         </button>
 
         {isArchivingThis && (
-          <span className={`text-xs ${theme.mutedClass}`}>Đang xử lý…</span>
+          <span className={`text-xs ${theme.mutedClass}`}>
+            {isEn ? "Processing…" : "Đang xử lý…"}
+          </span>
         )}
       </div>
     </article>

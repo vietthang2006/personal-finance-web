@@ -2,14 +2,13 @@ import { memo, useMemo, useState } from "react";
 import { TrendingUp } from "lucide-react";
 import { Avatar, SegmentedControl } from "@/shared/components";
 import { CashflowAreaChart } from "@/shared/components/charts";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate, toISODate } from "@/shared/lib/formatDate";
-import { centsToDecimalString, decimalToCents } from "../decimalMath";
+import {
+  centsToDecimalString,
+  convertAmountToBaseCents,
+} from "../decimalMath";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
-
-const MODE_OPTIONS = [
-  { value: "cumulative", label: "Tích lũy" },
-  { value: "daily", label: "Theo ngày" },
-];
 
 function parseLocalISODate(iso) {
   if (!iso || typeof iso !== "string") return null;
@@ -58,6 +57,7 @@ function ChartSkeleton() {
 const CashflowChartSection = memo(function CashflowChartSection({
   items = [],
   accountById,
+  rateByCurrency,
   currency = "VND",
   monthWindow,
   isLoading,
@@ -65,6 +65,8 @@ const CashflowChartSection = memo(function CashflowChartSection({
   errorMessage,
   onRetry,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [mode, setMode] = useState("cumulative");
 
   const { dailyPoints, cumulativePoints, hasActivity } = useMemo(() => {
@@ -81,9 +83,14 @@ const CashflowChartSection = memo(function CashflowChartSection({
       const tx = items[i];
       if (tx.kind !== "income" && tx.kind !== "expense") continue;
       const account = accountById?.get(tx.account_id);
-      if (!account || account.currency_code !== currency) continue;
+      if (!account) continue;
 
-      const cents = decimalToCents(tx.amount);
+      const cents = convertAmountToBaseCents(
+        tx.amount,
+        account.currency_code,
+        currency,
+        rateByCurrency
+      );
       if (cents === null || cents <= 0n) continue;
 
       const dateKey = String(tx.transaction_date ?? "").slice(0, 10);
@@ -141,26 +148,33 @@ const CashflowChartSection = memo(function CashflowChartSection({
       cumulativePoints: cumulative,
       hasActivity: totalIncomeCents > 0n || totalExpenseCents > 0n,
     };
-  }, [items, accountById, currency, monthWindow?.startISO, monthWindow?.endISO]);
+  }, [items, accountById, rateByCurrency, currency, monthWindow?.startISO, monthWindow?.endISO]);
 
   const subtitle = monthWindow?.rangeLabel
-    ? `Thu nhập và chi tiêu kỳ ${monthWindow.rangeLabel} (${currency})`
-    : `Diễn biến thu chi trong tháng (${currency})`;
+    ? isEn
+      ? `Income & expense for ${monthWindow.rangeLabel} (${currency})`
+      : `Thu nhập và chi tiêu kỳ ${monthWindow.rangeLabel} (${currency})`
+    : isEn
+      ? `Monthly cashflow trend (${currency})`
+      : `Diễn biến thu chi trong tháng (${currency})`;
 
   const activeData = mode === "cumulative" ? cumulativePoints : dailyPoints;
 
   return (
     <SectionCard
-      title="Dòng tiền trong tháng"
+      title={isEn ? "Monthly Cashflow" : "Dòng tiền trong tháng"}
       subtitle={subtitle}
       className="h-full"
       headerRight={
         <SegmentedControl
           size="sm"
-          options={MODE_OPTIONS}
+          options={[
+            { value: "cumulative", label: isEn ? "Cumulative" : "Tích lũy" },
+            { value: "daily", label: isEn ? "Daily" : "Theo ngày" },
+          ]}
           value={mode}
           onChange={setMode}
-          ariaLabel="Chế độ xem biểu đồ dòng tiền"
+          ariaLabel={isEn ? "Cashflow chart view mode" : "Chế độ xem biểu đồ dòng tiền"}
         />
       }
     >
@@ -176,10 +190,14 @@ const CashflowChartSection = memo(function CashflowChartSection({
             size="lg"
           />
           <p className="mt-3 text-sm font-medium text-ink-primary">
-            Chưa có phát sinh thu/chi bằng {currency} trong tháng này
+            {isEn
+              ? `No income/expense in ${currency} this month`
+              : `Chưa có phát sinh thu/chi bằng ${currency} trong tháng này`}
           </p>
           <p className="mt-1 max-w-sm text-[13px] text-ink-muted">
-            Khi bạn ghi nhận giao dịch thu nhập hoặc chi tiêu, biểu đồ diễn biến dòng tiền sẽ hiển thị tại đây.
+            {isEn
+              ? "When you record income or expense transactions, your cashflow chart will appear here."
+              : "Khi bạn ghi nhận giao dịch thu nhập hoặc chi tiêu, biểu đồ diễn biến dòng tiền sẽ hiển thị tại đây."}
           </p>
         </div>
       ) : (

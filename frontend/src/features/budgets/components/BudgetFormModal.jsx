@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { useCategories } from "@/features/transactions";
 import { Button, FormError, Input, Modal, Select } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import { BASE_ENTITY_CURRENCY } from "@/shared/lib/fxConversion";
 import { defaultPeriodDates, PERIOD_TYPES } from "../constants";
 import { budgetErrorMessage } from "../errorMessages";
 import { useCreateBudget, useUpdateBudget } from "../hooks";
@@ -99,27 +101,45 @@ export default function BudgetFormModal({
   function validate() {
     const errs = {};
     if (!form.name.trim()) {
-      errs.name = "Vui lòng nhập tên kỳ ngân sách";
+      errs.name = isEn
+        ? "Please enter a budget period name"
+        : "Vui lòng nhập tên kỳ ngân sách";
     }
     const total = Number(form.total_limit);
     if (!form.total_limit || Number.isNaN(total) || total <= 0) {
-      errs.total_limit = "Tổng hạn mức phải lớn hơn 0";
+      errs.total_limit = isEn
+        ? "Total limit must be greater than 0"
+        : "Tổng hạn mức phải lớn hơn 0";
     }
-    if (!form.start_date) errs.start_date = "Chọn ngày bắt đầu";
-    if (!form.end_date) errs.end_date = "Chọn ngày kết thúc";
+    if (!form.start_date) {
+      errs.start_date = isEn ? "Select a start date" : "Chọn ngày bắt đầu";
+    }
+    if (!form.end_date) {
+      errs.end_date = isEn ? "Select an end date" : "Chọn ngày kết thúc";
+    }
     if (form.start_date && form.end_date && form.end_date < form.start_date) {
-      errs.end_date = "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu";
+      errs.end_date = isEn
+        ? "End date must be on or after start date"
+        : "Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu";
     }
 
     if (!isEdit && allocations.length > 0) {
       const seen = new Set();
       for (const a of allocations) {
         if (!a.category_id) {
-          setServerError("Vui lòng chọn danh mục cho mọi dòng phân bổ.");
+          setServerError(
+            isEn
+              ? "Please select a category for every allocation row."
+              : "Vui lòng chọn danh mục cho mọi dòng phân bổ."
+          );
           return false;
         }
         if (seen.has(String(a.category_id))) {
-          setServerError("Không được chọn trùng một danh mục nhiều lần.");
+          setServerError(
+            isEn
+              ? "Cannot select the same category more than once."
+              : "Không được chọn trùng một danh mục nhiều lần."
+          );
           return false;
         }
         seen.add(String(a.category_id));
@@ -127,16 +147,26 @@ export default function BudgetFormModal({
         const lim = Number(a.limit_amount);
         const warn = Number(a.warn_percent);
         if (!a.limit_amount || Number.isNaN(lim) || lim <= 0) {
-          setServerError("Hạn mức phân bổ của từng danh mục phải lớn hơn 0.");
+          setServerError(
+            isEn
+              ? "Each category allocation limit must be greater than 0."
+              : "Hạn mức phân bổ của từng danh mục phải lớn hơn 0."
+          );
           return false;
         }
         if (Number.isNaN(warn) || warn < 1 || warn > 100) {
-          setServerError("Ngưỡng cảnh báo (%) phải nằm trong khoảng 1–100.");
+          setServerError(
+            isEn
+              ? "Alert threshold (%) must be between 1 and 100."
+              : "Ngưỡng cảnh báo (%) phải nằm trong khoảng 1–100."
+          );
           return false;
         }
       }
       if (!Number.isNaN(total) && allocatedSum > total) {
-        errs.total_limit = "Tổng hạn mức phân bổ danh mục đang vượt quá tổng ngân sách";
+        errs.total_limit = isEn
+          ? "Total category allocations exceed the total budget limit"
+          : "Tổng hạn mức phân bổ danh mục đang vượt quá tổng ngân sách";
       }
     }
 
@@ -191,9 +221,20 @@ export default function BudgetFormModal({
     );
   }
 
+  const { lang } = useI18n();
+  const isEn = lang === "en";
+
   return (
     <Modal
-      title={isEdit ? "Chỉnh sửa kỳ ngân sách" : "Tạo kỳ ngân sách mới"}
+      title={
+        isEdit
+          ? isEn
+            ? "Edit budget period"
+            : "Chỉnh sửa kỳ ngân sách"
+          : isEn
+            ? "Create new budget period"
+            : "Tạo kỳ ngân sách mới"
+      }
       titleId="budget-form-title"
       size="lg"
       onClose={onClose}
@@ -203,9 +244,13 @@ export default function BudgetFormModal({
 
       <form onSubmit={handleSubmit} noValidate>
         <Input
-          label="Tên kỳ ngân sách *"
+          label={isEn ? "Budget period name *" : "Tên kỳ ngân sách *"}
           name="name"
-          placeholder="Ví dụ: Ngân sách sinh hoạt Tháng 11…"
+          placeholder={
+            isEn
+              ? "e.g. November Living Budget…"
+              : "Ví dụ: Ngân sách sinh hoạt Tháng 11…"
+          }
           value={form.name}
           onChange={onChange}
           error={fieldErrors.name}
@@ -215,25 +260,39 @@ export default function BudgetFormModal({
           <Select
             id="b-period"
             name="period_type"
-            label="Chu kỳ ngân sách *"
+            label={isEn ? "Budget period *" : "Chu kỳ ngân sách *"}
             value={form.period_type}
             onChange={onChange}
           >
             {PERIOD_TYPES.map((p) => (
               <option key={p.value} value={p.value}>
-                {p.label}
+                {isEn
+                  ? p.value === "monthly"
+                    ? "Monthly"
+                    : p.value === "weekly"
+                      ? "Weekly"
+                      : p.value === "quarterly"
+                        ? "Quarterly"
+                        : p.value === "yearly"
+                          ? "Yearly"
+                          : "Custom"
+                  : p.label}
               </option>
             ))}
           </Select>
 
           <Input
-            label={`Tổng hạn mức chi tiêu (${currency}) *`}
+            label={
+              isEn
+                ? `Total spending limit (${BASE_ENTITY_CURRENCY}) *`
+                : `Tổng hạn mức chi tiêu (${BASE_ENTITY_CURRENCY}) *`
+            }
             name="total_limit"
             type="number"
             min="1"
             step="any"
             containerClassName="mb-0"
-            placeholder="Ví dụ: 15000000"
+            placeholder={isEn ? "e.g. 15000000" : "Ví dụ: 15000000"}
             value={form.total_limit}
             onChange={onChange}
             error={fieldErrors.total_limit}
@@ -242,7 +301,7 @@ export default function BudgetFormModal({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            label="Từ ngày *"
+            label={isEn ? "Start date *" : "Từ ngày *"}
             name="start_date"
             type="date"
             value={form.start_date}
@@ -250,7 +309,7 @@ export default function BudgetFormModal({
             error={fieldErrors.start_date}
           />
           <Input
-            label="Đến ngày *"
+            label={isEn ? "End date *" : "Đến ngày *"}
             name="end_date"
             type="date"
             value={form.end_date}
@@ -369,10 +428,16 @@ export default function BudgetFormModal({
 
         <div className="mt-6 flex justify-end gap-2.5 border-t border-border-soft pt-4">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Hủy
+            {isEn ? "Cancel" : "Hủy"}
           </Button>
           <Button type="submit" loading={isSubmitting}>
-            {isEdit ? "Lưu thay đổi" : "Tạo ngân sách"}
+            {isEdit
+              ? isEn
+                ? "Save changes"
+                : "Lưu thay đổi"
+              : isEn
+                ? "Create budget"
+                : "Tạo ngân sách"}
           </Button>
         </div>
       </form>

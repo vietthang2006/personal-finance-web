@@ -6,9 +6,12 @@ import {
   Wallet,
 } from "lucide-react";
 import { Button, Card } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 
 export default function AccountSummaryCards({ summary, onSyncRates, syncingRates }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const {
     default_currency = "VND",
     total_assets_base = 0,
@@ -24,9 +27,9 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
 
   const cards = [
     {
-      label: "Tài sản ròng",
+      label: isEn ? "Net worth" : "Tài sản ròng",
       value: formatMoney(net_worth_base, default_currency),
-      sub: `Quy đổi theo ${default_currency}`,
+      sub: isEn ? `Converted to ${default_currency}` : `Quy đổi theo ${default_currency}`,
       valueClass:
         Number(net_worth_base) < 0 ? "text-expense" : "text-ink-primary",
       tint: "lavender",
@@ -35,9 +38,9 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
       featured: true,
     },
     {
-      label: "Tổng tài sản",
+      label: isEn ? "Total assets" : "Tổng tài sản",
       value: formatMoney(total_assets_base, default_currency),
-      sub: "Tổng số dư dương các ví",
+      sub: isEn ? "Sum of positive wallet balances" : "Tổng số dư dương các ví",
       valueClass: "text-income",
       tint: "mint",
       icon: ArrowDownLeft,
@@ -45,9 +48,9 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
       featured: false,
     },
     {
-      label: "Tổng dư nợ thẻ",
+      label: isEn ? "Total card debt" : "Tổng dư nợ thẻ",
       value: formatMoney(total_liabilities_base, default_currency),
-      sub: "Dư nợ thẻ tín dụng hiện tại",
+      sub: isEn ? "Current credit card liabilities" : "Dư nợ thẻ tín dụng hiện tại",
       valueClass: "text-expense",
       tint: "peach",
       icon: CreditCard,
@@ -108,7 +111,9 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
             <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <div className="min-w-0 space-y-1">
-              <p className="font-semibold">Lưu ý quy đổi tỷ giá</p>
+              <p className="font-semibold">
+                {isEn ? "Exchange rate notice" : "Lưu ý quy đổi tỷ giá"}
+              </p>
               {warnings.map((w, idx) => (
                 <p key={idx} className="leading-snug">
                   {typeof w === "string" ? w : w.message ?? w.code}
@@ -117,9 +122,19 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
               {warnings.length === 0 &&
                 missingRateAccounts.map((acc) => (
                   <p key={acc.id} className="leading-snug">
-                    Ví <strong>{acc.name}</strong> ({acc.currency_code}) chưa có tỷ
-                    giá quy đổi sang {default_currency}, tạm chưa tính vào tổng tài
-                    sản.
+                    {isEn ? (
+                      <>
+                        Wallet <strong>{acc.name}</strong> ({acc.currency_code}) has no
+                        exchange rate to {default_currency} yet and is excluded from total
+                        assets.
+                      </>
+                    ) : (
+                      <>
+                        Ví <strong>{acc.name}</strong> ({acc.currency_code}) chưa có tỷ
+                        giá quy đổi sang {default_currency}, tạm chưa tính vào tổng tài
+                        sản.
+                      </>
+                    )}
                   </p>
                 ))}
             </div>
@@ -134,7 +149,7 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
               onClick={onSyncRates}
             >
               <RefreshCw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Đồng bộ tỷ giá VCB</span>
+              <span>{isEn ? "Sync VCB rates" : "Đồng bộ tỷ giá VCB"}</span>
             </Button>
           )}
         </div>

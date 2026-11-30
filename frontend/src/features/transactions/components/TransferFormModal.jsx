@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowRightLeft } from "lucide-react";
 import { useLatestExchangeRate } from "@/features/accounts";
 import { Button, FormError, Input, Modal, Select } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { todayISODate, TRANSFER_PURPOSES } from "../constants";
 import { transactionErrorMessage } from "../errorMessages";
@@ -15,6 +16,8 @@ function makeIdempotencyKey() {
 }
 
 export default function TransferFormModal({ accounts = [], onClose }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const activeAccounts = useMemo(
     () => accounts.filter((a) => !a.is_archived),
     [accounts]
@@ -67,39 +70,59 @@ export default function TransferFormModal({ accounts = [], onClose }) {
 
   function validate() {
     const errs = {};
-    if (!form.from_account_id) errs.from_account_id = "Vui lòng chọn ví nguồn";
-    if (!form.to_account_id) errs.to_account_id = "Vui lòng chọn ví đích";
+    if (!form.from_account_id) {
+      errs.from_account_id = isEn
+        ? "Please select a source wallet"
+        : "Vui lòng chọn ví nguồn";
+    }
+    if (!form.to_account_id) {
+      errs.to_account_id = isEn
+        ? "Please select a destination wallet"
+        : "Vui lòng chọn ví đích";
+    }
     if (
       form.from_account_id &&
       form.to_account_id &&
       form.from_account_id === form.to_account_id
     ) {
-      errs.to_account_id = "Ví nguồn và ví đích phải khác nhau";
+      errs.to_account_id = isEn
+        ? "Source and destination wallets must be different"
+        : "Ví nguồn và ví đích phải khác nhau";
     }
 
     const amt = Number(form.amount);
     if (!form.amount || Number.isNaN(amt) || amt <= 0) {
-      errs.amount = "Số tiền chuyển phải lớn hơn 0";
+      errs.amount = isEn
+        ? "Transfer amount must be greater than 0"
+        : "Số tiền chuyển phải lớn hơn 0";
     }
 
     if (isCrossCurrency && form.to_amount.trim()) {
       const toAmt = Number(form.to_amount);
       if (Number.isNaN(toAmt) || toAmt <= 0) {
-        errs.to_amount = "Số tiền nhận phải lớn hơn 0";
+        errs.to_amount = isEn
+          ? "Received amount must be greater than 0"
+          : "Số tiền nhận phải lớn hơn 0";
       }
     }
 
     if (isCrossCurrency && form.exchange_rate.trim()) {
       const rate = Number(form.exchange_rate);
       if (Number.isNaN(rate) || rate <= 0) {
-        errs.exchange_rate = "Tỷ giá phải lớn hơn 0";
+        errs.exchange_rate = isEn
+          ? "Exchange rate must be greater than 0"
+          : "Tỷ giá phải lớn hơn 0";
       }
     }
 
     if (!form.transaction_date) {
-      errs.transaction_date = "Vui lòng chọn ngày chuyển khoản";
+      errs.transaction_date = isEn
+        ? "Please select a transfer date"
+        : "Vui lòng chọn ngày chuyển khoản";
     } else if (form.transaction_date > todayISODate()) {
-      errs.transaction_date = "Ngày chuyển khoản không được ở tương lai";
+      errs.transaction_date = isEn
+        ? "Transfer date cannot be in the future"
+        : "Ngày chuyển khoản không được ở tương lai";
     }
 
     setFieldErrors(errs);
