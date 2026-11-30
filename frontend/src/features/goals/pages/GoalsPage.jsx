@@ -440,11 +440,15 @@ export default function GoalsPage() {
           onContributed={(res) => {
             if (res.goal?.status === "achieved") {
               setSuccessBanner(
-                `Chúc mừng! Bạn đã hoàn thành 100% mục tiêu "${res.goal.name}"!`
+                isEn
+                  ? `Congratulations! You reached 100% of "${res.goal.name}"!`
+                  : `Chúc mừng! Bạn đã hoàn thành 100% mục tiêu "${res.goal.name}"!`
               );
             } else {
               setSuccessBanner(
-                `Đã góp ${formatMoney(res.contribution?.amount, currency)} vào mục tiêu "${res.goal?.name}".`
+                isEn
+                  ? `Contributed ${formatMoney(res.contribution?.amount, currency)} to "${res.goal?.name}".`
+                  : `Đã góp ${formatMoney(res.contribution?.amount, currency)} vào mục tiêu "${res.goal?.name}".`
               );
             }
           }}

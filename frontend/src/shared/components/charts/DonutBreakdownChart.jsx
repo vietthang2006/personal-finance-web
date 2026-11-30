@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 
 const DONUT_PALETTE = [
@@ -16,9 +17,11 @@ const DONUT_PALETTE = [
 export default function DonutBreakdownChart({
   items = [],
   totalDecimal = "0.00",
-  totalLabel = "Tổng cộng",
+  totalLabel,
   currency = "VND",
 }) {
+  const { lang } = useI18n();
+  const resolvedTotalLabel = totalLabel ?? (lang === "en" ? "Total" : "Tổng cộng");
   const [activeIndex, setActiveIndex] = useState(null);
 
   const size = 188;
@@ -53,7 +56,11 @@ export default function DonutBreakdownChart({
           viewBox={`0 0 ${size} ${size}`}
           className="-rotate-90 select-none"
           role="img"
-          aria-label={`Biểu đồ cơ cấu: ${totalLabel}`}
+          aria-label={
+            lang === "en"
+              ? `Breakdown chart: ${resolvedTotalLabel}`
+              : `Biểu đồ cơ cấu: ${resolvedTotalLabel}`
+          }
           onMouseLeave={() => setActiveIndex(null)}
         >
           <circle
@@ -90,7 +97,7 @@ export default function DonutBreakdownChart({
         {/* Nhãn trung tâm */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
           <span className="max-w-[116px] truncate text-[11px] font-medium text-ink-muted">
-            {activeItem ? activeItem.label : totalLabel}
+            {activeItem ? activeItem.label : resolvedTotalLabel}
           </span>
           <span className="mt-0.5 text-sm font-semibold tracking-tight text-ink-primary tabular-nums">
             {activeItem

@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { Button, FormError, Modal } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { accountErrorMessage } from "../errorMessages";
 import { useArchiveAccount, useDeleteAccount } from "../hooks";
 
 export default function DeleteAccountModal({ account, onClose }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const deleteMutation = useDeleteAccount();
   const archiveMutation = useArchiveAccount();
   const [error, setError] = useState("");
@@ -43,19 +46,34 @@ export default function DeleteAccountModal({ account, onClose }) {
 
   return (
     <Modal
-      title="Xóa ví / tài khoản"
+      title={isEn ? "Delete wallet / account" : "Xóa ví / tài khoản"}
       titleId="delete-account-title"
       size="sm"
       onClose={onClose}
       disableClose={isBusy}
     >
       <p className="text-sm leading-relaxed text-ink-secondary">
-        Bạn có chắc muốn xóa vĩnh viễn ví{" "}
-        <strong className="font-semibold text-ink-primary">{account.name}</strong> (số dư{" "}
-        <strong className="font-semibold text-ink-primary tabular-nums">
-          {formatMoney(account.current_balance, account.currency_code)}
-        </strong>
-        )? Hành động này không thể hoàn tác.
+        {isEn ? (
+          <>
+            Are you sure you want to permanently delete wallet{" "}
+            <strong className="font-semibold text-ink-primary">{account.name}</strong>{" "}
+            (balance{" "}
+            <strong className="font-semibold text-ink-primary tabular-nums">
+              {formatMoney(account.current_balance, account.currency_code)}
+            </strong>
+            )? This action cannot be undone.
+          </>
+        ) : (
+          <>
+            Bạn có chắc muốn xóa vĩnh viễn ví{" "}
+            <strong className="font-semibold text-ink-primary">{account.name}</strong>{" "}
+            (số dư{" "}
+            <strong className="font-semibold text-ink-primary tabular-nums">
+              {formatMoney(account.current_balance, account.currency_code)}
+            </strong>
+            )? Hành động này không thể hoàn tác.
+          </>
+        )}
       </p>
 
       <div className="mt-4">
@@ -64,7 +82,7 @@ export default function DeleteAccountModal({ account, onClose }) {
 
       <div className="mt-5 flex flex-wrap justify-end gap-2.5 border-t border-border-soft pt-4">
         <Button variant="secondary" onClick={onClose} disabled={isBusy}>
-          Hủy
+          {isEn ? "Cancel" : "Hủy"}
         </Button>
 
         {hasHistoryConflict && !account.is_archived && (
@@ -73,7 +91,7 @@ export default function DeleteAccountModal({ account, onClose }) {
             loading={archiveMutation.isPending}
             onClick={handleArchiveInstead}
           >
-            Chuyển sang Lưu trữ
+            {isEn ? "Archive instead" : "Chuyển sang Lưu trữ"}
           </Button>
         )}
 
@@ -82,7 +100,7 @@ export default function DeleteAccountModal({ account, onClose }) {
           loading={deleteMutation.isPending}
           onClick={handleConfirmDelete}
         >
-          Xóa vĩnh viễn
+          {isEn ? "Delete permanently" : "Xóa vĩnh viễn"}
         </Button>
       </div>
     </Modal>

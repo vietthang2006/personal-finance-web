@@ -48,11 +48,14 @@ const TABS = [
   { id: "tags", label: "Nhãn" },
 ];
 
-const SOURCE_LABELS = {
-  import: "Sao kê",
-  goal: "Mục tiêu",
-  loan: "Khoản vay",
-};
+function getSourceLabel(source, isEn) {
+  const map = {
+    import: isEn ? "Statement" : "Sao kê",
+    goal: isEn ? "Goal" : "Mục tiêu",
+    loan: isEn ? "Loan" : "Khoản vay",
+  };
+  return map[source] ?? source;
+}
 
 const PAGE_SIZE = 20;
 
@@ -442,7 +445,14 @@ export default function TransactionsPage() {
                         tx.source === "goal" || tx.source === "loan";
                       const TypeIcon = isExpense ? ArrowUpRight : ArrowDownLeft;
                       const categoryLabel =
-                        cat?.name ?? (isExpense ? "Chi tiêu" : "Thu nhập");
+                        cat?.name ??
+                        (isExpense
+                          ? isEn
+                            ? "Expense"
+                            : "Chi tiêu"
+                          : isEn
+                            ? "Income"
+                            : "Thu nhập");
                       const merchantText = tx.merchant?.trim() || "";
 
                       const isSelected = selectedIdSet.has(tx.id);
@@ -461,11 +471,19 @@ export default function TransactionsPage() {
                               checked={isSelected}
                               disabled={isLockedSource}
                               onChange={() => toggleSelectRow(tx.id)}
-                              aria-label={`Chọn giao dịch ${categoryLabel}`}
+                              aria-label={
+                                isEn
+                                  ? `Select transaction ${categoryLabel}`
+                                  : `Chọn giao dịch ${categoryLabel}`
+                              }
                               title={
                                 isLockedSource
-                                  ? "Giao dịch liên kết Mục tiêu / Khoản vay không thể xóa trực tiếp"
-                                  : "Chọn giao dịch"
+                                  ? isEn
+                                    ? "Transactions linked to a Goal or Loan cannot be deleted directly"
+                                    : "Giao dịch liên kết Mục tiêu / Khoản vay không thể xóa trực tiếp"
+                                  : isEn
+                                    ? "Select transaction"
+                                    : "Chọn giao dịch"
                               }
                               className="size-4 cursor-pointer rounded border-border-strong accent-brand-600 disabled:cursor-not-allowed disabled:opacity-40"
                             />
@@ -498,7 +516,7 @@ export default function TransactionsPage() {
                                         variant="neutral"
                                         icon={isLockedSource ? <Lock strokeWidth={1.8} /> : null}
                                       >
-                                        {SOURCE_LABELS[tx.source] ?? tx.source}
+                                        {getSourceLabel(tx.source, isEn)}
                                       </Badge>
                                     )}
                                   </div>
@@ -602,7 +620,9 @@ export default function TransactionsPage() {
               {(page > 1 || transactions.length === PAGE_SIZE) && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-soft px-5 py-3.5 text-xs text-ink-secondary">
                   <span className="tabular-nums">
-                    Trang {page} · Hiển thị {transactions.length} giao dịch
+                    {isEn
+                      ? `Page ${page} · Showing ${transactions.length} transactions`
+                      : `Trang ${page} · Hiển thị ${transactions.length} giao dịch`}
                   </span>
                   <div className="flex items-center gap-2">
                     <Button
@@ -612,7 +632,7 @@ export default function TransactionsPage() {
                       onClick={() => setFilters({ page: String(page - 1) })}
                     >
                       <ChevronLeft className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                      <span>Trước</span>
+                      <span>{isEn ? "Previous" : "Trước"}</span>
                     </Button>
                     <Button
                       variant="secondary"
@@ -620,7 +640,7 @@ export default function TransactionsPage() {
                       disabled={transactions.length < PAGE_SIZE}
                       onClick={() => setFilters({ page: String(page + 1) })}
                     >
-                      <span>Sau</span>
+                      <span>{isEn ? "Next" : "Sau"}</span>
                       <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
                     </Button>
                   </div>

@@ -10,13 +10,16 @@ import {
 } from "../decimalMath";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
 
-const ACCOUNT_KIND_LABELS = {
-  cash: "Tiền mặt",
-  bank: "Ngân hàng",
-  e_wallet: "Ví điện tử",
-  savings: "Tiết kiệm",
-  credit_card: "Thẻ tín dụng",
-};
+function getAccountKindLabel(kind, isEn) {
+  const map = {
+    cash: isEn ? "Cash" : "Tiền mặt",
+    bank: isEn ? "Bank" : "Ngân hàng",
+    e_wallet: isEn ? "E-wallet" : "Ví điện tử",
+    savings: isEn ? "Savings" : "Tiết kiệm",
+    credit_card: isEn ? "Credit card" : "Thẻ tín dụng",
+  };
+  return map[kind] || (isEn ? "Other account" : "Tài khoản khác");
+}
 
 function computePercent(cents, totalCents) {
   if (totalCents <= 0n || cents <= 0n) return 0;
@@ -86,10 +89,10 @@ const AllocationChartSection = memo(function AllocationChartSection({
         label = categoryById.get(tx.category_id).name;
       } else if (tx.source === "goal") {
         key = "__goal__";
-        label = "Trích quỹ mục tiêu";
+        label = isEn ? "Goal contribution" : "Trích quỹ mục tiêu";
       } else {
         key = "__uncategorized__";
-        label = "Chưa phân loại";
+        label = isEn ? "Uncategorized" : "Chưa phân loại";
       }
 
       const prev = totals.get(key);
@@ -114,7 +117,11 @@ const AllocationChartSection = memo(function AllocationChartSection({
       }
       grouped = [
         ...topFive,
-        { id: "__other__", label: "Danh mục khác", cents: otherCents },
+        {
+          id: "__other__",
+          label: isEn ? "Other categories" : "Danh mục khác",
+          cents: otherCents,
+        },
       ];
     }
 
@@ -130,7 +137,7 @@ const AllocationChartSection = memo(function AllocationChartSection({
       totalDecimal: centsToDecimalString(totalCents),
       hasData: totalCents > 0n,
     };
-  }, [transactions, accountById, rateByCurrency, categoryById, currency]);
+  }, [transactions, accountById, rateByCurrency, categoryById, currency, isEn]);
 
   const assetBreakdown = useMemo(() => {
     const totals = new Map();
@@ -153,7 +160,7 @@ const AllocationChartSection = memo(function AllocationChartSection({
       if (convertedCents === null || convertedCents <= 0n) continue;
 
       const kindKey = acc.kind || "other";
-      const label = ACCOUNT_KIND_LABELS[kindKey] || "Tài khoản khác";
+      const label = getAccountKindLabel(kindKey, isEn);
 
       const prev = totals.get(kindKey);
       if (prev) {
@@ -180,7 +187,7 @@ const AllocationChartSection = memo(function AllocationChartSection({
       totalDecimal: centsToDecimalString(totalCents),
       hasData: totalCents > 0n,
     };
-  }, [accounts, currency]);
+  }, [accounts, currency, isEn]);
 
   const isExpenseMode = mode === "expense";
   const isLoading = isExpenseMode ? isLoadingTx : isLoadingAccounts;
