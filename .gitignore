@@ -1,6 +1,38 @@
+# Python & Virtual Environment (root)
 .venv/
-.env
-__pycache__/
+.python-version
+.coverage
+coverage.xml
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
 *.pyc
 .pytest_cache/
-.vscode
+__pycache__/
+
+# Backend runtime uploads
+uploads/
+backend/uploads/
+
+# Frontend
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Environment files
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Logs, IDE and OS files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+
+.agents/
+skills-lock.json

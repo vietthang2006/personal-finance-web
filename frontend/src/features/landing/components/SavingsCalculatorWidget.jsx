@@ -1,0 +1,173 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Calculator } from "lucide-react";
+import { RadialGauge } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
+import { formatMoney } from "@/shared/lib/formatMoney";
+
+const PRESETS = [
+  { id: "emergency", vi: "Quỹ khẩn cấp", en: "Emergency fund", amount: 60_000_000, months: 12 },
+  { id: "travel", vi: "Du lịch Nhật Bản", en: "Japan trip", amount: 35_000_000, months: 10 },
+  { id: "laptop", vi: "Mua Laptop mới", en: "New Laptop", amount: 28_000_000, months: 7 },
+];
+
+export default function SavingsCalculatorWidget() {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
+  const [target, setTarget] = useState(60_000_000);
+  const [months, setMonths] = useState(12);
+  const [savedNow, setSavedNow] = useState(15_000_000);
+
+  const remaining = Math.max(0, target - savedNow);
+  const monthly = months > 0 ? Math.ceil(remaining / months) : remaining;
+  const pct = target > 0 ? Math.min(100, (savedNow / target) * 100) : 0;
+
+  return (
+    <section
+      id="calculator"
+      className="border-y border-border-soft bg-surface/70 py-16 sm:py-24"
+    >
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-[28px] border border-border-soft bg-shell p-6 shadow-shell sm:p-8 lg:p-10">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            {/* Bên trái: Điều khiển tương tác */}
+            <div className="space-y-5 lg:col-span-7">
+              <div className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
+                <Calculator className="size-3.5" strokeWidth={2} />
+                <span>
+                  {isEn ? "Interactive Goal Planner" : "Tính thử mục tiêu tiết kiệm"}
+                </span>
+              </div>
+
+              <div>
+                <h2 className="text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-3xl">
+                  {isEn
+                    ? "How much should you save each month?"
+                    : "Cần để dành bao nhiêu mỗi tháng để đạt mục tiêu?"}
+                </h2>
+                <p className="mt-1.5 text-sm text-ink-secondary">
+                  {isEn
+                    ? "Try adjusting the sliders below — no sign-up required."
+                    : "Thử điều chỉnh con số bên dưới ngay trên trình duyệt — không cần đăng nhập."}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setTarget(p.amount);
+                      setMonths(p.months);
+                      setSavedNow(Math.round(p.amount * 0.25));
+                    }}
+                    className="cursor-pointer rounded-full border border-border-soft bg-surface px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+                  >
+                    {isEn ? p.en : p.vi}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <div className="mb-1.5 flex justify-between text-xs font-medium">
+                    <span className="text-ink-secondary">
+                      {isEn ? "Target amount" : "Số tiền mục tiêu"}
+                    </span>
+                    <span className="font-semibold text-ink-primary tabular-nums">
+                      {formatMoney(target, "VND")}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={5_000_000}
+                    max={200_000_000}
+                    step={5_000_000}
+                    value={target}
+                    onChange={(e) => {
+                      const next = Number(e.target.value);
+                      setTarget(next);
+                      if (savedNow > next) setSavedNow(next);
+                    }}
+                    className="w-full cursor-pointer accent-brand-600"
+                  />
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex justify-between text-xs font-medium">
+                    <span className="text-ink-secondary">
+                      {isEn ? "Already saved" : "Đã có sẵn"}
+                    </span>
+                    <span className="font-semibold text-income tabular-nums">
+                      {formatMoney(savedNow, "VND")}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={target}
+                    step={1_000_000}
+                    value={savedNow}
+                    onChange={(e) => setSavedNow(Number(e.target.value))}
+                    className="w-full cursor-pointer accent-income"
+                  />
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex justify-between text-xs font-medium">
+                    <span className="text-ink-secondary">
+                      {isEn ? "Timeframe" : "Thời gian hoàn thành"}
+                    </span>
+                    <span className="font-semibold text-ink-primary tabular-nums">
+                      {months} {isEn ? "months" : "tháng"}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={36}
+                    step={1}
+                    value={months}
+                    onChange={(e) => setMonths(Number(e.target.value))}
+                    className="w-full cursor-pointer accent-brand-600"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Bên phải: Kết quả trực quan */}
+            <div className="flex flex-col items-center justify-center rounded-3xl bg-kpi-lavender p-6 text-center lg:col-span-5">
+              <RadialGauge
+                value={pct}
+                label={isEn ? "saved" : "đã đạt"}
+                status={pct >= 100 ? "income" : "brand"}
+                size={140}
+              />
+
+              <p className="mt-4 text-xs font-medium text-ink-secondary">
+                {isEn ? "Recommended monthly saving" : "Mức cần tích lũy mỗi tháng"}
+              </p>
+              <p className="mt-1 text-2xl font-bold text-ink-primary tabular-nums">
+                {formatMoney(monthly, "VND")}
+                <span className="text-xs font-medium text-ink-secondary">
+                  /{isEn ? "mo" : "tháng"}
+                </span>
+              </p>
+
+              <Link
+                to="/register"
+                className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-brand-gradient px-5 text-xs font-semibold text-white shadow-glow transition-opacity hover:opacity-95 sm:text-sm"
+              >
+                <span>
+                  {isEn ? "Save this goal — Sign up" : "Lưu mục tiêu này — Đăng ký"}
+                </span>
+                <ArrowRight className="size-4" strokeWidth={2} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

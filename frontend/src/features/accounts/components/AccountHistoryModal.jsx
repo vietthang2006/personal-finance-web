@@ -1,0 +1,401 @@
+import { useMemo, useState } from "react";
+import { Camera } from "lucide-react";
+import {
+  useCategories,
+  useTransactions,
+  useTransfers,
+} from "@/features/transactions";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  FormError,
+  Modal,
+  SegmentedControl,
+  Spinner,
+} from "@/shared/components";
+import { formatDate, formatDateTime } from "@/shared/lib/formatDate";
+import { formatMoney } from "@/shared/lib/formatMoney";
+import { accountErrorMessage } from "../errorMessages";
+import { useAccountHistory, useAccounts, useSnapshotAccount } from "../hooks";
+
+export default function AccountHistoryModal({ account, onClose }) {
+  const [activeTab, setActiveTab] = useState("transactions"); // "transactions" | "balance"
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [snapshotMsg, setSnapshotMsg] = useState("");
+  const [snapshotErr, setSnapshotErr] = useState("");
+
+  const {
+    data: history = [],
+    isLoading: loadingBalance,
+    isError: isBalanceError,
+    error: balanceError,
+    refetch: refetchBalance,
+  } = useAccountHistory(
+    account?.id,
+    { startDate: startDate || undefined, endDate: endDate || undefined },
+    Boolean(account) && activeTab === "balance"
+  );
+
+  const txFilters = useMemo(
+    () => ({
+      account_id: account?.id,
+      from_date: startDate || undefined,
+      to_date: endDate || undefined,
+    }),
+    [account?.id, startDate, endDate]
+  );
+
+  const outTransferFilters = useMemo(
+    () => ({
+      from_account_id: account?.id,
+      from_date: startDate || undefined,
+      to_date: endDate || undefined,
+    }),
+    [account?.id, startDate, endDate]
+  );
+
+  const inTransferFilters = useMemo(
+    () => ({
+      to_account_id: account?.id,
+      from_date: startDate || undefined,
+      to_date: endDate || undefined,
+    }),
+    [account?.id, startDate, endDate]
+  );
+
+  const {
+    data: transactions = [],
+    isLoading: loadingTx,
+    isError: isTxError,
+    error: txError,
+    refetch: refetchTx,
+  } = useTransactions(txFilters);
+
+  const {
+    data: outTransfers = [],
+    isLoading: loadingOut,
+    isError: isOutError,
+    error: outError,
+    refetch: refetchOut,
+  } = useTransfers(outTransferFilters);
+
+  const {
+    data: inTransfers = [],
+    isLoading: loadingIn,
+    isError: isInError,
+    error: inError,
+    refetch: refetchIn,
+  } = useTransfers(inTransferFilters);
+
+  const { data: accountsData } = useAccounts({ includeArchived: true });
+  const accountMap = useMemo(
+    () => Object.fromEntries((accountsData?.accounts ?? []).map((a) => [a.id, a])),
+    [accountsData?.accounts]
+  );
+
+  const { data: categories = [] } = useCategories({ includeInactive: true });
+  const categoryMap = useMemo(
+    () => Object.fromEntries(categories.map((c) => [c.id, c])),
+    [categories]
+  );
+
+  const combinedItems = useMemo(() => {
+    const txItems = transactions.map((tx) => {
+      const cat = tx.category_id ? categoryMap[tx.category_id] : null;
+      return {
+        key: `tx-${tx.id}`,
+        date: tx.transaction_date,
+        createdAt: tx.created_at,
+        badgeLabel: tx.kind === "income" ? "Thu nhập" : "Chi tiêu",
+        badgeVariant: tx.kind === "income" ? "income" : "expense",
+        subLabel: cat ? cat.name : "",
+        description: tx.merchant || tx.description || "—",
+        isNegative: tx.kind === "expense",
+        amount: tx.amount,
+      };
+    });
+
+    const outItems = outTransfers.map((tr) => {
+      const toAcc = accountMap[tr.to_account_id];
+      return {
+        key: `tr-out-${tr.id}`,
+        date: tr.transaction_date,
+        createdAt: tr.created_at,
+        badgeLabel: "Chuyển đi",
+        badgeVariant: "warning",
+        subLabel: `Đến: ${toAcc?.name ?? tr.to_account_id}`,
+        description: tr.description || "Chuyển tiền giữa hai ví",
+        isNegative: true,
+        amount: tr.amount,
+      };
+    });
+
+    const inItems = inTransfers.map((tr) => {
+      const fromAcc = accountMap[tr.from_account_id];
+      return {
+        key: `tr-in-${tr.id}`,
+        date: tr.transaction_date,
+        createdAt: tr.created_at,
+        badgeLabel: "Nhận chuyển",
+        badgeVariant: "transfer",
+        subLabel: `Từ: ${fromAcc?.name ?? tr.from_account_id}`,
+        description: tr.description || "Nhận tiền từ ví khác",
+        isNegative: false,
+        amount: tr.to_amount,
+      };
+    });
+
+    return [...txItems, ...outItems, ...inItems].sort((a, b) => {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return String(b.createdAt).localeCompare(String(a.createdAt));
+    });
+  }, [transactions, outTransfers, inTransfers, categoryMap, accountMap]);
+
+  const loadingCombined = loadingTx || loadingOut || loadingIn;
+  const isCombinedError = isTxError || isOutError || isInError;
+  const combinedError = txError || outError || inError;
+
+  const snapshotMutation = useSnapshotAccount();
+
+  if (!account) return null;
+
+  function handleTakeSnapshot() {
+    setSnapshotMsg("");
+    setSnapshotErr("");
+    snapshotMutation.mutate(account.id, {
+      onSuccess: (res) => {
+        setSnapshotMsg(`Đã lưu snapshot số dư ngày ${formatDate(res.snapshot_date)}.`);
+      },
+      onError: (err) => setSnapshotErr(accountErrorMessage(err)),
+    });
+  }
+
+  return (
+    <Modal
+      title={`Lịch sử — ${account.name}`}
+      subtitle={
+        <span>
+          Số dư hiện tại:{" "}
+          <strong className="font-semibold text-ink-primary tabular-nums">
+            {formatMoney(account.current_balance, account.currency_code)}
+          </strong>
+        </span>
+      }
+      titleId="history-modal-title"
+      size="xl"
+      onClose={onClose}
+    >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl
+          ariaLabel="Chế độ xem lịch sử ví"
+          size="sm"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            {
+              value: "transactions",
+              label: "Giao dịch",
+              count: combinedItems.length,
+            },
+            { value: "balance", label: "Lịch sử số dư" },
+          ]}
+        />
+
+        {activeTab === "balance" && (
+          <Button
+            variant="primary"
+            size="sm"
+            loading={snapshotMutation.isPending}
+            onClick={handleTakeSnapshot}
+          >
+            <Camera className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span>Chụp snapshot hôm nay</span>
+          </Button>
+        )}
+      </div>
+
+      {/* Bộ lọc ngày */}
+      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-2xl bg-surface p-3.5">
+        <div>
+          <label
+            htmlFor="hist-start"
+            className="block text-xs font-medium text-ink-secondary"
+          >
+            Từ ngày
+          </label>
+          <input
+            id="hist-start"
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="mt-1 h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="hist-end"
+            className="block text-xs font-medium text-ink-secondary"
+          >
+            Đến ngày
+          </label>
+          <input
+            id="hist-end"
+            type="date"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="mt-1 h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+          />
+        </div>
+        {(startDate || endDate) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setStartDate("");
+              setEndDate("");
+            }}
+          >
+            Xóa lọc
+          </Button>
+        )}
+      </div>
+
+      {activeTab === "transactions" && (
+        <>
+          {loadingCombined && <Spinner label="Đang tải lịch sử giao dịch…" />}
+
+          {isCombinedError && (
+            <ErrorState
+              message={accountErrorMessage(combinedError)}
+              onRetry={() => {
+                refetchTx();
+                refetchOut();
+                refetchIn();
+              }}
+            />
+          )}
+
+          {!loadingCombined && !isCombinedError && combinedItems.length === 0 && (
+            <EmptyState text="Ví này chưa có giao dịch hoặc chuyển khoản nào trong khoảng thời gian đã chọn." />
+          )}
+
+          {!loadingCombined && !isCombinedError && combinedItems.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full border-separate border-spacing-y-2 text-left text-sm">
+                <thead className="text-xs font-medium text-ink-muted">
+                  <tr>
+                    <th className="px-3.5 pb-1 font-medium">Ngày</th>
+                    <th className="px-3.5 pb-1 font-medium">Loại & Chi tiết</th>
+                    <th className="px-3.5 pb-1 font-medium">Mô tả</th>
+                    <th className="px-3.5 pb-1 text-right font-medium">Số tiền</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {combinedItems.map((item) => (
+                    <tr
+                      key={item.key}
+                      className="rounded-2xl bg-surface transition-colors hover:bg-brand-50"
+                    >
+                      <td className="whitespace-nowrap rounded-l-2xl px-3.5 py-3 text-ink-secondary tabular-nums">
+                        {formatDate(item.date)}
+                      </td>
+                      <td className="px-3.5 py-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant={item.badgeVariant}>
+                            {item.badgeLabel}
+                          </Badge>
+                          {item.subLabel && (
+                            <span className="text-xs font-medium text-ink-primary">
+                              {item.subLabel}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-3.5 py-3 text-ink-primary">
+                        {item.description}
+                      </td>
+                      <td
+                        className={[
+                          "whitespace-nowrap rounded-r-2xl px-3.5 py-3 text-right font-semibold tabular-nums",
+                          item.isNegative ? "text-expense" : "text-income",
+                        ].join(" ")}
+                      >
+                        {item.isNegative ? "−" : "+"}
+                        {formatMoney(item.amount, account.currency_code)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+
+      {activeTab === "balance" && (
+        <>
+          <FormError message={snapshotErr} />
+          {snapshotMsg && (
+            <p className="mb-3 rounded-2xl bg-income-bg px-4 py-3 text-xs font-medium text-income">
+              {snapshotMsg}
+            </p>
+          )}
+
+          {loadingBalance && <Spinner label="Đang tải lịch sử số dư…" />}
+
+          {isBalanceError && (
+            <ErrorState
+              message={accountErrorMessage(balanceError)}
+              onRetry={() => refetchBalance()}
+            />
+          )}
+
+          {!loadingBalance && !isBalanceError && history.length === 0 && (
+            <EmptyState text="Chưa có bản ghi lịch sử số dư nào trong khoảng thời gian này." />
+          )}
+
+          {!loadingBalance && !isBalanceError && history.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full border-separate border-spacing-y-2 text-left text-sm">
+                <thead className="text-xs font-medium text-ink-muted">
+                  <tr>
+                    <th className="px-4 pb-1 font-medium">Ngày ghi nhận</th>
+                    <th className="px-4 pb-1 text-right font-medium">Số dư</th>
+                    <th className="px-4 pb-1 text-right font-medium">Cập nhật lúc</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.map((item) => (
+                    <tr
+                      key={item.snapshot_date}
+                      className="rounded-2xl bg-surface transition-colors hover:bg-brand-50"
+                    >
+                      <td className="rounded-l-2xl px-4 py-3 font-medium text-ink-primary tabular-nums">
+                        {formatDate(item.snapshot_date)}
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-ink-primary tabular-nums">
+                        {formatMoney(item.balance, account.currency_code)}
+                      </td>
+                      <td className="rounded-r-2xl px-4 py-3 text-right text-xs text-ink-muted tabular-nums">
+                        {formatDateTime(item.created_at)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="mt-5 flex justify-end border-t border-border-soft pt-4">
+        <Button variant="secondary" onClick={onClose}>
+          Đóng
+        </Button>
+      </div>
+    </Modal>
+  );
+}

@@ -1,0 +1,407 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+@import "tailwindcss";
+
+@theme {
+  /* Typography & Numeric Fonts */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans--font-feature-settings: "cv02" 1, "cv03" 1, "cv04" 1, "cv11" 1;
+
+  --font-num: "Inter", "JetBrains Mono", ui-sans-serif, system-ui, sans-serif;
+  --font-num--font-feature-settings: "tnum" 1, "lnum" 1, "cv02" 1, "cv03" 1, "cv04" 1;
+
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono--font-feature-settings: "tnum" 1, "zero" 1;
+
+  /* Nền & Bề mặt (Periwinkle Canvas + White Floating Shell + Lavender Surface) */
+  --color-canvas: #E9ECFB;
+  --color-shell: #FFFFFF;
+  --color-surface: #F7F6FE;
+  --color-surface-raised: #FFFFFF;
+  --color-surface-subtle: #F3F1FE;
+  --color-surface-elevated: #FFFFFF;
+  --color-surface-hover: #EFEBFB;
+  --color-surface-active: #E5E0FA;
+  --color-border-soft: #ECE9FA;
+  --color-border-subtle: #F2EFFC;
+  --color-border: #ECE9FA;
+  --color-border-strong: #DCD7F4;
+  --color-border-focus: #6C5CE7;
+  --color-overlay: rgb(20 18 43 / 0.45);
+
+  /* Thương hiệu (Violet) */
+  --color-brand-50: #F3F1FE;
+  --color-brand-100: #E9E5FB;
+  --color-brand-200: #D9D3F8;
+  --color-brand-400: #8B7BF2;
+  --color-brand-500: #7A68F2;
+  --color-brand-600: #6C5CE7;
+  --color-brand-700: #5B49D6;
+
+  /* Semantic brand aliases */
+  --color-brand: #6C5CE7;
+  --text-color-brand: #5B49D6;
+  --color-brand-hover: #5B49D6;
+  --color-brand-soft: #F3F1FE;
+  --color-brand-border: #D9D3F8;
+
+  /* Chữ (WCAG AA >= 4.5:1) */
+  --color-ink-primary: #14122B;
+  --color-ink-secondary: #4B4868;
+  --color-ink-muted: #646082;
+  --color-ink-inverse: #FFFFFF;
+
+  /* Ngữ nghĩa tài chính — WCAG AA verified trên nền sáng & pastel */
+  --color-income: #046C4E;
+  --color-income-bg: #DDF3E6;
+  --color-income-soft: #DDF3E6;
+  --color-income-border: #B5E4CA;
+
+  --color-expense: #9A3F06;
+  --color-expense-bg: #FDE9DA;
+  --color-expense-soft: #FDE9DA;
+  --color-expense-border: #F7CBAF;
+
+  --color-transfer: #0369A1;
+  --color-transfer-bg: #DDEFFA;
+  --color-transfer-soft: #DDEFFA;
+  --color-transfer-border: #B2D9F4;
+
+  --color-warning: #92400E;
+  --color-warning-bg: #FEF3C7;
+  --color-warning-soft: #FEF3C7;
+  --color-warning-border: #FDE68A;
+
+  --color-danger: #B91C1C;
+  --text-color-danger: #B91C1C;
+  --color-danger-hover: #991B1B;
+  --color-danger-bg: #FEE2E2;
+  --color-danger-soft: #FEE2E2;
+  --color-danger-border: #FECACA;
+
+  --color-info: #5B49D6;
+  --color-info-soft: #F3F1FE;
+  --color-info-border: #D9D3F8;
+
+  /* Pastel thẻ KPI */
+  --color-kpi-lavender: #DCD8F8;
+  --color-kpi-violet: #E4D9F7;
+  --color-kpi-mint: #D3EDDC;
+  --color-kpi-peach: #FBE3D3;
+
+  /* Hình khối */
+  --radius-card: 24px;
+  --radius-inner: 16px;
+  --radius-pill: 999px;
+
+  /* Bóng đổ mềm nhiều lớp */
+  --shadow-2xs: 0 1px 2px rgb(34 28 90 / 0.04);
+  --shadow-xs: 0 1px 2px rgb(34 28 90 / 0.04), 0 4px 12px -6px rgb(34 28 90 / 0.08);
+  --shadow-sm: 0 1px 2px rgb(34 28 90 / 0.04), 0 8px 20px -8px rgb(34 28 90 / 0.12);
+  --shadow-card: 0 1px 2px rgb(34 28 90 / 0.04), 0 12px 32px -12px rgb(34 28 90 / 0.14);
+  --shadow-card-hover: 0 4px 10px rgb(34 28 90 / 0.06), 0 20px 38px -12px rgb(34 28 90 / 0.20);
+  --shadow-glow: 0 10px 24px -8px rgb(108 92 231 / 0.55);
+  --shadow-shell: 0 30px 80px -30px rgb(34 28 90 / 0.25);
+}
+
+:root[data-theme="dark"] {
+  --color-canvas: #0D0C18;
+  --color-shell: #141322;
+  --color-surface: #1B1A2E;
+  --color-surface-raised: #222038;
+  --color-surface-subtle: #181729;
+  --color-surface-elevated: #25233D;
+  --color-surface-hover: #282642;
+  --color-surface-active: #312E50;
+  --color-border-soft: #2A2842;
+  --color-border-subtle: #232138;
+  --color-border: #2A2842;
+  --color-border-strong: #3B385C;
+  --color-border-focus: #8B7BF2;
+  --color-overlay: rgb(5 4 12 / 0.72);
+
+  --color-brand-50: #221E42;
+  --color-brand-100: #2B2654;
+  --color-brand-200: #3A3370;
+  --color-brand-400: #9D8FF6;
+  --color-brand-500: #8B7BF2;
+  --color-brand-600: #7A68F2;
+  --color-brand-700: #A89BFF;
+
+  --color-brand: #7A68F2;
+  --text-color-brand: #A89BFF;
+  --color-brand-hover: #8B7BF2;
+  --color-brand-soft: #221E42;
+  --color-brand-border: #3A3370;
+
+  --color-ink-primary: #F2F1FA;
+  --color-ink-secondary: #B9B6D3;
+  --color-ink-muted: #8E8AA8;
+  --color-ink-inverse: #14122B;
+
+  --color-income: #34D399;
+  --color-income-bg: #0D2E24;
+  --color-income-soft: #0D2E24;
+  --color-income-border: #174E3D;
+
+  --color-expense: #FB923C;
+  --color-expense-bg: #341E10;
+  --color-expense-soft: #341E10;
+  --color-expense-border: #59331B;
+
+  --color-transfer: #38BDF8;
+  --color-transfer-bg: #0F293A;
+  --color-transfer-soft: #0F293A;
+  --color-transfer-border: #1B4763;
+
+  --color-warning: #FBBF24;
+  --color-warning-bg: #33260B;
+  --color-warning-soft: #33260B;
+  --color-warning-border: #574113;
+
+  --color-danger: #F87171;
+  --text-color-danger: #F87171;
+  --color-danger-hover: #EF4444;
+  --color-danger-bg: #361519;
+  --color-danger-soft: #361519;
+  --color-danger-border: #5B2329;
+
+  --color-info: #A89BFF;
+  --color-info-soft: #221E42;
+  --color-info-border: #3A3370;
+
+  --color-kpi-lavender: #252242;
+  --color-kpi-violet: #2A2145;
+  --color-kpi-mint: #122D24;
+  --color-kpi-peach: #332117;
+
+  --shadow-2xs: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.28), 0 4px 12px -6px rgb(0 0 0 / 0.35);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.28), 0 8px 20px -8px rgb(0 0 0 / 0.42);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.28), 0 12px 32px -12px rgb(0 0 0 / 0.48);
+  --shadow-card-hover: 0 4px 10px rgb(0 0 0 / 0.35), 0 20px 38px -12px rgb(0 0 0 / 0.6);
+  --shadow-glow: 0 10px 24px -8px rgb(122 104 242 / 0.5);
+  --shadow-shell: 0 30px 80px -30px rgb(0 0 0 / 0.7);
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes landing-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes landing-scan {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(220%);
+    opacity: 0;
+  }
+}
+
+@keyframes landing-pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+@keyframes landing-flow {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--color-border-soft);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scrollbar-color: var(--color-brand-200) transparent;
+  }
+
+  body {
+    @apply bg-canvas text-ink-primary text-sm leading-relaxed;
+    -webkit-tap-highlight-color: rgb(108 92 231 / 0.12);
+  }
+
+  button,
+  a,
+  select,
+  input {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background-color: rgb(108 92 231 / 0.18);
+    color: var(--color-ink-primary);
+  }
+
+  select option,
+  select optgroup {
+    background-color: var(--color-shell);
+    color: var(--color-ink-primary);
+  }
+
+  /* Enforce tabular-nums alignment across financial tables, balances & numeric inputs */
+  table td,
+  table th,
+  table tfoot,
+  input[type="number"],
+  input[inputmode="decimal"],
+  input[inputmode="numeric"],
+  [data-numeric="true"] {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    .hover\:-translate-y-1:hover,
+    .motion-lift:hover {
+      transform: none !important;
+    }
+  }
+}
+
+@layer utilities {
+  [role="dialog"][aria-modal="true"] {
+    background-color: var(--color-overlay);
+    backdrop-filter: blur(4px);
+    overscroll-behavior: contain;
+  }
+}
+
+@utility num-tabular {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+@utility bg-brand-gradient {
+  background-image: linear-gradient(135deg, #6C5CE7 0%, #5644D2 100%);
+}
+
+@utility bg-brand-gradient-hover {
+  background-image: linear-gradient(135deg, #6150DF 0%, #4C3BC6 100%);
+}
+
+@utility animate-modal-enter {
+  animation: modal-enter 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility animate-landing-float {
+  animation: landing-float 4.5s ease-in-out infinite;
+}
+
+@utility animate-landing-float-delayed {
+  animation: landing-float 5.2s ease-in-out 1.2s infinite;
+}
+
+@utility animate-landing-scan {
+  animation: landing-scan 3.2s ease-in-out infinite;
+}
+
+@utility animate-landing-pulse-ring {
+  animation: landing-pulse-ring 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@utility animate-landing-flow {
+  animation: landing-flow 2.4s linear infinite;
+}
+
+@utility skeleton-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-brand-50) 25%,
+    var(--color-brand-100) 50%,
+    var(--color-brand-50) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@utility surface-card {
+  background-color: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.goal-scroll-row {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-brand-200) var(--color-brand-50);
+}
+
+.goal-scroll-row::-webkit-scrollbar {
+  height: 8px;
+}
+
+.goal-scroll-row::-webkit-scrollbar-track {
+  background: var(--color-brand-50);
+  border-radius: 999px;
+}
+
+.goal-scroll-row::-webkit-scrollbar-thumb {
+  background: var(--color-brand-200);
+  border-radius: 999px;
+}
+
+.goal-scroll-row::-webkit-scrollbar-thumb:hover {
+  background: var(--color-brand-400);
+}
