@@ -17,7 +17,8 @@ Tài liệu được phân loại theo cấu trúc mô-đun hóa để phục v�
   - [1.4. Đăng xuất (User Logout & Session Revocation)](#14-đăng-xuất-user-logout--session-revocation)
   - [1.5. Quên mật khẩu & Đặt lại mật khẩu (Forgot & Reset Password)](#15-quên-mật-khẩu--đặt-lại-mật-khẩu-forgot--reset-password)
   - [1.6. Đổi mật khẩu chủ động (Change Password)](#16-đổi-mật-khẩu-chủ-động-change-password)
-  - [1.7. Tổng hợp các tính năng bảo mật (Security Features & Best Practices)](#17-tổng-hợp-các-tính-năng-bảo-mật-security-features--best-practices)
+  - [1.7. Đăng nhập nhanh bằng Google OAuth2 (Google Identity Services)](#17-đăng-nhập-nhanh-bằng-google-oauth2-google-identity-services)
+  - [1.8. Tổng hợp các tính năng bảo mật (Security Features & Best Practices)](#18-tổng-hợp-các-tính-năng-bảo-mật-security-features--best-practices)
 - [2. MODULE D: GIAO DỊCH, DANH MỤC, CHUYỂN TIỀN & ĐÍNH KÈM (DANH MỤC SỐ 4)](#2-module-d-giao-dịch-danh-mục-chuyển-tiền--đính-kèm-danh-mục-số-4)
   - [2.1. Quản lý Danh mục & Danh mục con (Categories & Subcategories)](#21-quản-lý-danh-mục--danh-mục-con-categories--subcategories)
   - [2.2. Quản lý Giao dịch Thu / Chi (Transactions)](#22-quản-lý-giao-dịch-thu--chi-transactions)
@@ -262,7 +263,52 @@ Quy trình khôi phục mật khẩu qua email SMTP bất đồng bộ với Opa
 
 ---
 
-### 1.7. TỔNG HỢP CÁC LỚP PHÒNG THỦ BẢO MẬT (DEFENSE IN DEPTH)
+### 1.7. ĐĂNG NHẬP NHANH BẰNG GOOGLE OAUTH2 (GOOGLE IDENTITY SERVICES)
+
+Hỗ trợ đăng nhập / đăng ký nhanh 1 chạm bằng Google ID Token (Google Identity Services — GIS). Hệ thống xác thực chữ ký RS256, `aud == GOOGLE_CLIENT_ID`, `iss`, `exp` và bắt buộc `email_verified == true`, sau đó cấp phát `TokenPair` gắn phiên (`sid`) giống hệt đăng nhập thường.
+
+#### Bước 1: Lấy cấu hình OAuth Provider (`GET /api/v1/auth/providers`)
+- **API Endpoint**: `GET /api/v1/auth/providers`
+- **Authentication**: `None (Public)`
+- **Mục đích cho Frontend**: Kiểm tra Google OAuth có đang bật trên Backend hay không và lấy `client_id` để khởi tạo nút **Google Identity Services** (`https://accounts.google.com/gsi/client`).
+- **Success Response (`200 OK`)**:
+  ```json
+  {
+    "google": {
+      "enabled": true,
+      "client_id": "your-client-id.apps.googleusercontent.com"
+    }
+  }
+  ```
+
+#### Bước 2: Đổi Google ID Token lấy cặp JWT phiên (`POST /api/v1/auth/google`)
+- **API Endpoint**: `POST /api/v1/auth/google`
+- **Authentication**: `None (Public)`
+- **Rate Limit**: Tối đa `15 requests / 60 giây / IP`.
+- **Request Body**:
+  ```json
+  {
+    "id_token": "<credential_jwt_tu_google_identity_services>"
+  }
+  ```
+- **Business Flow**:
+  1. Xác thực Google ID Token (`RS256` / `tokeninfo`), kiểm tra chặt `aud`, `iss`, `exp` và `email_verified == true`.
+  2. Tra cứu `(provider='google', provider_user_id=sub)` trong bảng `user_oauth_accounts`:
+     - **Đã tồn tại**: Đăng nhập vào tài khoản tương ứng (`LOGIN_GOOGLE_SUCCESS`).
+     - **Chưa có bản ghi OAuth nhưng trùng `email` đã có trong `users`**: Tự động liên kết tài khoản (`OAUTH_ACCOUNT_LINKED`) nếu tài khoản đang `active`.
+     - **Người dùng hoàn toàn mới**: Tự động tạo `User` (`password_hash = NULL`, `username` tự sinh hợp lệ theo regex, vai trò `user`) + bản ghi `user_oauth_accounts` (`USER_REGISTERED_GOOGLE`).
+  3. Từ chối tuyệt đối nếu `user.status != 'active'` (tài khoản bị Admin khóa).
+  4. Khởi tạo `UserSession` gắn `sid` và trả về `TokenPair`.
+- **Success Response (`200 OK`)**: `TokenPair { access_token, refresh_token, token_type: "bearer" }`.
+- **Error Responses**:
+  - `401 Unauthorized`: Token không hợp lệ, hết hạn, chưa xác minh email hoặc tài khoản đang bị khóa.
+  - `429 Too Many Requests`: Vượt giới hạn tần suất theo IP.
+  - `503 Service Unavailable`: `GOOGLE_OAUTH_ENABLED=false` hoặc chưa cấu hình `GOOGLE_CLIENT_ID`.
+- **Lưu ý cho Frontend trên `GET /api/v1/users/me`**: Response trả thêm trường boolean `has_password` (`false` đối với người dùng chỉ đăng ký bằng Google và chưa đặt mật khẩu).
+
+---
+
+### 1.8. TỔNG HỢP CÁC LỚP PHÒNG THỦ BẢO MẬT (DEFENSE IN DEPTH)
 
 1. **Session-Bound JWT & Thu hồi 0 giây**: `access_token` nhúng `sid` đối chiếu trực tiếp với `user_sessions` qua 1 câu truy vấn JOIN duy nhất, triệt tiêu khoảng trễ 15 phút sau khi đăng xuất hoặc đổi mật khẩu.
 2. **Refresh Token Reuse Detection**: Phát hiện ngay hành vi phát lại refresh token cũ đã xoay vòng để phong tỏa toàn bộ phiên của tài khoản bị đe dọa.

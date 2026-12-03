@@ -1,5 +1,6 @@
 import hmac
 import logging
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
@@ -20,16 +21,22 @@ from app.core.security import (
     hash_refresh_token,
     verify_password,
 )
-from app.models.user import PasswordResetToken, User, UserSession
+from app.models.user import PasswordResetToken, User, UserOAuthAccount, UserSession
 from app.repositories import (
     AuditLogRepository,
     CurrencyRepository,
+    OAuthAccountRepository,
     PasswordResetTokenRepository,
     UserRepository,
     UserSessionRepository,
 )
 from app.schemas.user import LoginRequest, TokenPair, UserCreate
 from app.services.email_service import EmailService
+from app.services.google_oauth_service import (
+    GoogleOAuthError,
+    GoogleOAuthNotConfiguredError,
+    GoogleOAuthService,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -57,6 +64,8 @@ class AuthService:
         reset_token_repo: PasswordResetTokenRepository | None = None,
         audit_repo: AuditLogRepository | None = None,
         email_service: EmailService | None = None,
+        oauth_repo: OAuthAccountRepository | None = None,
+        google_oauth_service: GoogleOAuthService | None = None,
     ) -> None:
         if db is not None:
             self.db = db
@@ -65,6 +74,7 @@ class AuthService:
             self.currency_repo = currency_repo or CurrencyRepository(db)
             self.reset_token_repo = reset_token_repo or PasswordResetTokenRepository(db)
             self.audit_repo = audit_repo or AuditLogRepository(db)
+            self.oauth_repo = oauth_repo or OAuthAccountRepository(db)
         elif user_repo is not None:
             self.user_repo = user_repo
             self.db = user_repo.db
@@ -72,9 +82,11 @@ class AuthService:
             self.currency_repo = currency_repo or CurrencyRepository(self.db)
             self.reset_token_repo = reset_token_repo or PasswordResetTokenRepository(self.db)
             self.audit_repo = audit_repo
+            self.oauth_repo = oauth_repo or OAuthAccountRepository(self.db)
         else:
             raise ValueError("Either db or repositories must be provided to AuthService")
         self.email_service = email_service or EmailService()
+        self.google_oauth_service = google_oauth_service or GoogleOAuthService()
 
     def register(self, data: UserCreate, request: Request) -> tuple[User, TokenPair]:
         if not self.currency_repo.exists(data.default_currency):
@@ -127,8 +139,12 @@ class AuthService:
             verify_password(data.password, DUMMY_PASSWORD_HASH)
             raise AuthenticationError("Invalid email or password")
 
-        # Always run Bcrypt check first so locked/inactive accounts take identical CPU time
-        password_ok = verify_password(data.password, user.password_hash)
+        # Always run Bcrypt check first so locked/inactive/OAuth-only accounts take identical CPU time
+        if user.password_hash:
+            password_ok = verify_password(data.password, user.password_hash)
+        else:
+            verify_password(data.password, DUMMY_PASSWORD_HASH)
+            password_ok = False
 
         if user.status != "active":
             raise AuthenticationError("Invalid email or password")
@@ -195,6 +211,119 @@ class AuthService:
             )
         self.db.commit()
         return user, pair
+
+    def login_with_google(
+        self,
+        id_token: str,
+        request: Request,
+    ) -> tuple[User, TokenPair]:
+        client_ip = self._client_ip(request)
+        audit_repo = getattr(self, "audit_repo", None)
+
+        try:
+            google_info = self.google_oauth_service.verify_id_token(id_token)
+        except GoogleOAuthNotConfiguredError:
+            raise
+        except GoogleOAuthError as exc:
+            if audit_repo is not None:
+                audit_repo.log(
+                    action="LOGIN_GOOGLE_FAILED",
+                    entity_type="user_auth",
+                    actor_id=None,
+                    entity_id=None,
+                    changes={"reason": str(exc)},
+                    ip_address=client_ip,
+                )
+                self.db.commit()
+            raise AuthenticationError("Invalid Google ID token") from exc
+
+        now = datetime.now(timezone.utc)
+        oauth_account = self.oauth_repo.get_by_provider_user_id("google", google_info.sub)
+
+        if oauth_account is not None:
+            user = self.user_repo.get_by_id_with_roles(oauth_account.user_id)
+            if user is None or user.status != "active":
+                raise AuthenticationError("Account is not active")
+
+            if oauth_account.provider_email != google_info.email:
+                oauth_account.provider_email = google_info.email
+            if google_info.avatar_url and oauth_account.avatar_url != google_info.avatar_url:
+                oauth_account.avatar_url = google_info.avatar_url
+            self.oauth_repo.update(oauth_account)
+            audit_action = "LOGIN_GOOGLE_SUCCESS"
+        else:
+            existing_user = self.user_repo.get_by_email(google_info.email, load_roles=True)
+            if existing_user is not None:
+                if existing_user.status != "active":
+                    raise AuthenticationError("Account is not active")
+                user = existing_user
+                self.oauth_repo.create(
+                    UserOAuthAccount(
+                        user_id=user.id,
+                        provider="google",
+                        provider_user_id=google_info.sub,
+                        provider_email=google_info.email,
+                        avatar_url=google_info.avatar_url,
+                    )
+                )
+                audit_action = "OAUTH_ACCOUNT_LINKED"
+            else:
+                user_role = self.user_repo.get_role_by_code("user")
+                if user_role is None:
+                    raise RuntimeError("Required user role is missing; apply the database seed migration")
+
+                username = self._generate_unique_username(google_info.email)
+                user = User(
+                    email=google_info.email,
+                    username=username,
+                    password_hash=None,
+                    full_name=google_info.full_name,
+                    default_currency="VND",
+                )
+                self.user_repo.create(user, role=user_role)
+                self.oauth_repo.create(
+                    UserOAuthAccount(
+                        user_id=user.id,
+                        provider="google",
+                        provider_user_id=google_info.sub,
+                        provider_email=google_info.email,
+                        avatar_url=google_info.avatar_url,
+                    )
+                )
+                audit_action = "USER_REGISTERED_GOOGLE"
+
+        rate_limiter.clear_lockout(f"login_lock:{user.id}")
+        self.user_repo.update_last_login(user, now)
+        pair = self._create_session(user, request)
+
+        if audit_repo is not None:
+            audit_repo.log(
+                action=audit_action,
+                entity_type="user_auth",
+                actor_id=user.id,
+                entity_id=str(user.id),
+                changes={"provider": "google"},
+                ip_address=client_ip,
+            )
+
+        self.db.commit()
+        return user, pair
+
+    def _generate_unique_username(self, email: str) -> str:
+        local_part = email.split("@", 1)[0]
+        sanitized = re.sub(r"[^A-Za-z0-9_.-]+", "", local_part)
+        if not any(ch.isascii() and ch.isalnum() for ch in sanitized):
+            sanitized = "user"
+        if len(sanitized) < 3:
+            sanitized = f"user_{sanitized}"
+        base = sanitized[:42]
+
+        candidate = base
+        for _ in range(20):
+            if not self.user_repo.exists_by_username(candidate):
+                return candidate
+            candidate = f"{base}_{secrets.token_hex(3)}"
+        return f"user_{secrets.token_hex(8)}"
 
     def rotate_refresh_token(self, token: str, request: Request | None = None) -> TokenPair:
         payload = self._decode(token)

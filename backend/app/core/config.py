@@ -67,6 +67,13 @@ class Settings(BaseSettings):
     rate_limit_refresh_ip_window_seconds: int = Field(default=60, gt=0)
     rate_limit_password_change_requests: int = Field(default=5, gt=0)
     rate_limit_password_change_window_seconds: int = Field(default=900, gt=0)
+    rate_limit_google_ip_requests: int = Field(default=15, gt=0)
+    rate_limit_google_ip_window_seconds: int = Field(default=60, gt=0)
+
+    # Google OAuth2 (Google Identity Services ID Token flow)
+    google_oauth_enabled: bool = False
+    google_client_id: str | None = None
+    google_oauth_timeout_seconds: int = Field(default=10, gt=0)
 
     # SMTP configuration for password reset & security alerts
     smtp_enabled: bool = False
