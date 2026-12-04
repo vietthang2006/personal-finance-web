@@ -64,6 +64,11 @@ export default function AuthProvider({ children }) {
     [startSession]
   );
 
+  const loginWithGoogle = useCallback(
+    async (idToken) => startSession(await authApi.loginWithGoogle(idToken)),
+    [startSession]
+  );
+
   // Backend trả token khi đăng ký => đăng ký xong là đã đăng nhập
   const register = useCallback(
     async (data) => startSession(await authApi.register(data)),
@@ -106,13 +111,14 @@ export default function AuthProvider({ children }) {
       status,
       isAuthenticated: status === "authenticated",
       login,
+      loginWithGoogle,
       logout,
       register,
       clearSession: reset,
       checkSession,
       updateUser: setUser,
     }),
-    [user, status, login, logout, register, reset, checkSession]
+    [user, status, login, loginWithGoogle, logout, register, reset, checkSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

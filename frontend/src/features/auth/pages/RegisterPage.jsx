@@ -10,7 +10,8 @@ import {
   translatePasswordServerError,
 } from "@/shared/lib/validators";
 import { useAuth } from "../authContext";
-import { registerErrorMessage } from "../errorMessages";
+import GoogleSignInButton from "../components/GoogleSignInButton";
+import { googleLoginErrorMessage, registerErrorMessage } from "../errorMessages";
 
 function validate(f) {
   const isEn = getCurrentLang() === "en";
@@ -179,6 +180,17 @@ export default function RegisterPage() {
       >
         {t("auth.registerButton")}
       </Button>
+
+      <GoogleSignInButton
+        text="signup_with"
+        disabled={submitting || isCoolingDown}
+        onError={(err) => {
+          setFormError("");
+          if (!startFromError(err)) {
+            setFormError(googleLoginErrorMessage(err));
+          }
+        }}
+      />
 
       <p className="mt-6 border-t border-border-soft pt-5 text-center text-[13px] text-ink-secondary">
         {t("auth.hasAccount")}{" "}
