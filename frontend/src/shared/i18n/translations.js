@@ -107,10 +107,24 @@ export const translations = {
       loginNow: "Đăng nhập",
       forgotTitle: "Quên mật khẩu",
       forgotSubtitle: "Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.",
+      setPasswordTitle: "Thiết lập mật khẩu",
+      setPasswordSubtitle:
+        "Chúng tôi sẽ gửi liên kết qua email để bạn tạo mật khẩu cho tài khoản Google này.",
       forgotButton: "Gửi liên kết đặt lại",
       forgotSent:
         "Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu đã được gửi. Vui lòng kiểm tra hộp thư (và mục Spam).",
+      forgotCooldownHint:
+        "Lưu ý: Mỗi yêu cầu gửi lại email cách nhau tối thiểu 120 giây (2 phút).",
+      forgotCooldownActive:
+        "Bạn có thể yêu cầu gửi lại email sau {{duration}}.",
+      forgotCooldownReady:
+        "Chưa nhận được email? Kiểm tra mục Spam hoặc bấm gửi lại bên dưới.",
+      forgotResendIn: "Gửi lại sau {{duration}}",
+      forgotResendButton: "Gửi lại liên kết đặt lại",
+      orContinueWith: "Hoặc",
+      googleSigningIn: "Đang xác thực với Google…",
       backToLogin: "Quay lại đăng nhập",
+      backToProfile: "Quay lại hồ sơ cá nhân",
       resetTitle: "Đặt lại mật khẩu",
       resetSubtitle: "Nhập mật khẩu mới cho tài khoản của bạn.",
       newPassword: "Mật khẩu mới",
@@ -327,10 +341,24 @@ export const translations = {
       loginNow: "Sign in",
       forgotTitle: "Forgot password",
       forgotSubtitle: "Enter your registered email to receive a password reset link.",
+      setPasswordTitle: "Set up password",
+      setPasswordSubtitle:
+        "We will email you a link to create a password for this Google account.",
       forgotButton: "Send reset link",
       forgotSent:
         "If the email exists in our system, a password reset link has been sent. Please check your inbox (and Spam).",
+      forgotCooldownHint:
+        "Note: There is a 120-second (2-minute) cooldown between password reset email requests.",
+      forgotCooldownActive:
+        "You can request another email in {{duration}}.",
+      forgotCooldownReady:
+        "Didn't receive the email? Check your Spam folder or resend below.",
+      forgotResendIn: "Resend in {{duration}}",
+      forgotResendButton: "Resend reset link",
+      orContinueWith: "Or",
+      googleSigningIn: "Signing in with Google…",
       backToLogin: "Back to sign in",
+      backToProfile: "Back to profile",
       resetTitle: "Reset password",
       resetSubtitle: "Enter a new password for your account.",
       newPassword: "New password",
