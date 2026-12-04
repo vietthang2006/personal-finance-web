@@ -7,6 +7,12 @@ export const register = (data) =>
 export const login = (data) =>
   api.post("/auth/login", data, { skipAuth: true });
 
+export const getAuthProviders = () =>
+  api.get("/auth/providers", { skipAuth: true });
+
+export const loginWithGoogle = (idToken) =>
+  api.post("/auth/google", { id_token: idToken }, { skipAuth: true });
+
 // Backend chỉ cần refresh token trong body
 export const logout = () =>
   api.post(

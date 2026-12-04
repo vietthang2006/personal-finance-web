@@ -15,12 +15,15 @@ import { formatMoney } from "@/shared/lib/formatMoney";
 import { downloadAttachment } from "../api";
 import { useAttachments, useTransactionTags } from "../hooks";
 
-const SOURCE_LABELS = {
-  manual: "Nhập thủ công",
-  import: "Nhập từ sao kê",
-  goal: "Mục tiêu tiết kiệm",
-  loan: "Khoản vay",
-};
+function getSourceLabel(source, isEn) {
+  const map = {
+    manual: isEn ? "Manual entry" : "Nhập thủ công",
+    import: isEn ? "Statement import" : "Nhập từ sao kê",
+    goal: isEn ? "Savings goal" : "Mục tiêu tiết kiệm",
+    loan: isEn ? "Loan" : "Khoản vay",
+  };
+  return map[source] ?? source;
+}
 
 export default function TransactionInfoModal({
   transaction,
@@ -51,7 +54,14 @@ export default function TransactionInfoModal({
   const TypeIcon = isExpense ? ArrowUpRight : ArrowDownLeft;
   const currency = account?.currency_code ?? "VND";
   const categoryLabel =
-    category?.name ?? (isExpense ? "Chi tiêu" : "Thu nhập");
+    category?.name ??
+    (isExpense
+      ? isEn
+        ? "Expense"
+        : "Chi tiêu"
+      : isEn
+        ? "Income"
+        : "Thu nhập");
   const merchantText = transaction.merchant?.trim() || "";
   const descriptionText = transaction.description?.trim() || "";
 
@@ -74,7 +84,7 @@ export default function TransactionInfoModal({
 
   return (
     <Modal
-      title="Chi tiết giao dịch"
+      title={isEn ? "Transaction Details" : "Chi tiết giao dịch"}
       subtitle={`${categoryLabel} · ${formatDate(transaction.transaction_date)}`}
       titleId="tx-info-title"
       size="lg"
@@ -100,7 +110,13 @@ export default function TransactionInfoModal({
               </p>
             ) : (
               <p className="mt-0.5 text-xs text-ink-muted">
-                {isExpense ? "Giao dịch chi tiêu" : "Giao dịch thu nhập"}
+                {isExpense
+                  ? isEn
+                    ? "Expense transaction"
+                    : "Giao dịch chi tiêu"
+                  : isEn
+                    ? "Income transaction"
+                    : "Giao dịch thu nhập"}
               </p>
             )}
           </div>
@@ -117,7 +133,13 @@ export default function TransactionInfoModal({
             {formatMoney(transaction.amount, currency)}
           </p>
           <Badge variant={isExpense ? "expense" : "income"} className="mt-1">
-            {isExpense ? "Chi tiêu" : "Thu nhập"}
+            {isExpense
+              ? isEn
+                ? "Expense"
+                : "Chi tiêu"
+              : isEn
+                ? "Income"
+                : "Thu nhập"}
           </Badge>
         </div>
       </div>
@@ -125,45 +147,61 @@ export default function TransactionInfoModal({
       {/* Bảng thông tin chi tiết */}
       <dl className="mb-5 grid grid-cols-1 gap-3 rounded-2xl border border-border-soft bg-shell p-5 text-[13px] sm:grid-cols-2">
         <div>
-          <dt className="text-xs text-ink-muted">Danh mục</dt>
+          <dt className="text-xs text-ink-muted">
+            {isEn ? "Category" : "Danh mục"}
+          </dt>
           <dd className="mt-0.5 font-medium text-ink-primary">{categoryLabel}</dd>
         </div>
 
         <div>
-          <dt className="text-xs text-ink-muted">Ví / Tài khoản</dt>
+          <dt className="text-xs text-ink-muted">
+            {isEn ? "Wallet / Account" : "Ví / Tài khoản"}
+          </dt>
           <dd className="mt-0.5 font-medium text-ink-primary">
             {account?.name ?? transaction.account_id}
           </dd>
         </div>
 
         <div>
-          <dt className="text-xs text-ink-muted">Ngày giao dịch</dt>
+          <dt className="text-xs text-ink-muted">
+            {isEn ? "Transaction date" : "Ngày giao dịch"}
+          </dt>
           <dd className="mt-0.5 font-medium text-ink-primary tabular-nums">
             {formatDate(transaction.transaction_date)}
           </dd>
         </div>
 
         <div>
-          <dt className="text-xs text-ink-muted">Đối tác / Cửa hàng</dt>
+          <dt className="text-xs text-ink-muted">
+            {isEn ? "Merchant / Store" : "Đối tác / Cửa hàng"}
+          </dt>
           <dd className="mt-0.5 font-medium text-ink-primary">
-            {merchantText || <span className="text-ink-muted">Không có</span>}
+            {merchantText || (
+              <span className="text-ink-muted">{isEn ? "None" : "Không có"}</span>
+            )}
           </dd>
         </div>
 
         <div>
-          <dt className="text-xs text-ink-muted">Nguồn ghi nhận</dt>
+          <dt className="text-xs text-ink-muted">
+            {isEn ? "Source" : "Nguồn ghi nhận"}
+          </dt>
           <dd className="mt-0.5 font-medium text-ink-primary">
-            {SOURCE_LABELS[transaction.source] ?? transaction.source}
+            {getSourceLabel(transaction.source, isEn)}
           </dd>
         </div>
 
         <div>
-          <dt className="text-xs text-ink-muted">Nhãn</dt>
+          <dt className="text-xs text-ink-muted">{isEn ? "Tags" : "Nhãn"}</dt>
           <dd className="mt-1 flex flex-wrap gap-1.5">
             {loadingTags ? (
-              <span className="text-xs text-ink-muted">Đang tải…</span>
+              <span className="text-xs text-ink-muted">
+                {isEn ? "Loading…" : "Đang tải…"}
+              </span>
             ) : txTags.length === 0 ? (
-              <span className="text-ink-muted">Chưa gắn nhãn</span>
+              <span className="text-ink-muted">
+                {isEn ? "No tags" : "Chưa gắn nhãn"}
+              </span>
             ) : (
               txTags.map((tag) => (
                 <Badge key={tag.id} variant="neutral">
@@ -175,10 +213,14 @@ export default function TransactionInfoModal({
         </div>
 
         <div className="sm:col-span-2">
-          <dt className="text-xs text-ink-muted">Ghi chú / Nội dung chi tiết</dt>
+          <dt className="text-xs text-ink-muted">
+            {isEn ? "Notes / Description" : "Ghi chú / Nội dung chi tiết"}
+          </dt>
           <dd className="mt-1 whitespace-pre-wrap break-words rounded-xl bg-surface px-3.5 py-2.5 text-[13px] leading-relaxed text-ink-primary">
             {descriptionText || (
-              <span className="text-ink-muted">Không có ghi chú</span>
+              <span className="text-ink-muted">
+                {isEn ? "No notes" : "Không có ghi chú"}
+              </span>
             )}
           </dd>
         </div>
@@ -188,7 +230,9 @@ export default function TransactionInfoModal({
       <div className="rounded-2xl bg-surface p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-ink-primary">
-            Hóa đơn đính kèm ({attachments.length})
+            {isEn
+              ? `Attached receipts (${attachments.length})`
+              : `Hóa đơn đính kèm (${attachments.length})`}
           </h3>
           {onOpenAttachments && (
             <Button
@@ -200,16 +244,18 @@ export default function TransactionInfoModal({
               }}
             >
               <Paperclip className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Quản lý hóa đơn</span>
+              <span>{isEn ? "Manage receipts" : "Quản lý hóa đơn"}</span>
             </Button>
           )}
         </div>
 
         {loadingAttachments ? (
-          <Spinner label="Đang tải hóa đơn…" />
+          <Spinner label={isEn ? "Loading receipts…" : "Đang tải hóa đơn…"} />
         ) : attachments.length === 0 ? (
           <p className="text-[13px] text-ink-muted">
-            Chưa có hóa đơn nào được tải lên cho giao dịch này.
+            {isEn
+              ? "No receipts uploaded for this transaction yet."
+              : "Chưa có hóa đơn nào được tải lên cho giao dịch này."}
           </p>
         ) : (
           <ul className="space-y-2">
@@ -250,7 +296,7 @@ export default function TransactionInfoModal({
                     onClick={() => handleDownload(att)}
                   >
                     <Download className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Tải về</span>
+                    <span>{isEn ? "Download" : "Tải về"}</span>
                   </Button>
                 </li>
               );
@@ -270,10 +316,10 @@ export default function TransactionInfoModal({
             }}
           >
             <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Chỉnh sửa</span>
+            <span>{isEn ? "Edit" : "Chỉnh sửa"}</span>
           </Button>
         )}
-        <Button onClick={onClose}>Đóng</Button>
+        <Button onClick={onClose}>{isEn ? "Close" : "Đóng"}</Button>
       </div>
     </Modal>
   );

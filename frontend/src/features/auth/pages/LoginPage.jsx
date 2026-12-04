@@ -5,7 +5,8 @@ import { Button, FormError, Input, RateLimitBanner } from "@/shared/components";
 import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { useAuth } from "../authContext";
-import { loginErrorMessage } from "../errorMessages";
+import GoogleSignInButton from "../components/GoogleSignInButton";
+import { googleLoginErrorMessage, loginErrorMessage } from "../errorMessages";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -94,6 +95,17 @@ export default function LoginPage() {
       <Button type="submit" block loading={submitting} disabled={isCoolingDown}>
         {t("auth.loginButton")}
       </Button>
+
+      <GoogleSignInButton
+        text="continue_with"
+        disabled={submitting || isCoolingDown}
+        onError={(err) => {
+          setError("");
+          if (!startFromError(err)) {
+            setError(googleLoginErrorMessage(err));
+          }
+        }}
+      />
 
       <p className="mt-6 border-t border-border-soft pt-5 text-center text-[13px] text-ink-secondary">
         {t("auth.noAccount")}{" "}

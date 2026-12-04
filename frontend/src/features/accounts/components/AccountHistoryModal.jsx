@@ -15,12 +15,15 @@ import {
   SegmentedControl,
   Spinner,
 } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate, formatDateTime } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { accountErrorMessage } from "../errorMessages";
 import { useAccountHistory, useAccounts, useSnapshotAccount } from "../hooks";
 
 export default function AccountHistoryModal({ account, onClose }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [activeTab, setActiveTab] = useState("transactions"); // "transactions" | "balance"
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -109,7 +112,14 @@ export default function AccountHistoryModal({ account, onClose }) {
         key: `tx-${tx.id}`,
         date: tx.transaction_date,
         createdAt: tx.created_at,
-        badgeLabel: tx.kind === "income" ? "Thu nhập" : "Chi tiêu",
+        badgeLabel:
+          tx.kind === "income"
+            ? isEn
+              ? "Income"
+              : "Thu nhập"
+            : isEn
+              ? "Expense"
+              : "Chi tiêu",
         badgeVariant: tx.kind === "income" ? "income" : "expense",
         subLabel: cat ? cat.name : "",
         description: tx.merchant || tx.description || "—",
@@ -124,10 +134,12 @@ export default function AccountHistoryModal({ account, onClose }) {
         key: `tr-out-${tr.id}`,
         date: tr.transaction_date,
         createdAt: tr.created_at,
-        badgeLabel: "Chuyển đi",
+        badgeLabel: isEn ? "Transfer out" : "Chuyển đi",
         badgeVariant: "warning",
-        subLabel: `Đến: ${toAcc?.name ?? tr.to_account_id}`,
-        description: tr.description || "Chuyển tiền giữa hai ví",
+        subLabel: `${isEn ? "To:" : "Đến:"} ${toAcc?.name ?? tr.to_account_id}`,
+        description:
+          tr.description ||
+          (isEn ? "Transfer between wallets" : "Chuyển tiền giữa hai ví"),
         isNegative: true,
         amount: tr.amount,
       };
@@ -139,10 +151,12 @@ export default function AccountHistoryModal({ account, onClose }) {
         key: `tr-in-${tr.id}`,
         date: tr.transaction_date,
         createdAt: tr.created_at,
-        badgeLabel: "Nhận chuyển",
+        badgeLabel: isEn ? "Transfer in" : "Nhận chuyển",
         badgeVariant: "transfer",
-        subLabel: `Từ: ${fromAcc?.name ?? tr.from_account_id}`,
-        description: tr.description || "Nhận tiền từ ví khác",
+        subLabel: `${isEn ? "From:" : "Từ:"} ${fromAcc?.name ?? tr.from_account_id}`,
+        description:
+          tr.description ||
+          (isEn ? "Received from another wallet" : "Nhận tiền từ ví khác"),
         isNegative: false,
         amount: tr.to_amount,
       };
@@ -152,7 +166,7 @@ export default function AccountHistoryModal({ account, onClose }) {
       if (a.date !== b.date) return a.date < b.date ? 1 : -1;
       return String(b.createdAt).localeCompare(String(a.createdAt));
     });
-  }, [transactions, outTransfers, inTransfers, categoryMap, accountMap]);
+  }, [transactions, outTransfers, inTransfers, categoryMap, accountMap, isEn]);
 
   const loadingCombined = loadingTx || loadingOut || loadingIn;
   const isCombinedError = isTxError || isOutError || isInError;
@@ -167,7 +181,11 @@ export default function AccountHistoryModal({ account, onClose }) {
     setSnapshotErr("");
     snapshotMutation.mutate(account.id, {
       onSuccess: (res) => {
-        setSnapshotMsg(`Đã lưu snapshot số dư ngày ${formatDate(res.snapshot_date)}.`);
+        setSnapshotMsg(
+          isEn
+            ? `Saved balance snapshot for ${formatDate(res.snapshot_date)}.`
+            : `Đã lưu snapshot số dư ngày ${formatDate(res.snapshot_date)}.`
+        );
       },
       onError: (err) => setSnapshotErr(accountErrorMessage(err)),
     });
@@ -175,10 +193,10 @@ export default function AccountHistoryModal({ account, onClose }) {
 
   return (
     <Modal
-      title={`Lịch sử — ${account.name}`}
+      title={isEn ? `History — ${account.name}` : `Lịch sử — ${account.name}`}
       subtitle={
         <span>
-          Số dư hiện tại:{" "}
+          {isEn ? "Current balance:" : "Số dư hiện tại:"}{" "}
           <strong className="font-semibold text-ink-primary tabular-nums">
             {formatMoney(account.current_balance, account.currency_code)}
           </strong>
@@ -190,17 +208,20 @@ export default function AccountHistoryModal({ account, onClose }) {
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
-          ariaLabel="Chế độ xem lịch sử ví"
+          ariaLabel={isEn ? "Wallet history view mode" : "Chế độ xem lịch sử ví"}
           size="sm"
           value={activeTab}
           onChange={setActiveTab}
           options={[
             {
               value: "transactions",
-              label: "Giao dịch",
+              label: isEn ? "Transactions" : "Giao dịch",
               count: combinedItems.length,
             },
-            { value: "balance", label: "Lịch sử số dư" },
+            {
+              value: "balance",
+              label: isEn ? "Balance history" : "Lịch sử số dư",
+            },
           ]}
         />
 
@@ -212,7 +233,7 @@ export default function AccountHistoryModal({ account, onClose }) {
             onClick={handleTakeSnapshot}
           >
             <Camera className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Chụp snapshot hôm nay</span>
+            <span>{isEn ? "Save today's snapshot" : "Chụp snapshot hôm nay"}</span>
           </Button>
         )}
       </div>
@@ -224,7 +245,7 @@ export default function AccountHistoryModal({ account, onClose }) {
             htmlFor="hist-start"
             className="block text-xs font-medium text-ink-secondary"
           >
-            Từ ngày
+            {isEn ? "From date" : "Từ ngày"}
           </label>
           <input
             id="hist-start"
@@ -239,7 +260,7 @@ export default function AccountHistoryModal({ account, onClose }) {
             htmlFor="hist-end"
             className="block text-xs font-medium text-ink-secondary"
           >
-            Đến ngày
+            {isEn ? "To date" : "Đến ngày"}
           </label>
           <input
             id="hist-end"
@@ -258,14 +279,20 @@ export default function AccountHistoryModal({ account, onClose }) {
               setEndDate("");
             }}
           >
-            Xóa lọc
+            {isEn ? "Clear filter" : "Xóa lọc"}
           </Button>
         )}
       </div>
 
       {activeTab === "transactions" && (
         <>
-          {loadingCombined && <Spinner label="Đang tải lịch sử giao dịch…" />}
+          {loadingCombined && (
+            <Spinner
+              label={
+                isEn ? "Loading transaction history…" : "Đang tải lịch sử giao dịch…"
+              }
+            />
+          )}
 
           {isCombinedError && (
             <ErrorState
@@ -279,7 +306,13 @@ export default function AccountHistoryModal({ account, onClose }) {
           )}
 
           {!loadingCombined && !isCombinedError && combinedItems.length === 0 && (
-            <EmptyState text="Ví này chưa có giao dịch hoặc chuyển khoản nào trong khoảng thời gian đã chọn." />
+            <EmptyState
+              text={
+                isEn
+                  ? "No transactions or transfers in this wallet for the selected date range."
+                  : "Ví này chưa có giao dịch hoặc chuyển khoản nào trong khoảng thời gian đã chọn."
+              }
+            />
           )}
 
           {!loadingCombined && !isCombinedError && combinedItems.length > 0 && (
@@ -287,10 +320,18 @@ export default function AccountHistoryModal({ account, onClose }) {
               <table className="w-full border-separate border-spacing-y-2 text-left text-sm">
                 <thead className="text-xs font-medium text-ink-muted">
                   <tr>
-                    <th className="px-3.5 pb-1 font-medium">Ngày</th>
-                    <th className="px-3.5 pb-1 font-medium">Loại & Chi tiết</th>
-                    <th className="px-3.5 pb-1 font-medium">Mô tả</th>
-                    <th className="px-3.5 pb-1 text-right font-medium">Số tiền</th>
+                    <th className="px-3.5 pb-1 font-medium">
+                      {isEn ? "Date" : "Ngày"}
+                    </th>
+                    <th className="px-3.5 pb-1 font-medium">
+                      {isEn ? "Type & Details" : "Loại & Chi tiết"}
+                    </th>
+                    <th className="px-3.5 pb-1 font-medium">
+                      {isEn ? "Description" : "Mô tả"}
+                    </th>
+                    <th className="px-3.5 pb-1 text-right font-medium">
+                      {isEn ? "Amount" : "Số tiền"}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -344,7 +385,11 @@ export default function AccountHistoryModal({ account, onClose }) {
             </p>
           )}
 
-          {loadingBalance && <Spinner label="Đang tải lịch sử số dư…" />}
+          {loadingBalance && (
+            <Spinner
+              label={isEn ? "Loading balance history…" : "Đang tải lịch sử số dư…"}
+            />
+          )}
 
           {isBalanceError && (
             <ErrorState
@@ -354,7 +399,13 @@ export default function AccountHistoryModal({ account, onClose }) {
           )}
 
           {!loadingBalance && !isBalanceError && history.length === 0 && (
-            <EmptyState text="Chưa có bản ghi lịch sử số dư nào trong khoảng thời gian này." />
+            <EmptyState
+              text={
+                isEn
+                  ? "No balance history records in this date range."
+                  : "Chưa có bản ghi lịch sử số dư nào trong khoảng thời gian này."
+              }
+            />
           )}
 
           {!loadingBalance && !isBalanceError && history.length > 0 && (
@@ -362,9 +413,15 @@ export default function AccountHistoryModal({ account, onClose }) {
               <table className="w-full border-separate border-spacing-y-2 text-left text-sm">
                 <thead className="text-xs font-medium text-ink-muted">
                   <tr>
-                    <th className="px-4 pb-1 font-medium">Ngày ghi nhận</th>
-                    <th className="px-4 pb-1 text-right font-medium">Số dư</th>
-                    <th className="px-4 pb-1 text-right font-medium">Cập nhật lúc</th>
+                    <th className="px-4 pb-1 font-medium">
+                      {isEn ? "Snapshot date" : "Ngày ghi nhận"}
+                    </th>
+                    <th className="px-4 pb-1 text-right font-medium">
+                      {isEn ? "Balance" : "Số dư"}
+                    </th>
+                    <th className="px-4 pb-1 text-right font-medium">
+                      {isEn ? "Updated at" : "Cập nhật lúc"}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -393,7 +450,7 @@ export default function AccountHistoryModal({ account, onClose }) {
 
       <div className="mt-5 flex justify-end border-t border-border-soft pt-4">
         <Button variant="secondary" onClick={onClose}>
-          Đóng
+          {isEn ? "Close" : "Đóng"}
         </Button>
       </div>
     </Modal>

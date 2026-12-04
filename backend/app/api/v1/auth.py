@@ -7,7 +7,10 @@ from app.api.deps import AuthServiceDep, DbSession
 from app.core.config import settings
 from app.core.rate_limit import enforce_rate_limit, extract_client_ip
 from app.schemas.user import (
+    AuthProvidersResponse,
     ForgotPasswordRequest,
+    GoogleLoginRequest,
+    GoogleProviderInfo,
     LoginRequest,
     MessageResponse,
     RefreshRequest,
@@ -16,6 +19,7 @@ from app.schemas.user import (
     UserCreate,
 )
 from app.services.auth_service import AuthenticationError, PasswordResetError, RegistrationError
+from app.services.google_oauth_service import GoogleOAuthNotConfiguredError
 
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -179,3 +183,52 @@ def reset_password(
             detail="Invalid or expired password reset token",
         ) from exc
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/providers", response_model=AuthProvidersResponse)
+def get_auth_providers() -> AuthProvidersResponse:
+    client_id = (settings.google_client_id or "").strip() or None
+    google_enabled = bool(settings.google_oauth_enabled and client_id)
+    return AuthProvidersResponse(
+        google=GoogleProviderInfo(
+            enabled=google_enabled,
+            client_id=client_id if google_enabled else None,
+        )
+    )
+
+
+@router.post("/google", response_model=TokenPair)
+def google_login(
+    data: GoogleLoginRequest,
+    request: Request,
+    auth_service: AuthServiceDep,
+    db: DbSession,
+) -> TokenPair:
+    ip = _ip_bucket(request)
+    enforce_rate_limit(
+        f"google:ip:{ip}",
+        max_requests=settings.rate_limit_google_ip_requests,
+        window_seconds=settings.rate_limit_google_ip_window_seconds,
+    )
+    try:
+        _, pair = auth_service.login_with_google(data.id_token, request)
+        return pair
+    except GoogleOAuthNotConfiguredError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except AuthenticationError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(exc),
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Could not complete Google sign-in",
+        ) from exc

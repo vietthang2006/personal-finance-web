@@ -1,28 +1,48 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Check, Clock } from "lucide-react";
 import { Button, FormError, Input, RateLimitBanner } from "@/shared/components";
-import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
+import {
+  formatCooldownDuration,
+  useRateLimitCountdown,
+} from "@/shared/hooks/useRateLimitCountdown";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import * as authApi from "../api";
+import { useAuth } from "../authContext";
 import { forgotPasswordErrorMessage } from "../errorMessages";
+
+const RESEND_COOLDOWN_SECONDS = 120;
 
 export default function ForgotPasswordPage() {
   const { t } = useI18n();
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+  const initialEmail = location.state?.email || "";
+  const fromOAuthProfile = Boolean(location.state?.fromOAuthProfile);
+
+  const [email, setEmail] = useState(initialEmail);
+  const [sentEmail, setSentEmail] = useState("");
+  const [resendSecondsLeft, setResendSecondsLeft] = useState(0);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const { isCoolingDown, cooldownMessage, startFromError } = useRateLimitCountdown();
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (isCoolingDown) return;
+  useEffect(() => {
+    if (resendSecondsLeft <= 0) return undefined;
+    const timer = window.setInterval(() => {
+      setResendSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendSecondsLeft]);
+
+  async function requestReset(targetEmail) {
+    if (isCoolingDown || resendSecondsLeft > 0) return;
     setError("");
     setSubmitting(true);
     try {
-      await authApi.forgotPassword(email.trim());
-      setMessage(t("auth.forgotSent"));
+      await authApi.forgotPassword(targetEmail);
+      setSentEmail(targetEmail);
+      setResendSecondsLeft(RESEND_COOLDOWN_SECONDS);
     } catch (err) {
       if (!startFromError(err)) {
         setError(forgotPasswordErrorMessage(err));
@@ -32,19 +52,59 @@ export default function ForgotPasswordPage() {
     }
   }
 
-  if (message) {
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const cleaned = email.trim();
+    if (!cleaned) return;
+    await requestReset(cleaned);
+  }
+
+  if (sentEmail) {
+    const canResend = resendSecondsLeft === 0 && !isCoolingDown;
     return (
       <div className="space-y-5">
         <div className="flex items-start gap-2.5 rounded-2xl bg-income-bg px-4 py-3.5 text-[13px] font-medium text-income">
           <Check className="mt-0.5 size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-          <span>{message}</span>
+          <span>{t("auth.forgotSent")}</span>
         </div>
-        <div className="text-center">
+
+        <RateLimitBanner message={cooldownMessage} />
+        <FormError message={error} />
+
+        <div className="rounded-2xl border border-border-soft bg-shell/60 px-4 py-3 text-xs text-ink-muted">
+          <div className="flex items-center gap-2 font-medium text-ink-secondary">
+            <Clock className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <span>
+              {resendSecondsLeft > 0
+                ? t("auth.forgotCooldownActive", {
+                    duration: formatCooldownDuration(resendSecondsLeft),
+                  })
+                : t("auth.forgotCooldownReady")}
+            </span>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          variant="secondary"
+          block
+          loading={submitting}
+          disabled={!canResend}
+          onClick={() => requestReset(sentEmail)}
+        >
+          {resendSecondsLeft > 0
+            ? t("auth.forgotResendIn", {
+                duration: formatCooldownDuration(resendSecondsLeft),
+              })
+            : t("auth.forgotResendButton")}
+        </Button>
+
+        <div className="flex items-center justify-center gap-4 text-center">
           <Link
-            to="/login"
+            to={isAuthenticated ? "/profile" : "/login"}
             className="text-[13px] font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
-            {t("auth.backToLogin")}
+            {isAuthenticated ? t("auth.backToProfile") : t("auth.backToLogin")}
           </Link>
         </div>
       </div>
@@ -55,10 +115,10 @@ export default function ForgotPasswordPage() {
     <form onSubmit={handleSubmit}>
       <div className="mb-6">
         <h2 className="text-2xl font-semibold tracking-[-0.015em] text-ink-primary">
-          {t("auth.forgotTitle")}
+          {fromOAuthProfile ? t("auth.setPasswordTitle") : t("auth.forgotTitle")}
         </h2>
         <p className="mt-1.5 text-[13px] text-ink-muted">
-          {t("auth.forgotSubtitle")}
+          {fromOAuthProfile ? t("auth.setPasswordSubtitle") : t("auth.forgotSubtitle")}
         </p>
       </div>
 
@@ -74,15 +134,18 @@ export default function ForgotPasswordPage() {
         onChange={(e) => setEmail(e.target.value)}
         required
       />
+      <p className="mb-4 text-xs text-ink-muted">
+        {t("auth.forgotCooldownHint")}
+      </p>
       <Button type="submit" block loading={submitting} disabled={isCoolingDown}>
         {t("auth.forgotButton")}
       </Button>
       <p className="mt-6 border-t border-border-soft pt-5 text-center text-[13px]">
         <Link
-          to="/login"
+          to={isAuthenticated ? "/profile" : "/login"}
           className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
-          {t("auth.backToLogin")}
+          {isAuthenticated ? t("auth.backToProfile") : t("auth.backToLogin")}
         </Link>
       </p>
     </form>

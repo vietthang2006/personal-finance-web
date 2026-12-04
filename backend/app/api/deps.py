@@ -19,6 +19,7 @@ from app.repositories import (
     GoalRepository,
     ImportRepository,
     NotificationRepository,
+    OAuthAccountRepository,
     PasswordResetTokenRepository,
     TagRepository,
     TransactionRepository,
@@ -33,6 +34,7 @@ from app.services.budget_service import BudgetService
 from app.services.category_service import CategoryService
 from app.services.email_service import EmailService
 from app.services.goal_service import GoalService
+from app.services.google_oauth_service import GoogleOAuthService
 from app.services.import_service import ImportService
 from app.services.tag_service import TagService
 from app.services.transaction_service import TransactionService
@@ -103,12 +105,20 @@ def get_notification_repository(db: DbSession) -> NotificationRepository:
     return NotificationRepository(db)
 
 
+def get_oauth_account_repository(db: DbSession) -> OAuthAccountRepository:
+    return OAuthAccountRepository(db)
+
+
 def get_audit_log_repository(db: DbSession) -> AuditLogRepository:
     return AuditLogRepository(db)
 
 
 def get_email_service() -> EmailService:
     return EmailService()
+
+
+def get_google_oauth_service() -> GoogleOAuthService:
+    return GoogleOAuthService()
 
 
 UserRepositoryDep = Annotated[UserRepository, Depends(get_user_repository)]
@@ -130,8 +140,10 @@ ImportRepositoryDep = Annotated[ImportRepository, Depends(get_import_repository)
 BudgetRepositoryDep = Annotated[BudgetRepository, Depends(get_budget_repository)]
 GoalRepositoryDep = Annotated[GoalRepository, Depends(get_goal_repository)]
 NotificationRepositoryDep = Annotated[NotificationRepository, Depends(get_notification_repository)]
+OAuthAccountRepositoryDep = Annotated[OAuthAccountRepository, Depends(get_oauth_account_repository)]
 AuditLogRepositoryDep = Annotated[AuditLogRepository, Depends(get_audit_log_repository)]
 EmailServiceDep = Annotated[EmailService, Depends(get_email_service)]
+GoogleOAuthServiceDep = Annotated[GoogleOAuthService, Depends(get_google_oauth_service)]
 
 
 def get_auth_service(
@@ -142,6 +154,8 @@ def get_auth_service(
     reset_token_repo: PasswordResetTokenRepositoryDep,
     audit_repo: AuditLogRepositoryDep,
     email_service: EmailServiceDep,
+    oauth_repo: OAuthAccountRepositoryDep,
+    google_oauth_service: GoogleOAuthServiceDep,
 ) -> AuthService:
     return AuthService(
         db=db,
@@ -151,6 +165,8 @@ def get_auth_service(
         reset_token_repo=reset_token_repo,
         audit_repo=audit_repo,
         email_service=email_service,
+        oauth_repo=oauth_repo,
+        google_oauth_service=google_oauth_service,
     )
 
 

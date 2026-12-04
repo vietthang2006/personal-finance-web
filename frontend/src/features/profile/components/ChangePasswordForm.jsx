@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check } from "lucide-react";
+import { Check, Info, Mail } from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { Button, FormError, Input, RateLimitBanner } from "@/shared/components";
 import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
@@ -24,6 +24,49 @@ export default function ChangePasswordForm() {
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState(false);
   const { isCoolingDown, cooldownMessage, startFromError } = useRateLimitCountdown();
+  const hasPassword = user?.has_password !== false;
+
+  if (!hasPassword) {
+    return (
+      <div>
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold tracking-[-0.01em] text-ink-primary">
+            {isEn ? "Account Password" : "Mật khẩu tài khoản"}
+          </h2>
+        </div>
+
+        <div className="flex items-start gap-3 rounded-2xl bg-brand-50/70 px-4 py-3.5 text-[13px] text-ink-secondary dark:bg-brand-950/30">
+          <Info
+            className="mt-0.5 size-4 shrink-0 text-brand-700"
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+          <p className="leading-relaxed">
+            {isEn
+              ? "This account signs in with Google and does not have a password set yet. You can set a password via email if you also want to sign in with email and password."
+              : "Tài khoản đang đăng nhập bằng Google và chưa thiết lập mật khẩu. Bạn có thể tạo mật khẩu mới qua email nếu muốn đăng nhập thêm bằng email và mật khẩu."}
+          </p>
+        </div>
+
+        <div className="mt-4 flex justify-end">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() =>
+              navigate("/forgot-password", {
+                state: { email: user?.email || "", fromOAuthProfile: true },
+              })
+            }
+          >
+            <Mail className="size-4" strokeWidth={2} aria-hidden="true" />
+            <span>
+              {isEn ? "Set password via email" : "Thiết lập mật khẩu qua email"}
+            </span>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const onChange = (e) => {
     setDone(false);

@@ -92,7 +92,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
           className="h-7 px-3 text-xs"
           loading={updateSubMutation.isPending}
         >
-          Lưu
+          {isEn ? "Save" : "Lưu"}
         </Button>
         <button
           type="button"
@@ -102,7 +102,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
           }}
           className="cursor-pointer rounded-full px-2 py-1 text-xs font-medium text-ink-secondary hover:bg-brand-50 hover:text-ink-primary"
         >
-          Hủy
+          {isEn ? "Cancel" : "Hủy"}
         </button>
       </form>
     );
