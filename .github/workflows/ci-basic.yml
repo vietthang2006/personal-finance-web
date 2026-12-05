@@ -30,11 +30,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Shallow fetch on push; full history on PR so `--first-parent base^..head` handles merge commits cleanly.
-      # For massive monorepos with linear PR history, set fetch-depth to (github.event.pull_request.commits + 2).
+      # Fetch full history so gitleaks-action can resolve `<first_commit>^..<head>` on merge commits and multi-commit pushes.
       - uses: actions/checkout@v4
         with:
-          fetch-depth: ${{ github.event_name == 'push' && 2 || 0 }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Guard against committed .env files
