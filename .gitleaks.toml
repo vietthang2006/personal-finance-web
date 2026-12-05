@@ -1,0 +1,20 @@
+title = "Personal Finance Web Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlist only known synthetic test/CI placeholders and example env template"
+paths = [
+    '''^backend/\.env\.example$''',
+    '''^\.github/workflows/security-qa-ci\.yml$''',
+]
+regexes = [
+    '''replace-with-a-random-secret-of-at-least-32-characters''',
+    '''generate-a-strong-random-secret-key-at-least-32-chars''',
+    '''qa-automation-test-secret-key-at-least-32-chars-long''',
+    '''ci-ephemeral-test-secret-key-at-least-32-characters-long''',
+    '''ci-basic-ephemeral-test-secret-key-at-least-32-chars''',
+    '''timing-equalizer-dummy-secret-key''',
+    '''test-secret-key-for-unit-tests-only-32-chars-min''',
+]
