@@ -83,3 +83,24 @@ export function resetPasswordErrorMessage(err) {
   if (pwdMsg) return pwdMsg;
   return err.message || (isEn() ? "Could not reset password" : "Không thể đặt lại mật khẩu");
 }
+
+export function googleLoginErrorMessage(err) {
+  if (err?.code === "NETWORK_ERROR") return networkMsg();
+  if (err?.status === 429) return formatRateLimitFallback(err);
+  if (err?.status === 401) {
+    return isEn()
+      ? "Could not verify your Google account or the account is locked."
+      : "Không thể xác thực tài khoản Google hoặc tài khoản đã bị khóa.";
+  }
+  if (err?.status === 503) {
+    return isEn()
+      ? "Google sign-in is currently unavailable."
+      : "Đăng nhập bằng Google hiện tạm ngưng.";
+  }
+  if (err?.status === 409) {
+    return isEn()
+      ? "Could not complete Google sign-in. Please try again."
+      : "Không thể hoàn tất đăng nhập bằng Google. Vui lòng thử lại.";
+  }
+  return err?.message || (isEn() ? "Google sign-in failed" : "Đăng nhập bằng Google thất bại");
+}

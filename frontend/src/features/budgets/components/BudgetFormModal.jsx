@@ -322,13 +322,13 @@ export default function BudgetFormModal({
           <Select
             id="b-status"
             name="status"
-            label="Trạng thái kỳ ngân sách"
+            label={isEn ? "Budget period status" : "Trạng thái kỳ ngân sách"}
             containerClassName="mb-4"
             value={form.status}
             onChange={onChange}
           >
-            <option value="active">Đang áp dụng</option>
-            <option value="archived">Đã lưu trữ</option>
+            <option value="active">{isEn ? "Active" : "Đang áp dụng"}</option>
+            <option value="archived">{isEn ? "Archived" : "Đã lưu trữ"}</option>
           </Select>
         )}
 
@@ -337,10 +337,13 @@ export default function BudgetFormModal({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-[13px] font-semibold text-ink-primary">
-                  Phân bổ hạn mức danh mục (tùy chọn)
+                  {isEn
+                    ? "Category limit allocations (optional)"
+                    : "Phân bổ hạn mức danh mục (tùy chọn)"}
                 </p>
                 <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
-                  Đã phân bổ: {formatMoney(allocatedSum, currency)} /{" "}
+                  {isEn ? "Allocated:" : "Đã phân bổ:"}{" "}
+                  {formatMoney(allocatedSum, currency)} /{" "}
                   {formatMoney(Number(form.total_limit) || 0, currency)}
                 </p>
               </div>
@@ -351,7 +354,7 @@ export default function BudgetFormModal({
                 onClick={addAllocationRow}
               >
                 <Plus className="size-3.5" strokeWidth={2} aria-hidden="true" />
-                <span>Thêm danh mục</span>
+                <span>{isEn ? "Add category" : "Thêm danh mục"}</span>
               </Button>
             </div>
 
@@ -368,7 +371,7 @@ export default function BudgetFormModal({
                         onChange={(e) =>
                           updateAllocationRow(idx, { category_id: e.target.value })
                         }
-                        aria-label="Danh mục chi tiêu"
+                        aria-label={isEn ? "Expense category" : "Danh mục chi tiêu"}
                         className="h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
                       >
                         {expenseCategories.map((c) => (
@@ -384,12 +387,12 @@ export default function BudgetFormModal({
                         type="number"
                         min="1"
                         step="any"
-                        placeholder="Hạn mức…"
+                        placeholder={isEn ? "Limit…" : "Hạn mức…"}
                         value={row.limit_amount}
                         onChange={(e) =>
                           updateAllocationRow(idx, { limit_amount: e.target.value })
                         }
-                        aria-label="Hạn mức danh mục"
+                        aria-label={isEn ? "Category limit" : "Hạn mức danh mục"}
                         className="h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3.5 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
                       />
                     </div>
@@ -403,7 +406,9 @@ export default function BudgetFormModal({
                         onChange={(e) =>
                           updateAllocationRow(idx, { warn_percent: e.target.value })
                         }
-                        aria-label="Ngưỡng cảnh báo phần trăm"
+                        aria-label={
+                          isEn ? "Alert threshold percent" : "Ngưỡng cảnh báo phần trăm"
+                        }
                         className="h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
                       />
                       <span className="text-xs text-ink-muted">%</span>
@@ -414,7 +419,9 @@ export default function BudgetFormModal({
                         type="button"
                         onClick={() => removeAllocationRow(idx)}
                         className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-danger-bg hover:text-danger focus-visible:outline-2 focus-visible:outline-brand-600"
-                        aria-label="Xóa dòng phân bổ"
+                        aria-label={
+                          isEn ? "Remove allocation row" : "Xóa dòng phân bổ"
+                        }
                       >
                         <X className="size-4" strokeWidth={2} aria-hidden="true" />
                       </button>

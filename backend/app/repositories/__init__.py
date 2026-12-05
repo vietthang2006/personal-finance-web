@@ -4,6 +4,7 @@ from app.repositories.accounts.account_balance_history_repository import (
 from app.repositories.accounts.account_repository import AccountRepository
 from app.repositories.accounts.currency_repository import CurrencyRepository
 from app.repositories.base import BaseRepository
+from app.repositories.identity.oauth_repository import OAuthAccountRepository
 from app.repositories.identity.password_reset_token_repository import (
     PasswordResetTokenRepository,
 )
@@ -32,6 +33,7 @@ __all__ = [
     "GoalRepository",
     "ImportRepository",
     "NotificationRepository",
+    "OAuthAccountRepository",
     "PasswordResetTokenRepository",
     "TagRepository",
     "TransactionRepository",

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, FormError, Modal } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { transactionErrorMessage } from "../errorMessages";
 import { useBulkDeleteTransactions } from "../hooks";
 
@@ -8,6 +9,8 @@ export default function DeleteTransactionsBulkModal({
   onClose,
   onDeleted,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const bulkDeleteMutation = useBulkDeleteTransactions();
   const [error, setError] = useState("");
 
@@ -28,7 +31,9 @@ export default function DeleteTransactionsBulkModal({
         onDeleted?.(deletedIds);
         const firstMsg = transactionErrorMessage(failed[0].error);
         setError(
-          `Đã xóa ${deletedIds.length}/${count} giao dịch. ${failed.length} giao dịch lỗi: ${firstMsg}`
+          isEn
+            ? `Deleted ${deletedIds.length}/${count} transactions. ${failed.length} failed: ${firstMsg}`
+            : `Đã xóa ${deletedIds.length}/${count} giao dịch. ${failed.length} giao dịch lỗi: ${firstMsg}`
         );
       },
       onError: (err) => setError(transactionErrorMessage(err)),
@@ -37,17 +42,36 @@ export default function DeleteTransactionsBulkModal({
 
   return (
     <Modal
-      title={`Xóa ${count} giao dịch đã chọn`}
+      title={
+        isEn
+          ? `Delete ${count} selected transactions`
+          : `Xóa ${count} giao dịch đã chọn`
+      }
       titleId="bulk-delete-tx-title"
       size="sm"
       onClose={onClose}
       disableClose={bulkDeleteMutation.isPending}
     >
       <p className="text-sm leading-relaxed text-ink-secondary">
-        Bạn có chắc muốn xóa{" "}
-        <strong className="font-semibold text-ink-primary">{count} giao dịch</strong>{" "}
-        đã chọn? Số dư của các ví liên quan sẽ được hoàn tác tự động và hóa đơn đính kèm
-        (nếu có) sẽ bị gỡ bỏ.
+        {isEn ? (
+          <>
+            Are you sure you want to delete{" "}
+            <strong className="font-semibold text-ink-primary">
+              {count} selected transactions
+            </strong>
+            ? Related wallet balances will be automatically reverted and any attached
+            receipts will be removed.
+          </>
+        ) : (
+          <>
+            Bạn có chắc muốn xóa{" "}
+            <strong className="font-semibold text-ink-primary">
+              {count} giao dịch
+            </strong>{" "}
+            đã chọn? Số dư của các ví liên quan sẽ được hoàn tác tự động và hóa đơn đính
+            kèm (nếu có) sẽ bị gỡ bỏ.
+          </>
+        )}
       </p>
 
       <div className="mt-4">
@@ -60,14 +84,14 @@ export default function DeleteTransactionsBulkModal({
           onClick={onClose}
           disabled={bulkDeleteMutation.isPending}
         >
-          Hủy
+          {isEn ? "Cancel" : "Hủy"}
         </Button>
         <Button
           variant="danger"
           loading={bulkDeleteMutation.isPending}
           onClick={handleConfirm}
         >
-          Xóa {count} giao dịch
+          {isEn ? `Delete ${count} transactions` : `Xóa ${count} giao dịch`}
         </Button>
       </div>
     </Modal>

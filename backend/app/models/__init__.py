@@ -16,10 +16,10 @@ from app.models.transaction import (
     TransactionTag,
     Transfer,
 )
-from app.models.user import PasswordResetToken, Role, User, UserRole, UserSession
+from app.models.user import PasswordResetToken, Role, User, UserOAuthAccount, UserRole, UserSession
 
 __all__ = [
-    "Base", "User", "Role", "UserRole", "UserSession", "PasswordResetToken", "Currency", "ExchangeRate",
+    "Base", "User", "UserOAuthAccount", "Role", "UserRole", "UserSession", "PasswordResetToken", "Currency", "ExchangeRate",
     "Account", "AccountBalanceHistory", "TransactionCategory", "TransactionSubcategory",
     "Tag", "Transaction", "TransactionTag", "TransactionAttachment", "Transfer",
     "ImportBatch", "ImportRow", "Budget", "BudgetCategory", "BudgetAlertEvent",

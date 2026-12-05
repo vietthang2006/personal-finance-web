@@ -163,7 +163,7 @@ export default function TransferFormModal({ accounts = [], onClose }) {
 
   return (
     <Modal
-      title="Chuyển tiền giữa hai ví"
+      title={isEn ? "Transfer between wallets" : "Chuyển tiền giữa hai ví"}
       titleId="transfer-form-title"
       size="md"
       onClose={onClose}
@@ -176,12 +176,14 @@ export default function TransferFormModal({ accounts = [], onClose }) {
           <Select
             id="tr-from"
             name="from_account_id"
-            label="Từ ví *"
+            label={isEn ? "From wallet *" : "Từ ví *"}
             value={form.from_account_id}
             onChange={onChange}
             error={fieldErrors.from_account_id}
           >
-            <option value="">-- Chọn ví nguồn --</option>
+            <option value="">
+              {isEn ? "-- Select source wallet --" : "-- Chọn ví nguồn --"}
+            </option>
             {activeAccounts.map((acc) => (
               <option key={acc.id} value={acc.id}>
                 {acc.name} ({formatMoney(acc.current_balance, acc.currency_code)})
@@ -192,12 +194,14 @@ export default function TransferFormModal({ accounts = [], onClose }) {
           <Select
             id="tr-to"
             name="to_account_id"
-            label="Đến ví *"
+            label={isEn ? "To wallet *" : "Đến ví *"}
             value={form.to_account_id}
             onChange={onChange}
             error={fieldErrors.to_account_id}
           >
-            <option value="">-- Chọn ví đích --</option>
+            <option value="">
+              {isEn ? "-- Select destination wallet --" : "-- Chọn ví đích --"}
+            </option>
             {activeAccounts.map((acc) => (
               <option key={acc.id} value={acc.id}>
                 {acc.name} ({formatMoney(acc.current_balance, acc.currency_code)})
@@ -208,7 +212,11 @@ export default function TransferFormModal({ accounts = [], onClose }) {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
-            label={`Số tiền gửi${fromAcc ? ` (${fromAcc.currency_code})` : ""} *`}
+            label={
+              isEn
+                ? `Amount sent${fromAcc ? ` (${fromAcc.currency_code})` : ""} *`
+                : `Số tiền gửi${fromAcc ? ` (${fromAcc.currency_code})` : ""} *`
+            }
             name="amount"
             type="number"
             min="0.01"
@@ -218,7 +226,7 @@ export default function TransferFormModal({ accounts = [], onClose }) {
             error={fieldErrors.amount}
           />
           <Input
-            label="Ngày chuyển *"
+            label={isEn ? "Transfer date *" : "Ngày chuyển *"}
             name="transaction_date"
             type="date"
             max={todayISODate()}
@@ -234,18 +242,24 @@ export default function TransferFormModal({ accounts = [], onClose }) {
               <ArrowRightLeft className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <div>
                 <p className="font-semibold">
-                  Chuyển khoản khác tiền tệ ({fromAcc.currency_code} → {toAcc.currency_code})
+                  {isEn
+                    ? `Cross-currency transfer (${fromAcc.currency_code} → ${toAcc.currency_code})`
+                    : `Chuyển khoản khác tiền tệ (${fromAcc.currency_code} → ${toAcc.currency_code})`}
                 </p>
                 {vcbRate ? (
                   <p className="mt-0.5 text-ink-secondary">
-                    Tham khảo VCB: 1 {vcbRate.base_currency} ={" "}
+                    {isEn ? "VCB reference:" : "Tham khảo VCB:"} 1{" "}
+                    {vcbRate.base_currency} ={" "}
                     <strong className="font-semibold text-ink-primary tabular-nums">
-                      {Number(vcbRate.rate).toLocaleString("vi-VN")} {vcbRate.target_currency}
+                      {Number(vcbRate.rate).toLocaleString(isEn ? "en-US" : "vi-VN")}{" "}
+                      {vcbRate.target_currency}
                     </strong>
                   </p>
                 ) : (
                   <p className="mt-0.5 text-ink-secondary">
-                    Nhập một trong hai ô bên dưới hoặc để trống nếu đã đồng bộ tỷ giá.
+                    {isEn
+                      ? "Enter one of the fields below, or leave blank if rates are synced."
+                      : "Nhập một trong hai ô bên dưới hoặc để trống nếu đã đồng bộ tỷ giá."}
                   </p>
                 )}
               </div>
@@ -253,12 +267,18 @@ export default function TransferFormModal({ accounts = [], onClose }) {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input
-                label={`Số tiền ví đích nhận (${toAcc.currency_code})`}
+                label={
+                  isEn
+                    ? `Amount received (${toAcc.currency_code})`
+                    : `Số tiền ví đích nhận (${toAcc.currency_code})`
+                }
                 name="to_amount"
                 type="number"
                 min="0.01"
                 step="any"
-                placeholder="Tự tính nếu để trống"
+                placeholder={
+                  isEn ? "Auto-calculated if blank" : "Tự tính nếu để trống"
+                }
                 containerClassName="mb-0"
                 className="bg-shell"
                 value={form.to_amount}
@@ -266,12 +286,14 @@ export default function TransferFormModal({ accounts = [], onClose }) {
                 error={fieldErrors.to_amount}
               />
               <Input
-                label="Tỷ giá quy đổi (tùy chọn)"
+                label={
+                  isEn ? "Exchange rate (optional)" : "Tỷ giá quy đổi (tùy chọn)"
+                }
                 name="exchange_rate"
                 type="number"
                 min="0.000001"
                 step="any"
-                placeholder="Ví dụ: 25400"
+                placeholder={isEn ? "e.g. 25400" : "Ví dụ: 25400"}
                 containerClassName="mb-0"
                 className="bg-shell"
                 value={form.exchange_rate}
@@ -285,29 +307,38 @@ export default function TransferFormModal({ accounts = [], onClose }) {
         <Select
           id="tr-purpose"
           name="purpose"
-          label="Mục đích"
+          label={isEn ? "Purpose" : "Mục đích"}
           containerClassName="mb-4"
           value={form.purpose}
           onChange={onChange}
         >
           {TRANSFER_PURPOSES.map((p) => (
             <option key={p.value} value={p.value}>
-              {p.label}
+              {isEn
+                ? p.value === "card_payment"
+                  ? "Credit card payment"
+                  : "Standard transfer"
+                : p.label}
             </option>
           ))}
         </Select>
 
         <Input
-          label="Ghi chú (tùy chọn)"
+          label={isEn ? "Notes (optional)" : "Ghi chú (tùy chọn)"}
           name="description"
-          placeholder="Ví dụ: Nạp tiền vào thẻ, chuyển tiết kiệm…"
+          placeholder={
+            isEn
+              ? "e.g. Card top-up, savings transfer…"
+              : "Ví dụ: Nạp tiền vào thẻ, chuyển tiết kiệm…"
+          }
           value={form.description}
           onChange={onChange}
         />
 
         <p className="mb-4 rounded-2xl bg-surface px-4 py-3 text-xs leading-relaxed text-ink-secondary">
-          Lưu ý: Giao dịch chuyển khoản mang tính bất biến (không thể sửa hoặc xóa sau
-          khi tạo).
+          {isEn
+            ? "Note: Transfers are immutable (cannot be edited or deleted once created)."
+            : "Lưu ý: Giao dịch chuyển khoản mang tính bất biến (không thể sửa hoặc xóa sau khi tạo)."}
         </p>
 
         <div className="flex justify-end gap-2.5 border-t border-border-soft pt-4">
@@ -316,10 +347,10 @@ export default function TransferFormModal({ accounts = [], onClose }) {
             onClick={onClose}
             disabled={createMutation.isPending}
           >
-            Hủy
+            {isEn ? "Cancel" : "Hủy"}
           </Button>
           <Button type="submit" loading={createMutation.isPending}>
-            Xác nhận chuyển
+            {isEn ? "Confirm transfer" : "Xác nhận chuyển"}
           </Button>
         </div>
       </form>

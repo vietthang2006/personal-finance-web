@@ -122,7 +122,7 @@ class UserService:
         except ValueError as exc:
             raise UserValidationError(str(exc)) from exc
 
-        if not verify_password(current_password, user.password_hash):
+        if not user.password_hash or not verify_password(current_password, user.password_hash):
             raise InvalidPasswordError("Current password is not correct")
 
         now = datetime.now(timezone.utc)

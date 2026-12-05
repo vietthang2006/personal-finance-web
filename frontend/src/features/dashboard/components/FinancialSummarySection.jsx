@@ -27,7 +27,7 @@ function KpiCardSkeleton({ tint = "default" }) {
   );
 }
 
-function KpiErrorCard({ tint, title, message, onRetry }) {
+function KpiErrorCard({ tint, title, message, onRetry, isEn }) {
   return (
     <Card tint={tint} padding="md" className="min-h-[156px]">
       <div className="flex h-full flex-col justify-between gap-3">
@@ -43,7 +43,7 @@ function KpiErrorCard({ tint, title, message, onRetry }) {
             onClick={onRetry}
           >
             <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Thử lại</span>
+            <span>{isEn ? "Retry" : "Thử lại"}</span>
           </Button>
         </div>
       </div>
@@ -201,8 +201,13 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
         ) : cashflowError ? (
           <KpiErrorCard
             tint="mint"
-            title="Thu nhập trong tháng"
-            message="Không tải được giao dịch tháng này."
+            isEn={isEn}
+            title={isEn ? "Monthly income" : "Thu nhập trong tháng"}
+            message={
+              isEn
+                ? "Could not load this month's transactions."
+                : "Không tải được giao dịch tháng này."
+            }
             onRetry={onRetryCashflow}
           />
         ) : (
@@ -227,7 +232,7 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
               </div>
 
               <p className="text-xs text-ink-secondary tabular-nums">
-                Kỳ {monthWindow.rangeLabel}
+                {isEn ? "Period" : "Kỳ"} {monthWindow.rangeLabel}
               </p>
             </div>
           </Card>
@@ -239,8 +244,13 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
         ) : cashflowError ? (
           <KpiErrorCard
             tint="peach"
-            title="Chi tiêu trong tháng"
-            message="Không tải được chi tiêu tháng này."
+            isEn={isEn}
+            title={isEn ? "Monthly expense" : "Chi tiêu trong tháng"}
+            message={
+              isEn
+                ? "Could not load this month's expenses."
+                : "Không tải được chi tiêu tháng này."
+            }
             onRetry={onRetryCashflow}
           />
         ) : (
@@ -265,7 +275,7 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
               </div>
 
               <p className="text-xs text-ink-secondary tabular-nums">
-                Kỳ {monthWindow.rangeLabel}
+                {isEn ? "Period" : "Kỳ"} {monthWindow.rangeLabel}
               </p>
             </div>
           </Card>
@@ -277,8 +287,13 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
         ) : cashflowError ? (
           <KpiErrorCard
             tint="violet"
-            title="Chênh lệch thu – chi"
-            message="Chưa thể tính chênh lệch tháng này."
+            isEn={isEn}
+            title={isEn ? "Net cashflow" : "Chênh lệch thu – chi"}
+            message={
+              isEn
+                ? "Could not calculate this month's net cashflow."
+                : "Chưa thể tính chênh lệch tháng này."
+            }
             onRetry={onRetryCashflow}
           />
         ) : (

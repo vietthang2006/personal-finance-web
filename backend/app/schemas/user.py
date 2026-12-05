@@ -65,6 +65,7 @@ class UserRead(BaseModel):
     status: str
     timezone: str
     language: str
+    has_password: bool = True
     roles: list[str] = Field(default_factory=list)
 
     @field_validator("roles", mode="before")
@@ -124,6 +125,27 @@ class ResetPasswordRequest(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class GoogleLoginRequest(BaseModel):
+    id_token: str = Field(min_length=10, max_length=4096)
+
+    @field_validator("id_token")
+    @classmethod
+    def normalize_id_token(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 10:
+            raise ValueError("Invalid Google ID token")
+        return cleaned
+
+
+class GoogleProviderInfo(BaseModel):
+    enabled: bool
+    client_id: str | None = None
+
+
+class AuthProvidersResponse(BaseModel):
+    google: GoogleProviderInfo
 
 
 class UserUpdate(BaseModel):

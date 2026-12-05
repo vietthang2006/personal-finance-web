@@ -1,16 +1,28 @@
 import { ArrowRight } from "lucide-react";
 import { Button, ErrorState, Modal, Spinner } from "@/shared/components";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate, formatDateTime } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
-import { TRANSFER_PURPOSE_MAP } from "../constants";
 import { transactionErrorMessage } from "../errorMessages";
 import { useTransfer } from "../hooks";
+
+function getPurposeLabel(purpose, isEn) {
+  const map = {
+    normal: isEn ? "Standard transfer" : "Chuyển khoản thường",
+    card_payment: isEn ? "Credit card payment" : "Thanh toán thẻ tín dụng",
+    internal: isEn ? "Internal transfer" : "Chuyển nội bộ",
+    credit_card_payment: isEn ? "Credit card payment" : "Thanh toán thẻ tín dụng",
+  };
+  return map[purpose] ?? purpose;
+}
 
 export default function TransferDetailModal({
   transferId,
   accountMap = {},
   onClose,
 }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const {
     data: transfer,
     isLoading,
@@ -26,12 +38,16 @@ export default function TransferDetailModal({
 
   return (
     <Modal
-      title="Chi tiết lệnh chuyển khoản"
+      title={isEn ? "Transfer Details" : "Chi tiết lệnh chuyển khoản"}
       titleId="transfer-detail-title"
       size="md"
       onClose={onClose}
     >
-      {isLoading && <Spinner label="Đang tải chi tiết chuyển khoản…" />}
+      {isLoading && (
+        <Spinner
+          label={isEn ? "Loading transfer details…" : "Đang tải chi tiết chuyển khoản…"}
+        />
+      )}
 
       {isError && (
         <ErrorState
@@ -52,7 +68,9 @@ export default function TransferDetailModal({
           >
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
               <div className="min-w-0">
-                <p className="text-xs text-white/80">Ví nguồn</p>
+                <p className="text-xs text-white/80">
+                  {isEn ? "Source wallet" : "Ví nguồn"}
+                </p>
                 <p className="mt-0.5 truncate font-semibold">
                   {fromAcc?.name ?? transfer.from_account_id}
                 </p>
@@ -69,7 +87,9 @@ export default function TransferDetailModal({
               </span>
 
               <div className="min-w-0 text-right">
-                <p className="text-xs text-white/80">Ví đích</p>
+                <p className="text-xs text-white/80">
+                  {isEn ? "Destination wallet" : "Ví đích"}
+                </p>
                 <p className="mt-0.5 truncate font-semibold">
                   {toAcc?.name ?? transfer.to_account_id}
                 </p>
@@ -82,35 +102,43 @@ export default function TransferDetailModal({
 
           <dl className="divide-y divide-border-soft rounded-2xl bg-surface px-4 text-[13px]">
             <div className="flex items-center justify-between py-3">
-              <dt className="text-ink-secondary">Ngày chuyển khoản</dt>
+              <dt className="text-ink-secondary">
+                {isEn ? "Transfer date" : "Ngày chuyển khoản"}
+              </dt>
               <dd className="font-medium text-ink-primary tabular-nums">
                 {formatDate(transfer.transaction_date)}
               </dd>
             </div>
 
             <div className="flex items-center justify-between py-3">
-              <dt className="text-ink-secondary">Tỷ giá áp dụng</dt>
+              <dt className="text-ink-secondary">
+                {isEn ? "Applied rate" : "Tỷ giá áp dụng"}
+              </dt>
               <dd className="font-medium text-ink-primary tabular-nums">
                 {Number(transfer.exchange_rate)}
               </dd>
             </div>
 
             <div className="flex items-center justify-between py-3">
-              <dt className="text-ink-secondary">Mục đích</dt>
+              <dt className="text-ink-secondary">{isEn ? "Purpose" : "Mục đích"}</dt>
               <dd className="font-medium text-ink-primary">
-                {TRANSFER_PURPOSE_MAP[transfer.purpose] ?? transfer.purpose}
+                {getPurposeLabel(transfer.purpose, isEn)}
               </dd>
             </div>
 
             <div className="flex items-center justify-between gap-4 py-3">
-              <dt className="shrink-0 text-ink-secondary">Ghi chú</dt>
+              <dt className="shrink-0 text-ink-secondary">
+                {isEn ? "Notes" : "Ghi chú"}
+              </dt>
               <dd className="text-right text-ink-primary">
                 {transfer.description || "—"}
               </dd>
             </div>
 
             <div className="flex items-center justify-between py-3">
-              <dt className="text-ink-secondary">Thời điểm ghi nhận</dt>
+              <dt className="text-ink-secondary">
+                {isEn ? "Recorded at" : "Thời điểm ghi nhận"}
+              </dt>
               <dd className="text-ink-muted tabular-nums">
                 {formatDateTime(transfer.created_at)}
               </dd>
@@ -118,7 +146,9 @@ export default function TransferDetailModal({
 
             {transfer.idempotency_key && (
               <div className="flex items-center justify-between gap-4 py-3">
-                <dt className="shrink-0 text-ink-secondary">Mã chống trùng</dt>
+                <dt className="shrink-0 text-ink-secondary">
+                  {isEn ? "Idempotency key" : "Mã chống trùng"}
+                </dt>
                 <dd className="truncate font-mono text-xs text-ink-muted">
                   {transfer.idempotency_key}
                 </dd>
@@ -130,7 +160,7 @@ export default function TransferDetailModal({
 
       <div className="mt-5 flex justify-end border-t border-border-soft pt-4">
         <Button variant="secondary" onClick={onClose}>
-          Đóng
+          {isEn ? "Close" : "Đóng"}
         </Button>
       </div>
     </Modal>
