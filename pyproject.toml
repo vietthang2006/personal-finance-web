@@ -1,0 +1,63 @@
+[tool.pytest.ini_options]
+pythonpath = [".", "backend"]
+testpaths = ["tests"]
+norecursedirs = [".git", ".venv", "node_modules", "tests/result"]
+addopts = "-ra --strict-markers --strict-config --junitxml=tests/result/junit.xml"
+junit_family = "xunit2"
+log_file = "tests/result/pytest.log"
+log_file_level = "INFO"
+log_file_format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+log_file_date_format = "%Y-%m-%d %H:%M:%S"
+filterwarnings = [
+    "default",
+]
+markers = [
+    # Pyramid levels
+    "unit: Fast isolated tests using mocks or static contract checks (no DB/network)",
+    "integration: API and PostgreSQL database (pfw_test) integration tests",
+    "system: End-to-end user lifecycle and full-stack integration tests",
+    "acceptance: Business UAT scenarios and 18-group Pentest checklist verification",
+
+    # QA / M4 classifications
+    "backend: Backend API, service, repository, and schema tests",
+    "frontend: Frontend contract, security compatibility, build, and E2E tests",
+    "requires_db: Requires live PostgreSQL test database pfw_test",
+    "authz: M4-07 RBAC, authentication, and cross-tenant IDOR matrix tests",
+    "rollback: M4-08 transaction rollback and boundary integrity tests",
+    "concurrency: M4-09 multi-thread Barrier race-condition tests",
+    "e2e: End-to-end workflow tests",
+    "uat: Business rule user acceptance tests",
+    "frontend_gap: Verifies frontend readiness/compatibility gaps with backend security hardening",
+
+    # 18 Mandatory Pentest Checklist Groups (CHECKLIST_PENTEST.docx.md)
+    "pentest_01: 1. Information Gathering (headers, OpenAPI exposure, server disclosure)",
+    "pentest_02: 2. Authentication (weak password, brute force, lockout, enumeration, reset)",
+    "pentest_03: 3. Authorization (IDOR, broken access control, horizontal/vertical escalation)",
+    "pentest_04: 4. Session Management (JWT sid binding, token rotation/reuse, logout revocation)",
+    "pentest_05: 5. Injection (SQLi, CSV/formula injection, OS command injection)",
+    "pentest_06: 6. Cross-Site Scripting (XSS payloads, Content-Type/nosniff, escaping)",
+    "pentest_07: 7. File Handling (unrestricted upload, magic bytes, path traversal, LFI)",
+    "pentest_08: 8. Server-Side Vulnerabilities (XXE/XML bomb, SSRF, unsafe deserialization)",
+    "pentest_09: 9. Security Misconfiguration (CORS, security headers, cache-control, debug mode)",
+    "pentest_10: 10. Sensitive Data Exposure (password_hash/token leaks, .env exposure)",
+    "pentest_11: 11. Cryptography (bcrypt hashing, SHA-256 token hashing, JWT alg/secret strength)",
+    "pentest_12: 12. Business Logic (negative balance, replay/idempotency, race condition)",
+    "pentest_13: 13. API Security (BOLA, BFLA, mass assignment, rate limiting 429)",
+    "pentest_14: 14. Client-side Security (clickjacking X-Frame-Options, web storage tokens)",
+    "pentest_15: 15. Vulnerable Components (dependency CVE audit via pip-audit / npm audit)",
+    "pentest_16: 16. Error Handling (no stack traces, sanitized 4xx/5xx responses)",
+    "pentest_17: 17. Logging & Monitoring (security audit logs, no sensitive secret logging)",
+    "pentest_18: 18. Resource Consumption (10MB upload limit, import row limits, rate limiter LRU cap)",
+
+    # OWASP Top 10 2025
+    "owasp_a01: A01:2025 Broken Access Control",
+    "owasp_a02: A02:2025 Security Misconfiguration",
+    "owasp_a03: A03:2025 Software Supply Chain Failures",
+    "owasp_a04: A04:2025 Cryptographic Failures",
+    "owasp_a05: A05:2025 Injection",
+    "owasp_a06: A06:2025 Insecure Design",
+    "owasp_a07: A07:2025 Authentication Failures",
+    "owasp_a08: A08:2025 Software or Data Integrity Failures",
+    "owasp_a09: A09:2025 Security Logging and Alerting Failures",
+    "owasp_a10: A10:2025 Mishandling of Exceptional Conditions",
+]
