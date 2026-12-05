@@ -44,6 +44,12 @@ Tài liệu được phân loại theo cấu trúc mô-đun hóa để phục v�
   - [5.6. Góp tiền vào mục tiêu tiết kiệm (Contribute — Core Workflow W11)](#56-góp-tiền-vào-mục-tiêu-tiết-kiệm-contribute--core-workflow-w11)
   - [5.7. Quy tắc Khóa giao dịch nguồn trích quỹ (Source Locking Rules)](#57-quy-tắc-khóa-giao-dịch-nguồn-trích-quỹ-source-locking-rules)
   - [5.8. Xử lý tranh chấp đa luồng & Tính Idempotent (Concurrency & Idempotency)](#58-xử-lý-tranh-chấp-đa-luồng--tính-idempotent-concurrency--idempotency)
+- [6. MODULE QUẢN TRỊ HỆ THỐNG (ADMINISTRATION & RBAC)](#6-module-quản-trị-hệ-thống-administration--rbac)
+  - [6.1. Cơ chế phân quyền & Bootstrap Admin](#61-cơ-chế-phân-quyền--bootstrap-admin)
+  - [6.2. Tổng quan hệ thống (Admin Overview)](#62-tổng-quan-hệ-thống-admin-overview)
+  - [6.3. Quản lý Người dùng & Phiên đăng nhập (User & Session Management)](#63-quản-lý-người-dùng--phiên-đăng-nhập-user--session-management)
+  - [6.4. Quản lý Danh mục mặc định hệ thống (System Categories)](#64-quản-lý-danh-mục-mặc-định-hệ-thống-system-categories)
+  - [6.5. Tra cứu Nhật ký kiểm toán (Audit Logs)](#65-tra-cứu-nhật-ký-kiểm-toán-audit-logs)
 
 ---
 
@@ -79,6 +85,7 @@ Hệ thống được tổ chức thành các mô-đun độc lập, định hư
 - **3. Module E: Import sao kê 2 pha**: Tải file sao kê tạm (Staging), đối soát số dư và ghi sổ chính thức.
 - **4. Module F: Ngân sách & Cảnh báo chi tiêu**: Quản lý hạn mức chi tiêu định kỳ, cảnh báo đa ngưỡng và bảo vệ chống trùng lặp.
 - **5. Module H: Mục tiêu tiết kiệm (Savings Goals & Contributions)**: Quản lý kế hoạch tích lũy tài chính, theo dõi tiến độ F7, và thực hiện luồng cốt lõi W11 trích quỹ nguyên tử đa bảng.
+- **6. Module Quản trị hệ thống (Administration & RBAC)**: Tổng quan hệ thống, quản trị tài khoản/vai trò/phiên đăng nhập, quản lý danh mục mặc định hệ thống và tra cứu nhật ký kiểm toán.
 ---
 
 # 1. MODULE AUTHENTICATION & USER IDENTITY (DANH MỤC SỐ 1)
@@ -951,3 +958,90 @@ Module H đã được kiểm chứng và vượt qua bài kiểm thử tranh ch
    - Khi nhiều luồng cùng nạp và luồng đạt đích kích hoạt thông báo chúc mừng, thông báo được gắn khóa định danh bất biến:
      $$\text{idempotency\_key} = \text{"goal\_achieved:\{goal\_id\}"}$$
    - Trước khi chèn thông báo, hệ thống kiểm tra khóa này trong bảng `notifications`. Nếu đã tồn tại, bỏ qua thao tác chèn $\rightarrow$ Bảo đảm chỉ có **duy nhất 1 thông báo** được phát đi, không làm phiền người dùng.
+
+
+---
+
+# 6. MODULE QUẢN TRỊ HỆ THỐNG (ADMINISTRATION & RBAC)
+
+Module Quản trị cung cấp bộ API dành riêng cho tài khoản có vai trò `admin` dưới tiền tố `/api/v1/admin`. Toàn bộ endpoint trong module này đều được bảo vệ tự động ở tầng Router bởi dependency `require_role("admin")` và tự động gắn header `Cache-Control: no-store`.
+
+---
+
+### 6.1. CƠ CHẾ PHÂN QUYỀN & BOOTSTRAP ADMIN
+
+- **Xác thực & Phân quyền 2 lớp (realtime DB check)**:
+  1. `get_current_user`: Xác thực JWT Bearer token (`sub` + `sid`), đối chiếu trực tiếp `users.status = 'active'` và `user_sessions.revoked_at IS NULL` trong DB, đồng thời nạp mới nhất `user.roles`. Thiếu token hoặc phiên không hợp lệ trả `401 Unauthorized`.
+  2. `require_role("admin")`: Kiểm tra `"admin"` có trong `user.roles` hiện tại hay không. Người dùng thường (`["user"]`) nhận ngay `403 Forbidden` (`"Insufficient permissions"`).
+- **Bootstrap tài khoản Admin đầu tiên (CLI)**:
+  - API đăng ký công khai (`/auth/register`, `/auth/google`) chỉ cấp role `user`.
+  - Tạo hoặc nâng quyền Admin đầu tiên từ thư mục `backend/`:
+    ```bash
+    python -m scripts.manage_admin list
+    python -m scripts.manage_admin promote --email admin@example.com
+    python -m scripts.manage_admin create --email admin@example.com --username superadmin
+    python -m scripts.manage_admin demote --email other@example.com
+    ```
+
+---
+
+### 6.2. TỔNG QUAN HỆ THỐNG (ADMIN OVERVIEW)
+
+- **API Endpoint**: `GET /api/v1/admin/overview`
+- **Authentication**: `Bearer Token (role: admin)`
+- **Mô tả**: Trả về thống kê tổng hợp toàn hệ thống (không đọc chi tiết giao dịch cá nhân của từng người dùng):
+  - `users`: `total`, `active`, `locked`, `admins`, `new_last_7_days`, `new_last_30_days`.
+  - `resources`: tổng số `accounts`, `transactions`, `budgets`, `savings_goals`, `import_batches`.
+  - `security_last_24h`: số lượt `failed_logins` (`LOGIN_FAILED`) và `temp_lockouts` (`ACCOUNT_TEMP_LOCKED`) trong 24 giờ gần nhất.
+
+---
+
+### 6.3. QUẢN LÝ NGƯỜI DÙNG & PHIÊN ĐĂNG NHẬP (USER & SESSION MANAGEMENT)
+
+- **GET `/api/v1/admin/users`**: Liệt kê danh sách người dùng có phân trang.
+  - Query params: `q` (tìm theo email/username/full_name), `status` (`active` | `locked`), `role` (`user` | `admin`), `offset` (mặc định `0`), `limit` (`1..100`, mặc định `20`).
+  - Response: `{ total, offset, limit, items }`.
+- **GET `/api/v1/admin/users/{user_id}`**: Lấy chi tiết hồ sơ 1 người dùng kèm `oauth_providers` và thống kê tài nguyên `resources` (`active_sessions`, `accounts`, `transactions`, `budgets`, `savings_goals`, `import_batches`). Trả `404` nếu không tồn tại.
+- **PATCH `/api/v1/admin/users/{user_id}/status`**: Khóa (`locked`) hoặc Mở khóa (`active`) tài khoản.
+  - Request Body: `{ "status": "locked", "reason": "Tài khoản có dấu hiệu bất thường" }` (`reason` tùy chọn, tối đa 255 ký tự).
+  - Guardrails & Luồng xử lý:
+    - Chặn Admin tự thay đổi trạng thái chính mình (`409 Conflict`).
+    - Chặn khóa Admin đang `active` cuối cùng của hệ thống (`409 Conflict`).
+    - Khi chuyển sang `locked`, tự động thu hồi toàn bộ phiên trong `user_sessions` (vô hiệu hóa tức thời 0 giây) và trả về `revoked_sessions`.
+    - Ghi vết `ADMIN_USER_STATUS_UPDATED` vào `audit_logs`.
+- **PUT `/api/v1/admin/users/{user_id}/roles`**: Cấp hoặc gỡ vai trò `admin`.
+  - Request Body: `{ "roles": ["user", "admin"] }` hoặc `{ "roles": ["user"] }` (bắt buộc luôn chứa `"user"`).
+  - Guardrails & Luồng xử lý:
+    - Chặn Admin tự gỡ quyền `admin` của chính mình (`409 Conflict`).
+    - Chặn hạ quyền Admin đang `active` cuối cùng (`409 Conflict`).
+    - Khi gỡ quyền `admin`, tự động thu hồi toàn bộ phiên đăng nhập của tài khoản đích để đồng bộ JWT claim và ghi vết `ADMIN_USER_ROLES_UPDATED` vào `audit_logs`.
+- **POST `/api/v1/admin/users/{user_id}/revoke-sessions`**: Đăng xuất cưỡng bức toàn bộ thiết bị của user (nếu Admin gọi cho chính mình sẽ giữ lại phiên hiện tại `current_session_id`). Ghi vết `ADMIN_SESSIONS_REVOKED`.
+
+---
+
+### 6.4. QUẢN LÝ DANH MỤC MẶC ĐỊNH HỆ THỐNG (SYSTEM CATEGORIES)
+
+Quản trị các danh mục và danh mục con dùng chung toàn hệ thống (`user_id IS NULL`):
+
+- **GET `/api/v1/admin/categories`**: Liệt kê danh mục mặc định hệ thống kèm `subcategories`. Query params: `kind` (`income` | `expense`), `include_inactive` (mặc định `true`).
+- **POST `/api/v1/admin/categories`** (`201 Created`): Tạo danh mục hệ thống mới (`code`, `name`, `kind`, `icon`, `is_active`). `code` tự động chuẩn hóa chữ thường theo regex `^[a-z0-9_]+$`; trả `409 Conflict` nếu trùng `(code, kind)`. Ghi `ADMIN_CATEGORY_CREATED`.
+- **PATCH `/api/v1/admin/categories/{category_id}`**: Sửa `name`, `icon` (có thể gửi `null` để xóa icon), hoặc bật/tắt `is_active`.
+  - Chỉ áp dụng cho danh mục hệ thống (`user_id IS NULL`); trả `404` nếu không tồn tại hoặc là danh mục cá nhân của user.
+  - **Bảo vệ danh mục lõi**: Không cho phép tắt (`is_active: false`) danh mục `SAVING` đang được Module H (Savings Goals) sử dụng (`409 Conflict`).
+  - Ghi `ADMIN_CATEGORY_UPDATED`.
+- **POST `/api/v1/admin/categories/{category_id}/subcategories`** (`201 Created`): Tạo danh mục con hệ thống (`name`, `is_active`). Chống trùng tên không phân biệt hoa thường (`409`). Ghi `ADMIN_SUBCATEGORY_CREATED`.
+- **PATCH `/api/v1/admin/categories/{category_id}/subcategories/{subcategory_id}`**: Sửa `name` / `is_active` của danh mục con hệ thống. Ghi `ADMIN_SUBCATEGORY_UPDATED`.
+
+---
+
+### 6.5. TRA CỨU NHẬT KÝ KIỂM TOÁN (AUDIT LOGS)
+
+- **API Endpoint**: `GET /api/v1/admin/audit-logs`
+- **Query params**:
+  - `action`: Lọc chính xác theo mã hành động (VD: `LOGIN_FAILED`, `ADMIN_USER_STATUS_UPDATED`...).
+  - `entity_type`: Lọc theo loại đối tượng (`user_auth`, `user`, `transaction_category`...).
+  - `actor_id`: Lọc theo UUID người thực hiện.
+  - `q`: Tìm kiếm mờ theo email/username của actor, `entity_id` hoặc `action`.
+  - `from_dt` / `to_dt`: Khoảng thời gian ISO 8601 (`from_dt > to_dt` trả `422 Unprocessable Entity`).
+  - `offset` (`>= 0`, mặc định `0`), `limit` (`1..200`, mặc định `50`).
+- **Response (`200 OK`)**: `{ total, offset, limit, items }` (mỗi mục kèm `actor_email`, `actor_username`, `changes`, `ip_address`, `created_at`, sắp xếp mới nhất trước).

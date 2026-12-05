@@ -28,6 +28,7 @@ from app.repositories import (
     UserSessionRepository,
 )
 from app.services.account_service import AccountService
+from app.services.admin_service import AdminService
 from app.services.attachment_service import AttachmentService
 from app.services.auth_service import AuthService
 from app.services.budget_service import BudgetService
@@ -348,6 +349,25 @@ def get_goal_service(
 GoalServiceDep = Annotated[GoalService, Depends(get_goal_service)]
 
 
+def get_admin_service(
+    db: DbSession,
+    user_repo: UserRepositoryDep,
+    session_repo: UserSessionRepositoryDep,
+    category_repo: CategoryRepositoryDep,
+    audit_repo: AuditLogRepositoryDep,
+) -> AdminService:
+    return AdminService(
+        db=db,
+        user_repo=user_repo,
+        session_repo=session_repo,
+        category_repo=category_repo,
+        audit_repo=audit_repo,
+    )
+
+
+AdminServiceDep = Annotated[AdminService, Depends(get_admin_service)]
+
+
 def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
     user_repo: UserRepositoryDep,
@@ -383,3 +403,6 @@ def require_role(role_code: str):
         return user
 
     return dependency
+
+
+AdminUser = Annotated[User, Depends(require_role("admin"))]
