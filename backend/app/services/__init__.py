@@ -5,6 +5,13 @@ from app.services.account_service import (
     AccountServiceError,
     AccountValidationError,
 )
+from app.services.admin_service import (
+    AdminConflictError,
+    AdminNotFoundError,
+    AdminService,
+    AdminServiceError,
+    AdminValidationError,
+)
 from app.services.attachment_service import (
     AttachmentNotFoundError,
     AttachmentPayloadTooLargeError,
@@ -77,6 +84,11 @@ __all__ = [
     "AccountService",
     "AccountServiceError",
     "AccountValidationError",
+    "AdminConflictError",
+    "AdminNotFoundError",
+    "AdminService",
+    "AdminServiceError",
+    "AdminValidationError",
     "AttachmentNotFoundError",
     "AttachmentPayloadTooLargeError",
     "AttachmentService",

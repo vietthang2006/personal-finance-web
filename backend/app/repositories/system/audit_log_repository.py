@@ -3,11 +3,16 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.system import AuditLog
+from app.models.user import User
 from app.repositories.base import BaseRepository
+
+
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _normalize_json_value(value: Any) -> Any:
@@ -65,3 +70,67 @@ class AuditLogRepository(BaseRepository[AuditLog]):
             )
         )
         return int(self.db.scalar(stmt) or 0)
+
+    def count_actions_since(self, actions: list[str], since: datetime) -> dict[str, int]:
+        if not actions:
+            return {}
+        stmt = (
+            select(AuditLog.action, func.count())
+            .where(AuditLog.action.in_(actions), AuditLog.created_at >= since)
+            .group_by(AuditLog.action)
+        )
+        counts = {action: 0 for action in actions}
+        for action, count in self.db.execute(stmt).all():
+            counts[str(action)] = int(count)
+        return counts
+
+    def list_logs(
+        self,
+        *,
+        action: str | None = None,
+        entity_type: str | None = None,
+        actor_id: UUID | None = None,
+        q: str | None = None,
+        from_dt: datetime | None = None,
+        to_dt: datetime | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> tuple[list[tuple[AuditLog, str | None, str | None]], int]:
+        conditions = []
+        if action:
+            conditions.append(AuditLog.action == action.strip())
+        if entity_type:
+            conditions.append(AuditLog.entity_type == entity_type.strip())
+        if actor_id is not None:
+            conditions.append(AuditLog.actor_id == actor_id)
+        if from_dt is not None:
+            conditions.append(AuditLog.created_at >= from_dt)
+        if to_dt is not None:
+            conditions.append(AuditLog.created_at <= to_dt)
+        if q:
+            cleaned = q.strip()
+            if cleaned:
+                pattern = f"%{_escape_like(cleaned)}%"
+                conditions.append(
+                    or_(
+                        User.email.ilike(pattern, escape="\\"),
+                        User.username.ilike(pattern, escape="\\"),
+                        AuditLog.entity_id.ilike(pattern, escape="\\"),
+                        AuditLog.action.ilike(pattern, escape="\\"),
+                    )
+                )
+
+        base_join = AuditLog.__table__.outerjoin(User.__table__, AuditLog.actor_id == User.id)
+        total_stmt = select(func.count()).select_from(base_join).where(*conditions)
+        total = int(self.db.scalar(total_stmt) or 0)
+
+        rows_stmt = (
+            select(AuditLog, User.email, User.username)
+            .outerjoin(User, AuditLog.actor_id == User.id)
+            .where(*conditions)
+            .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        rows = [(row[0], row[1], row[2]) for row in self.db.execute(rows_stmt).all()]
+        return rows, total
