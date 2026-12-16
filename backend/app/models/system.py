@@ -4,7 +4,7 @@ from uuid import UUID as UUIDType
 
 from sqlalchemy import (
     CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text,
-    UniqueConstraint, func,
+    UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -18,6 +18,12 @@ class Notification(Base):
         CheckConstraint("status IN ('unread', 'read')", name="ck_notifications_status"),
         UniqueConstraint("user_id", "idempotency_key", name="uq_notifications_idempotency"),
         Index("ix_notifications_user_created", "user_id", "created_at"),
+        Index(
+            "ix_notifications_user_unread",
+            "user_id",
+            "created_at",
+            postgresql_where=text("status = 'unread'"),
+        ),
     )
 
     id: Mapped[UUIDType] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -29,6 +35,8 @@ class Notification(Base):
     body: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(10), nullable=False, server_default="unread")
     idempotency_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    # Use Python attribute `meta` mapped to DB column `"metadata"` because `metadata` is reserved on DeclarativeBase
+    meta: Mapped[dict[str, object] | None] = mapped_column("metadata", JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), nullable=False)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
