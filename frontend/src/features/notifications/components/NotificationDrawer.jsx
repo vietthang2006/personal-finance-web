@@ -167,13 +167,13 @@ export default function NotificationDrawer({ open, onClose }) {
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-overlay backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/25 backdrop-blur-[2px] transition-opacity"
         aria-hidden="true"
         onClick={onClose}
       />
 
       {/* Drawer Panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-border-soft bg-shell shadow-shell">
+      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-border-strong/80 bg-shell shadow-shell">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-border-soft px-5 py-4">
           <div className="flex items-center gap-2.5">
