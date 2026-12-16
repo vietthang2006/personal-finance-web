@@ -16,6 +16,7 @@ from app.repositories import (
     BudgetRepository,
     CategoryRepository,
     CurrencyRepository,
+    DashboardRepository,
     GoalRepository,
     ImportRepository,
     NotificationRepository,
@@ -33,10 +34,12 @@ from app.services.attachment_service import AttachmentService
 from app.services.auth_service import AuthService
 from app.services.budget_service import BudgetService
 from app.services.category_service import CategoryService
+from app.services.dashboard_service import DashboardService
 from app.services.email_service import EmailService
 from app.services.goal_service import GoalService
 from app.services.google_oauth_service import GoogleOAuthService
 from app.services.import_service import ImportService
+from app.services.notification_service import NotificationService
 from app.services.tag_service import TagService
 from app.services.transaction_service import TransactionService
 from app.services.transfer_service import TransferService
@@ -114,6 +117,10 @@ def get_audit_log_repository(db: DbSession) -> AuditLogRepository:
     return AuditLogRepository(db)
 
 
+def get_dashboard_repository(db: DbSession) -> DashboardRepository:
+    return DashboardRepository(db)
+
+
 def get_email_service() -> EmailService:
     return EmailService()
 
@@ -143,8 +150,24 @@ GoalRepositoryDep = Annotated[GoalRepository, Depends(get_goal_repository)]
 NotificationRepositoryDep = Annotated[NotificationRepository, Depends(get_notification_repository)]
 OAuthAccountRepositoryDep = Annotated[OAuthAccountRepository, Depends(get_oauth_account_repository)]
 AuditLogRepositoryDep = Annotated[AuditLogRepository, Depends(get_audit_log_repository)]
+DashboardRepositoryDep = Annotated[DashboardRepository, Depends(get_dashboard_repository)]
 EmailServiceDep = Annotated[EmailService, Depends(get_email_service)]
 GoogleOAuthServiceDep = Annotated[GoogleOAuthService, Depends(get_google_oauth_service)]
+
+
+def get_notification_service(
+    db: DbSession,
+    notification_repo: NotificationRepositoryDep,
+    account_repo: AccountRepositoryDep,
+) -> NotificationService:
+    return NotificationService(
+        db=db,
+        notification_repo=notification_repo,
+        account_repo=account_repo,
+    )
+
+
+NotificationServiceDep = Annotated[NotificationService, Depends(get_notification_service)]
 
 
 def get_auth_service(
@@ -157,6 +180,7 @@ def get_auth_service(
     email_service: EmailServiceDep,
     oauth_repo: OAuthAccountRepositoryDep,
     google_oauth_service: GoogleOAuthServiceDep,
+    notification_service: NotificationServiceDep,
 ) -> AuthService:
     return AuthService(
         db=db,
@@ -168,6 +192,7 @@ def get_auth_service(
         email_service=email_service,
         oauth_repo=oauth_repo,
         google_oauth_service=google_oauth_service,
+        notification_service=notification_service,
     )
 
 
@@ -178,6 +203,7 @@ def get_user_service(
     session_repo: UserSessionRepositoryDep,
     audit_repo: AuditLogRepositoryDep,
     email_service: EmailServiceDep,
+    notification_service: NotificationServiceDep,
 ) -> UserService:
     return UserService(
         db=db,
@@ -186,6 +212,7 @@ def get_user_service(
         session_repo=session_repo,
         audit_repo=audit_repo,
         email_service=email_service,
+        notification_service=notification_service,
     )
 
 
@@ -218,6 +245,7 @@ def get_budget_service(
     category_repo: CategoryRepositoryDep,
     notification_repo: NotificationRepositoryDep,
     audit_repo: AuditLogRepositoryDep,
+    notification_service: NotificationServiceDep,
 ) -> BudgetService:
     return BudgetService(
         db=db,
@@ -225,6 +253,7 @@ def get_budget_service(
         category_repo=category_repo,
         notification_repo=notification_repo,
         audit_repo=audit_repo,
+        notification_service=notification_service,
     )
 
 
@@ -303,6 +332,7 @@ def get_import_service(
     account_repo: AccountRepositoryDep,
     transaction_repo: TransactionRepositoryDep,
     category_repo: CategoryRepositoryDep,
+    notification_service: NotificationServiceDep,
 ) -> ImportService:
     return ImportService(
         db=db,
@@ -310,6 +340,7 @@ def get_import_service(
         account_repo=account_repo,
         transaction_repo=transaction_repo,
         category_repo=category_repo,
+        notification_service=notification_service,
     )
 
 
@@ -333,6 +364,7 @@ def get_goal_service(
     notification_repo: NotificationRepositoryDep,
     audit_repo: AuditLogRepositoryDep,
     budget_service: BudgetServiceDep,
+    notification_service: NotificationServiceDep,
 ) -> GoalService:
     return GoalService(
         db=db,
@@ -343,10 +375,36 @@ def get_goal_service(
         notification_repo=notification_repo,
         audit_repo=audit_repo,
         budget_service=budget_service,
+        notification_service=notification_service,
     )
 
 
 GoalServiceDep = Annotated[GoalService, Depends(get_goal_service)]
+
+
+def get_dashboard_service(
+    db: DbSession,
+    dashboard_repo: DashboardRepositoryDep,
+    account_repo: AccountRepositoryDep,
+    currency_repo: CurrencyRepositoryDep,
+    budget_repo: BudgetRepositoryDep,
+    goal_repo: GoalRepositoryDep,
+    notification_repo: NotificationRepositoryDep,
+    budget_service: BudgetServiceDep,
+) -> DashboardService:
+    return DashboardService(
+        db=db,
+        dashboard_repo=dashboard_repo,
+        account_repo=account_repo,
+        currency_repo=currency_repo,
+        budget_repo=budget_repo,
+        goal_repo=goal_repo,
+        notification_repo=notification_repo,
+        budget_service=budget_service,
+    )
+
+
+DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]
 
 
 def get_admin_service(

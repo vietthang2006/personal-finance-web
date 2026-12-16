@@ -20,7 +20,13 @@ origins = [
     # Thêm domain production khi bạn deploy frontend, ví dụ: "https://yourdomain.com"
 ]
 
-SENSITIVE_NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/users/me", "/api/v1/admin")
+SENSITIVE_NO_STORE_PREFIXES = (
+    "/api/v1/auth",
+    "/api/v1/users/me",
+    "/api/v1/admin",
+    "/api/v1/notifications",
+    "/api/v1/dashboard",
+)
 
 
 async def security_headers_middleware(
