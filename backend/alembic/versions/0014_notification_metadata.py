@@ -1,6 +1,6 @@
 """Add metadata JSONB column and unread partial index to notifications table.
 
-Revision ID: 0014_notification_metadata_and_index
+Revision ID: 0014_notification_metadata
 Revises: 0013_oauth_accounts
 Create Date: 2026-12-16
 """
@@ -8,7 +8,7 @@ Create Date: 2026-12-16
 from alembic import op
 
 
-revision = "0014_notification_metadata_and_index"
+revision = "0014_notification_metadata"
 down_revision = "0013_oauth_accounts"
 branch_labels = None
 depends_on = None
