@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 from pathlib import PurePath
+from typing import TYPE_CHECKING
 from uuid import UUID
 from zipfile import BadZipFile
 
@@ -24,6 +25,9 @@ from app.repositories import (
     TransactionRepository,
 )
 from app.schemas.import_batch import ImportCategoryChoice
+
+if TYPE_CHECKING:
+    from app.services.notification_service import NotificationService
 
 
 MAX_IMPORT_SIZE = 10 * 1024 * 1024  # 10 MB
@@ -64,6 +68,7 @@ class ImportService:
         account_repo: AccountRepository | None = None,
         transaction_repo: TransactionRepository | None = None,
         category_repo: CategoryRepository | None = None,
+        notification_service: "NotificationService | None" = None,
     ) -> None:
         if import_repo is not None:
             self.import_repo = import_repo
@@ -77,6 +82,7 @@ class ImportService:
         self.account_repo = account_repo or AccountRepository(self.db)
         self.transaction_repo = transaction_repo or TransactionRepository(self.db)
         self.category_repo = category_repo or CategoryRepository(self.db)
+        self.notification_service = notification_service
 
     def preview_import(
         self, user_id: UUID, account_id: UUID, filename: str, content: bytes
@@ -276,6 +282,25 @@ class ImportService:
         batch.status = "confirmed"
         batch.confirmed_at = now
         batch.imported_rows = len(valid_rows)
+
+        if getattr(self, "notification_service", None) is not None:
+            self.notification_service.emit(
+                user_id,
+                kind="import_confirmed",
+                title="Nhập sao kê hoàn tất",
+                body=(
+                    f"Đã ghi nhận {len(valid_rows)} giao dịch từ tệp '{batch.file_name}' vào sổ thu chi."
+                ),
+                idempotency_key=f"import_confirmed:{batch.id}",
+                metadata={
+                    "batch_id": str(batch.id),
+                    "account_id": str(batch.account_id),
+                    "file_name": batch.file_name,
+                    "imported_rows": len(valid_rows),
+                },
+                reopen_if_exists=False,
+                commit=False,
+            )
 
         try:
             self.import_repo.commit()

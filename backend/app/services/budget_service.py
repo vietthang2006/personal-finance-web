@@ -1,5 +1,6 @@
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +23,9 @@ from app.schemas.budget import (
     BudgetProgressRead,
     BudgetUpdate,
 )
+
+if TYPE_CHECKING:
+    from app.services.notification_service import NotificationService
 
 
 class BudgetServiceError(AppError):
@@ -52,12 +56,14 @@ class BudgetService:
         category_repo: CategoryRepository | None = None,
         notification_repo: NotificationRepository | None = None,
         audit_repo: AuditLogRepository | None = None,
+        notification_service: "NotificationService | None" = None,
     ) -> None:
         self.db = db
         self.budget_repo = budget_repo or BudgetRepository(db)
         self.category_repo = category_repo or CategoryRepository(db)
         self.notification_repo = notification_repo or NotificationRepository(db)
         self.audit_repo = audit_repo or AuditLogRepository(db)
+        self.notification_service = notification_service
 
     def create_budget(self, user_id: UUID, payload: BudgetCreate) -> Budget:
         if payload.end_date < payload.start_date:
@@ -244,6 +250,7 @@ class BudgetService:
             )
 
         self.db.commit()
+        self._reevaluate_category_alerts(user_id, budget, bc)
         return bc
 
     def update_category_limit(
@@ -281,7 +288,60 @@ class BudgetService:
             )
 
         self.db.commit()
+        self._reevaluate_category_alerts(user_id, budget, bc)
         return bc
+
+    def _reevaluate_category_alerts(
+        self,
+        user_id: UUID,
+        budget: Budget,
+        bc: BudgetCategory,
+    ) -> None:
+        """Immediately re-evaluates warning/exceeded alerts when limit_amount or warn_percent changes."""
+        if getattr(budget, "status", None) != "active":
+            return
+        start_date = getattr(budget, "start_date", None)
+        end_date = getattr(budget, "end_date", None)
+        if start_date is None or end_date is None:
+            return
+
+        spent = self.budget_repo.get_spent_amount_by_category(
+            user_id=user_id,
+            category_id=bc.category_id,
+            start_date=start_date,
+            end_date=end_date,
+        )
+        if not isinstance(spent, Decimal) or bc.limit_amount <= Decimal("0"):
+            return
+
+        percent = (spent / bc.limit_amount * Decimal("100")).quantize(Decimal("0.01"))
+        changed = False
+
+        if percent < Decimal(str(bc.warn_percent)):
+            warn_alert = self.budget_repo.get_alert_event(bc.id, "warning")
+            if warn_alert:
+                self.budget_repo.delete_alert_event(warn_alert)
+                changed = True
+        else:
+            res = self._trigger_alert(user_id, bc, "warning", spent, percent, budget.name)
+            if res:
+                changed = True
+
+        if percent < Decimal("100.00"):
+            exc_alert = self.budget_repo.get_alert_event(bc.id, "exceeded")
+            if exc_alert:
+                self.budget_repo.delete_alert_event(exc_alert)
+                changed = True
+        else:
+            res = self._trigger_alert(user_id, bc, "exceeded", spent, percent, budget.name)
+            if res:
+                changed = True
+
+        if changed:
+            try:
+                self.db.commit()
+            except IntegrityError:
+                self.db.rollback()
 
     def delete_category_limit(self, user_id: UUID, budget_id: UUID, category_id: int) -> None:
         self.get_budget(user_id, budget_id)
@@ -315,28 +375,76 @@ class BudgetService:
             return existing
 
         notif_id = None
-        if getattr(self, "notification_repo", None) is not None:
+        if getattr(self, "notification_service", None) is not None or getattr(self, "notification_repo", None) is not None:
             idempotency_key = f"budget_{bc.id}_{level}"
-            notif = self.notification_repo.get_by_idempotency_key(user_id, idempotency_key)
-            if not notif:
-                title = (
-                    f"Cảnh báo ngân sách: {budget_name}"
-                    if level == "warning"
-                    else f"Vượt ngân sách: {budget_name}"
-                )
-                cat_name = bc.category.name if getattr(bc, "category", None) and hasattr(bc.category, "name") else f"danh mục {bc.category_id}"
-                body = (
-                    f"Chi tiêu danh mục {cat_name} đã đạt {percent}% ({spent}đ) so với hạn mức {bc.limit_amount}đ."
-                )
-                notif = Notification(
-                    user_id=user_id,
+            title = (
+                f"Cảnh báo ngân sách: {budget_name}"
+                if level == "warning"
+                else f"Vượt ngân sách: {budget_name}"
+            )
+            cat_name = (
+                bc.category.name
+                if getattr(bc, "category", None) and hasattr(bc.category, "name")
+                else f"danh mục {bc.category_id}"
+            )
+            body = (
+                f"Chi tiêu danh mục {cat_name} đã đạt {percent}% ({spent}đ) so với hạn mức {bc.limit_amount}đ."
+            )
+            budget_id_val = getattr(bc, "budget_id", None)
+            notif_meta = {
+                "budget_id": str(budget_id_val) if budget_id_val is not None else None,
+                "budget_category_id": str(bc.id),
+                "category_id": bc.category_id,
+                "category_name": cat_name,
+                "level": level,
+                "percent_used": str(percent),
+                "spent_amount": str(spent),
+                "limit_amount": str(bc.limit_amount),
+                "warn_percent": bc.warn_percent,
+            }
+            if getattr(self, "notification_service", None) is not None:
+                notif, _ = self.notification_service.emit(
+                    user_id,
                     kind=f"budget_{level}",
                     title=title,
                     body=body,
-                    status="unread",
                     idempotency_key=idempotency_key,
+                    metadata=notif_meta,
+                    reopen_if_exists=True,
+                    commit=False,
                 )
-                self.notification_repo.create(notif)
+            elif isinstance(self.notification_repo, NotificationRepository):
+                notif, _ = self.notification_repo.create_idempotent(
+                    Notification(
+                        user_id=user_id,
+                        kind=f"budget_{level}",
+                        title=title,
+                        body=body,
+                        status="unread",
+                        idempotency_key=idempotency_key,
+                        meta=notif_meta,
+                    ),
+                    reopen_if_exists=True,
+                )
+            else:
+                notif = self.notification_repo.get_by_idempotency_key(user_id, idempotency_key)
+                if not notif:
+                    notif = Notification(
+                        user_id=user_id,
+                        kind=f"budget_{level}",
+                        title=title,
+                        body=body,
+                        status="unread",
+                        idempotency_key=idempotency_key,
+                        meta=notif_meta,
+                    )
+                    self.notification_repo.create(notif)
+                else:
+                    notif.title = title
+                    notif.body = body
+                    notif.meta = notif_meta
+                    notif.status = "unread"
+                    notif.read_at = None
             notif_id = notif.id
 
         alert = BudgetAlertEvent(
