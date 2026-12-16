@@ -46,6 +46,8 @@ export function useCreateBudget() {
     mutationFn: api.createBudget,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: budgetKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }
@@ -56,6 +58,8 @@ export function useUpdateBudget() {
     mutationFn: ({ budgetId, data }) => api.updateBudget(budgetId, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: budgetKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }
@@ -66,6 +70,8 @@ export function useDeleteBudget() {
     mutationFn: api.deleteBudget,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: budgetKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }
@@ -79,6 +85,8 @@ export function useAddBudgetCategory() {
       qc.invalidateQueries({ queryKey: budgetKeys.progress(budgetId) });
       qc.invalidateQueries({ queryKey: budgetKeys.alerts(budgetId) });
       qc.invalidateQueries({ queryKey: ["budgets", "list"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }
@@ -93,6 +101,8 @@ export function useUpdateBudgetCategory() {
       qc.invalidateQueries({ queryKey: budgetKeys.progress(budgetId) });
       qc.invalidateQueries({ queryKey: budgetKeys.alerts(budgetId) });
       qc.invalidateQueries({ queryKey: ["budgets", "list"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }
@@ -107,6 +117,8 @@ export function useDeleteBudgetCategory() {
       qc.invalidateQueries({ queryKey: budgetKeys.progress(budgetId) });
       qc.invalidateQueries({ queryKey: budgetKeys.alerts(budgetId) });
       qc.invalidateQueries({ queryKey: ["budgets", "list"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }

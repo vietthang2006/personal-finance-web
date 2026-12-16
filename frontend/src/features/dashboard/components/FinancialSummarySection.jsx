@@ -10,11 +10,12 @@ import {
 } from "lucide-react";
 import { Badge, Button, Card } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
+import { formatDate } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
 
 function KpiCardSkeleton({ tint = "default" }) {
   return (
-    <Card tint={tint} padding="md" className="min-h-[156px]">
+    <Card tint={tint} padding="md" className="min-h-[168px]">
       <div className="flex h-full flex-col justify-between gap-4">
         <div className="flex items-center justify-between gap-2">
           <div className="h-3.5 w-28 rounded-full bg-shell/70 skeleton-shimmer" />
@@ -29,7 +30,7 @@ function KpiCardSkeleton({ tint = "default" }) {
 
 function KpiErrorCard({ tint, title, message, onRetry, isEn }) {
   return (
-    <Card tint={tint} padding="md" className="min-h-[156px]">
+    <Card tint={tint} padding="md" className="min-h-[168px]">
       <div className="flex h-full flex-col justify-between gap-3">
         <div>
           <p className="text-[13px] font-medium text-ink-secondary">{title}</p>
@@ -51,15 +52,15 @@ function KpiErrorCard({ tint, title, message, onRetry, isEn }) {
   );
 }
 
-function NetStatusBadge({ netSign, isEn }) {
-  if (netSign > 0) {
+function NetStatusBadge({ netStatus, isEn }) {
+  if (netStatus === "surplus") {
     return (
       <Badge variant="income" className="bg-shell/85">
         {isEn ? "+ Surplus" : "+ Thặng dư"}
       </Badge>
     );
   }
-  if (netSign < 0) {
+  if (netStatus === "deficit") {
     return (
       <Badge variant="expense" className="bg-shell/85">
         {isEn ? "− Deficit" : "− Chi vượt thu"}
@@ -73,64 +74,133 @@ function NetStatusBadge({ netSign, isEn }) {
   );
 }
 
+function ChangeBadge({ percent, invertColor = false, isEn }) {
+  if (percent === null || percent === undefined || !Number.isFinite(Number(percent))) {
+    return null;
+  }
+  const value = Number(percent);
+  const rounded = Math.abs(value).toFixed(1);
+  const isPositive = value > 0;
+  const isNegative = value < 0;
+
+  let variant = "neutral";
+  if (isPositive) {
+    variant = invertColor ? "expense" : "income";
+  } else if (isNegative) {
+    variant = invertColor ? "income" : "expense";
+  }
+
+  const sign = isPositive ? "+" : isNegative ? "−" : "";
+  return (
+    <Badge
+      variant={variant}
+      size="sm"
+      className="bg-shell/85 tabular-nums"
+      title={isEn ? "Compared to same period last month" : "So với cùng kỳ tháng trước"}
+    >
+      {sign}
+      {rounded}% {isEn ? "MoM" : "so tháng trước"}
+    </Badge>
+  );
+}
+
+function formatPeriodRange(period) {
+  if (!period?.start_date || !period?.end_date) return "";
+  return `${formatDate(period.start_date)} – ${formatDate(period.end_date)}`;
+}
+
+function formatMonthLabel(period, isEn) {
+  const m = /^(\d{4})-(\d{2})$/.exec(period?.month || "");
+  if (!m) return "";
+  if (isEn) {
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, 1);
+    return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  }
+  return `Tháng ${m[2]}/${m[1]}`;
+}
+
 const FinancialSummarySection = memo(function FinancialSummarySection({
-  currency,
-  monthWindow,
+  currency = "VND",
+  period,
   accountsSummary,
-  accountsLoading,
-  accountsError,
-  onRetryAccounts,
-  cashflow,
-  cashflowLoading,
-  cashflowError,
-  onRetryCashflow,
-  isCashflowTruncated,
+  cashflowSummary,
+  isLoading,
+  isError,
+  onRetry,
 }) {
   const { lang } = useI18n();
   const isEn = lang === "en";
-  const activeAccounts = accountsSummary?.activeAccounts ?? [];
-  const missingRateCount = accountsSummary?.missingRateCount ?? 0;
-  const hasLiabilities = accountsSummary?.hasLiabilities ?? false;
-  const netWorthNegative = accountsSummary?.netWorthNegative ?? false;
 
-  const limitationNotes = [];
-  if (missingRateCount > 0) {
-    limitationNotes.push(
+  const activeAccountCount = accountsSummary?.active_account_count ?? 0;
+  const totalAssetsBase = accountsSummary?.total_assets_base ?? "0.00";
+  const totalLiabilitiesBase = accountsSummary?.total_liabilities_base ?? "0.00";
+  const netWorthBase = accountsSummary?.net_worth_base ?? "0.00";
+  const missingRateAccountsCount = accountsSummary?.missing_rate_accounts_count ?? 0;
+  const missingAccountCurrencies = accountsSummary?.missing_currencies ?? [];
+
+  const hasLiabilities = Number(totalLiabilitiesBase) > 0;
+  const netWorthNegative = Number(netWorthBase) < 0;
+
+  const incomeBase = cashflowSummary?.income_base ?? "0.00";
+  const expenseBase = cashflowSummary?.expense_base ?? "0.00";
+  const netBase = cashflowSummary?.net_base ?? "0.00";
+  const netStatus = cashflowSummary?.net_status ?? "balanced";
+  const savingsRatePercent = cashflowSummary?.savings_rate_percent ?? null;
+  const comparison = cashflowSummary?.comparison ?? null;
+  const pacing = cashflowSummary?.pacing ?? null;
+  const fxWarnings = cashflowSummary?.fx_warnings ?? null;
+
+  const absNetBase = String(netBase).replace(/^-/, "");
+  const rangeLabel = formatPeriodRange(period);
+  const monthLabel = formatMonthLabel(period, isEn);
+
+  const fxNotes = [];
+  if (missingRateAccountsCount > 0) {
+    const codes =
+      missingAccountCurrencies.length > 0
+        ? ` (${missingAccountCurrencies.join(", ")})`
+        : "";
+    fxNotes.push(
       isEn
-        ? `${missingRateCount} foreign-currency wallet(s) have no exchange rate to ${currency} yet and are excluded from total balance.`
-        : `${missingRateCount} ví ngoại tệ chưa có tỷ giá quy đổi sang ${currency} nên chưa cộng vào tổng số dư.`
+        ? `${missingRateAccountsCount} foreign-currency wallet(s)${codes} have no exchange rate to ${currency} yet and are excluded from total balance.`
+        : `${missingRateAccountsCount} ví ngoại tệ${codes} chưa có tỷ giá quy đổi sang ${currency} nên chưa cộng vào tổng số dư.`
     );
   }
-  if (cashflow && cashflow.foreignCurrencyCount > 0) {
-    limitationNotes.push(
+  if (fxWarnings && fxWarnings.excluded_tx_count > 0) {
+    const codes =
+      fxWarnings.missing_currencies?.length > 0
+        ? ` (${fxWarnings.missing_currencies.join(", ")})`
+        : "";
+    fxNotes.push(
       isEn
-        ? `Excluded ${cashflow.foreignCurrencyCount} foreign-currency transaction(s) (${cashflow.foreignCurrencies.join(", ")}) because no exchange rate to ${currency} is available yet.`
-        : `Chưa cộng ${cashflow.foreignCurrencyCount} giao dịch ngoại tệ (${cashflow.foreignCurrencies.join(", ")}) vào thu/chi tháng này vì chưa có tỷ giá quy đổi sang ${currency}.`
-    );
-  }
-  if (isCashflowTruncated) {
-    limitationNotes.push(
-      isEn
-        ? "Monthly cashflow totals are capped at the 500 most recent transactions due to API pagination."
-        : "Số liệu thu/chi tháng chỉ tổng hợp tối đa 500 giao dịch gần nhất do giới hạn phân trang của API hiện tại."
+        ? `Excluded ${fxWarnings.excluded_tx_count} foreign-currency transaction(s)${codes} because no exchange rate to ${currency} is available yet.`
+        : `Chưa cộng ${fxWarnings.excluded_tx_count} giao dịch ngoại tệ${codes} vào thu/chi tháng này vì chưa có tỷ giá quy đổi sang ${currency}.`
     );
   }
 
   return (
-    <section aria-label={isEn ? "Financial summary" : "Tóm tắt tài chính"} className="space-y-4">
+    <section
+      aria-label={isEn ? "Financial summary" : "Tóm tắt tài chính"}
+      className="space-y-4"
+    >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {/* KPI 1: Tổng số dư ròng */}
-        {accountsLoading ? (
+        {isLoading ? (
           <KpiCardSkeleton tint="lavender" />
-        ) : accountsError ? (
+        ) : isError ? (
           <KpiErrorCard
             tint="lavender"
+            isEn={isEn}
             title={isEn ? "Net balance" : "Tổng số dư ròng"}
-            message={isEn ? "Could not load account balances." : "Không tải được số dư tài khoản."}
-            onRetry={onRetryAccounts}
+            message={
+              isEn
+                ? "Could not load account balances."
+                : "Không tải được số dư tài khoản."
+            }
+            onRetry={onRetry}
           />
         ) : (
-          <Card tint="lavender" decorative padding="md" className="min-h-[156px]">
+          <Card tint="lavender" decorative padding="md" className="min-h-[168px]">
             <div className="flex h-full flex-col justify-between gap-4">
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -156,14 +226,14 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
                     netWorthNegative ? "text-expense" : "text-ink-primary",
                   ].join(" ")}
                 >
-                  {activeAccounts.length === 0
+                  {activeAccountCount === 0
                     ? formatMoney("0.00", currency)
-                    : formatMoney(accountsSummary?.netWorthBase, currency)}
+                    : formatMoney(netWorthBase, currency)}
                 </p>
               </div>
 
               <div className="text-xs leading-relaxed text-ink-secondary">
-                {activeAccounts.length === 0 ? (
+                {activeAccountCount === 0 ? (
                   <span>
                     {isEn ? "No active wallets yet. " : "Chưa có ví hoạt động. "}
                     <Link
@@ -176,18 +246,18 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
                 ) : hasLiabilities ? (
                   <p className="tabular-nums">
                     {isEn ? "Assets:" : "Tài sản:"}{" "}
-                    {formatMoney(accountsSummary?.totalAssetsBase, currency)}
+                    {formatMoney(totalAssetsBase, currency)}
                     {" · "}
                     {isEn ? "Debt:" : "Dư nợ:"}{" "}
                     <span className="font-semibold text-expense">
-                      −{formatMoney(accountsSummary?.totalLiabilitiesBase, currency)}
+                      −{formatMoney(totalLiabilitiesBase, currency)}
                     </span>
                   </p>
                 ) : (
                   <p className="tabular-nums">
                     {isEn
-                      ? `Across ${activeAccounts.length} active wallet(s)`
-                      : `Tính trên ${activeAccounts.length} ví đang hoạt động`}
+                      ? `Across ${activeAccountCount} active wallet(s)`
+                      : `Tính trên ${activeAccountCount} ví đang hoạt động`}
                   </p>
                 )}
               </div>
@@ -196,9 +266,9 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
         )}
 
         {/* KPI 2: Thu nhập trong tháng */}
-        {cashflowLoading || accountsLoading ? (
+        {isLoading ? (
           <KpiCardSkeleton tint="mint" />
-        ) : cashflowError ? (
+        ) : isError ? (
           <KpiErrorCard
             tint="mint"
             isEn={isEn}
@@ -208,10 +278,10 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
                 ? "Could not load this month's transactions."
                 : "Không tải được giao dịch tháng này."
             }
-            onRetry={onRetryCashflow}
+            onRetry={onRetry}
           />
         ) : (
-          <Card tint="mint" decorative padding="md" className="min-h-[156px]">
+          <Card tint="mint" decorative padding="md" className="min-h-[168px]">
             <div className="flex h-full flex-col justify-between gap-4">
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -227,21 +297,28 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
                 </div>
 
                 <p className="mt-3 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-income tabular-nums 2xl:text-[26px]">
-                  {formatMoney(cashflow?.incomeDecimal ?? "0.00", currency)}
+                  {formatMoney(incomeBase, currency)}
                 </p>
               </div>
 
-              <p className="text-xs text-ink-secondary tabular-nums">
-                {isEn ? "Period" : "Kỳ"} {monthWindow.rangeLabel}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-xs text-ink-secondary tabular-nums">
+                  {rangeLabel ? `${isEn ? "Period" : "Kỳ"} ${rangeLabel}` : monthLabel}
+                </span>
+                <ChangeBadge
+                  percent={comparison?.income_change_percent}
+                  invertColor={false}
+                  isEn={isEn}
+                />
+              </div>
             </div>
           </Card>
         )}
 
         {/* KPI 3: Chi tiêu trong tháng */}
-        {cashflowLoading || accountsLoading ? (
+        {isLoading ? (
           <KpiCardSkeleton tint="peach" />
-        ) : cashflowError ? (
+        ) : isError ? (
           <KpiErrorCard
             tint="peach"
             isEn={isEn}
@@ -251,10 +328,10 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
                 ? "Could not load this month's expenses."
                 : "Không tải được chi tiêu tháng này."
             }
-            onRetry={onRetryCashflow}
+            onRetry={onRetry}
           />
         ) : (
-          <Card tint="peach" decorative padding="md" className="min-h-[156px]">
+          <Card tint="peach" decorative padding="md" className="min-h-[168px]">
             <div className="flex h-full flex-col justify-between gap-4">
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -270,21 +347,40 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
                 </div>
 
                 <p className="mt-3 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-expense tabular-nums 2xl:text-[26px]">
-                  {formatMoney(cashflow?.expenseDecimal ?? "0.00", currency)}
+                  {formatMoney(expenseBase, currency)}
                 </p>
               </div>
 
-              <p className="text-xs text-ink-secondary tabular-nums">
-                {isEn ? "Period" : "Kỳ"} {monthWindow.rangeLabel}
-              </p>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="text-xs text-ink-secondary tabular-nums">
+                    {rangeLabel ? `${isEn ? "Period" : "Kỳ"} ${rangeLabel}` : monthLabel}
+                  </span>
+                  <ChangeBadge
+                    percent={comparison?.expense_change_percent}
+                    invertColor={true}
+                    isEn={isEn}
+                  />
+                </div>
+
+                {pacing?.daily_safe_to_spend_base != null &&
+                Number(pacing.daily_safe_to_spend_base) > 0 ? (
+                  <p className="text-[11px] font-medium text-ink-secondary tabular-nums">
+                    {isEn ? "Safe daily spend:" : "Hạn mức tiêu an toàn/ngày:"}{" "}
+                    <span className="font-semibold text-ink-primary">
+                      {formatMoney(pacing.daily_safe_to_spend_base, currency)}
+                    </span>
+                  </p>
+                ) : null}
+              </div>
             </div>
           </Card>
         )}
 
         {/* KPI 4: Chênh lệch thu – chi */}
-        {cashflowLoading || accountsLoading ? (
+        {isLoading ? (
           <KpiCardSkeleton tint="violet" />
-        ) : cashflowError ? (
+        ) : isError ? (
           <KpiErrorCard
             tint="violet"
             isEn={isEn}
@@ -294,10 +390,10 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
                 ? "Could not calculate this month's net cashflow."
                 : "Chưa thể tính chênh lệch tháng này."
             }
-            onRetry={onRetryCashflow}
+            onRetry={onRetry}
           />
         ) : (
-          <Card tint="violet" decorative padding="md" className="min-h-[156px]">
+          <Card tint="violet" decorative padding="md" className="min-h-[168px]">
             <div className="flex h-full flex-col justify-between gap-4">
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -315,30 +411,32 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
                 <p
                   className={[
                     "mt-3 text-[22px] font-semibold leading-tight tracking-[-0.02em] tabular-nums 2xl:text-[26px]",
-                    cashflow?.netSign > 0
+                    netStatus === "surplus"
                       ? "text-income"
-                      : cashflow?.netSign < 0
+                      : netStatus === "deficit"
                         ? "text-expense"
                         : "text-ink-primary",
                   ].join(" ")}
                 >
-                  {cashflow?.netSign > 0 ? "+" : cashflow?.netSign < 0 ? "−" : ""}
-                  {formatMoney(cashflow?.absNetDecimal ?? "0.00", currency)}
+                  {netStatus === "surplus" ? "+" : netStatus === "deficit" ? "−" : ""}
+                  {formatMoney(absNetBase, currency)}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="text-xs text-ink-secondary tabular-nums">
-                  {monthWindow.monthLabel}
+                  {savingsRatePercent != null
+                    ? `${isEn ? "Savings rate" : "Tỷ lệ tiết kiệm"}: ${Number(savingsRatePercent).toFixed(1)}%`
+                    : monthLabel}
                 </span>
-                <NetStatusBadge netSign={cashflow?.netSign ?? 0} isEn={isEn} />
+                <NetStatusBadge netStatus={netStatus} isEn={isEn} />
               </div>
             </div>
           </Card>
         )}
       </div>
 
-      {limitationNotes.length > 0 ? (
+      {fxNotes.length > 0 ? (
         <div
           role="status"
           className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-warning-bg px-4 py-3 text-[13px] text-warning"
@@ -346,7 +444,7 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
             <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <div className="min-w-0 space-y-1">
-              {limitationNotes.map((note) => (
+              {fxNotes.map((note) => (
                 <p key={note} className="leading-snug">
                   {note}
                 </p>
@@ -354,14 +452,12 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
             </div>
           </div>
 
-          {(missingRateCount > 0 || (cashflow && cashflow.foreignCurrencyCount > 0)) ? (
-            <Link
-              to="/accounts"
-              className="shrink-0 rounded-full bg-shell px-3.5 py-1.5 text-xs font-semibold text-ink-primary shadow-2xs transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-            >
-              {isEn ? "Check FX rates" : "Tra cứu tỷ giá"}
-            </Link>
-          ) : null}
+          <Link
+            to="/accounts"
+            className="shrink-0 rounded-full bg-shell px-3.5 py-1.5 text-xs font-semibold text-ink-primary shadow-2xs transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          >
+            {isEn ? "Check FX rates" : "Tra cứu tỷ giá"}
+          </Link>
         </div>
       ) : null}
     </section>

@@ -11,6 +11,7 @@ import { transactionsRoutes } from "@/features/transactions";
 import { importsRoutes } from "@/features/imports";
 import { budgetsRoutes } from "@/features/budgets";
 import { goalsRoutes } from "@/features/goals";
+import { adminRoutes } from "@/features/admin";
 
 export const router = createBrowserRouter([
   // 0. Trang chủ giới thiệu sản phẩm (public, thuần Frontend)
@@ -51,7 +52,7 @@ export const router = createBrowserRouter([
           // Chỉ dành cho role admin
           {
             element: <RoleRoute role="admin" />,
-            children: [{ path: "/admin", element: <PlaceholderPage title="Quản trị" /> }],
+            children: adminRoutes,
           },
         ],
       },

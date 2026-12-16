@@ -16,6 +16,7 @@ import { navItems } from "@/app/navigation";
 import { Avatar, BrandLogo, ThemeLangControls } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { useAuth } from "@/features/auth";
+import { NotificationBell } from "@/features/notifications";
 
 const NAV_ICON_MAP = {
   "/dashboard": LayoutDashboard,
@@ -112,13 +113,16 @@ export default function AppLayout() {
           className="hidden w-[240px] shrink-0 flex-col justify-between border-r border-border-soft bg-shell px-4 py-6 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto"
         >
           <div className="space-y-8">
-            {/* Thương hiệu */}
-            <Link
-              to="/dashboard"
-              className="inline-flex items-center rounded-2xl px-2 py-1 text-ink-primary transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-            >
-              <BrandLogo size="md" showTagline />
-            </Link>
+            {/* Thương hiệu & chuông thông báo */}
+            <div className="flex items-center justify-between gap-2">
+              <Link
+                to="/dashboard"
+                className="inline-flex items-center rounded-2xl px-2 py-1 text-ink-primary transition-opacity duration-200 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              >
+                <BrandLogo size="md" showTagline />
+              </Link>
+              <NotificationBell variant="icon" />
+            </div>
 
             {/* Menu điều hướng chính */}
             <nav aria-label="Điều hướng chính" className="flex flex-col gap-1.5">
@@ -193,6 +197,7 @@ export default function AppLayout() {
           </div>
 
           <div className="flex items-center gap-2">
+            <NotificationBell variant="icon" />
             <ThemeLangControls variant="compact" />
             <Link
               to="/profile"
