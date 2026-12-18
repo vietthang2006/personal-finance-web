@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, FormError, Input, Modal } from "@/shared/components";
+import { Button, FormError, Input, Modal, MoneyInput } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { BASE_ENTITY_CURRENCY } from "@/shared/lib/fxConversion";
@@ -170,16 +170,14 @@ export default function GoalFormModal({
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
+          <MoneyInput
             label={
               isEn
                 ? `Target amount (${BASE_ENTITY_CURRENCY}) *`
                 : `Số tiền mục tiêu (${BASE_ENTITY_CURRENCY}) *`
             }
             name="target_amount"
-            type="number"
-            min={isEdit && currentSaved > 0 ? String(currentSaved) : "1"}
-            step="any"
+            currency={BASE_ENTITY_CURRENCY}
             placeholder={isEn ? "e.g. 50000000" : "Ví dụ: 50000000"}
             value={form.target_amount}
             onChange={onChange}
@@ -215,7 +213,7 @@ export default function GoalFormModal({
                 ? "Notes on purpose or saving plan…"
                 : "Ghi chú mục đích hoặc kế hoạch tích lũy…"
             }
-            className="rounded-[14px] border border-border-strong/70 bg-surface px-3.5 py-2.5 text-sm text-ink-primary transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-ink-muted hover:border-brand-200 focus:bg-shell focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+            className="rounded-none border border-border bg-surface px-3.5 py-2.5 text-sm text-ink-primary transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-ink-muted hover:border-border-strong focus:bg-shell focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
         </div>
 

@@ -38,7 +38,7 @@ export default function ResetPasswordPage() {
         <p className="text-center text-[13px]">
           <Link
             to="/forgot-password"
-            className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             {t("auth.requestNewLink")}
           </Link>
@@ -97,7 +97,7 @@ export default function ResetPasswordPage() {
   return (
     <form onSubmit={handleSubmit} noValidate>
       <div className="mb-6">
-        <h2 className="text-2xl font-semibold tracking-[-0.015em] text-ink-primary">
+        <h2 className="font-display text-3xl font-bold tracking-[-0.01em] text-ink-primary">
           {t("auth.resetTitle")}
         </h2>
         <p className="mt-1.5 text-[13px] text-ink-muted">

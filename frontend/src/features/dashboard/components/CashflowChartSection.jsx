@@ -3,7 +3,7 @@ import { TrendingUp } from "lucide-react";
 import { Avatar, SegmentedControl } from "@/shared/components";
 import { CashflowAreaChart } from "@/shared/components/charts";
 import { useI18n } from "@/shared/i18n/i18nContext";
-import { formatDate } from "@/shared/lib/formatDate";
+import { formatDate, formatShortDate } from "@/shared/lib/formatDate";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
 
 function ChartSkeleton() {
@@ -14,10 +14,10 @@ function ChartSkeleton() {
       aria-label="Đang tải biểu đồ dòng tiền"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="h-4 w-36 rounded-full skeleton-shimmer" />
-        <div className="h-4 w-44 rounded-full skeleton-shimmer" />
+        <div className="h-4 w-36 rounded-none skeleton-shimmer" />
+        <div className="h-4 w-44 rounded-none skeleton-shimmer" />
       </div>
-      <div className="h-[248px] w-full rounded-2xl skeleton-shimmer" />
+      <div className="h-[248px] w-full rounded-none skeleton-shimmer" />
     </div>
   );
 }
@@ -44,10 +44,8 @@ const CashflowChartSection = memo(function CashflowChartSection({
     for (let i = 0; i < raw.length; i += 1) {
       const pt = raw[i];
       const dateKey = String(pt.date ?? "").slice(0, 10);
-      const dd = dateKey.slice(8, 10);
-      const mm = dateKey.slice(5, 7);
-      const shortLabel = dd && mm ? `${dd}/${mm}` : dateKey;
-      const fullLabel = formatDate(dateKey);
+      const shortLabel = formatShortDate(dateKey, lang);
+      const fullLabel = formatDate(dateKey, lang);
 
       const incomeVal = Number(pt.income_base ?? 0);
       const expenseVal = Number(pt.expense_base ?? 0);
@@ -84,7 +82,7 @@ const CashflowChartSection = memo(function CashflowChartSection({
       cumulativePoints: cumulative,
       hasActivity: anyNonZero,
     };
-  }, [dailyCashflow]);
+  }, [dailyCashflow, lang]);
 
   const rangeLabel =
     period?.start_date && period?.end_date

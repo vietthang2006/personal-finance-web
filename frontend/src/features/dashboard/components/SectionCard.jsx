@@ -15,17 +15,19 @@ export function SectionCard({
   return (
     <Card
       as="section"
-      tint="default"
+      tint="raised"
       padding="none"
       className={["flex flex-col", className].filter(Boolean).join(" ")}
     >
-      <header className="flex items-start justify-between gap-3 px-6 pt-5 pb-3">
+      <header className="flex items-start justify-between gap-3 border-b border-border-soft bg-surface-subtle px-5 py-4 sm:px-6">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-semibold tracking-[-0.01em] text-ink-primary">
+          <h2 className="truncate text-base font-semibold tracking-[-0.01em] text-ink-primary sm:text-lg">
             {title}
           </h2>
           {subtitle ? (
-            <p className="mt-0.5 truncate text-[13px] text-ink-muted">{subtitle}</p>
+            <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-[13px]">
+              {subtitle}
+            </p>
           ) : null}
         </div>
 
@@ -34,7 +36,7 @@ export function SectionCard({
         ) : actionLabel && actionTo ? (
           <Link
             to={actionTo}
-            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-brand-700 transition-colors duration-200 hover:bg-brand-100/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-[8px] border border-border bg-shell px-3 text-xs font-semibold text-brand-700 transition-colors duration-200 hover:border-border-strong hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             <span>{actionLabel}</span>
             <ChevronRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
@@ -42,7 +44,7 @@ export function SectionCard({
         ) : null}
       </header>
 
-      <div className="flex flex-1 flex-col">{children}</div>
+      <div className="flex flex-1 flex-col pt-3">{children}</div>
     </Card>
   );
 }
@@ -57,7 +59,7 @@ export function SectionErrorBlock({ message, onRetry }) {
     >
       <div className="flex min-w-0 items-start gap-3">
         <span
-          className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-danger-bg text-danger"
+          className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-none border border-danger-border bg-danger-bg text-danger"
           aria-hidden="true"
         >
           <AlertTriangle className="size-4" strokeWidth={1.75} />

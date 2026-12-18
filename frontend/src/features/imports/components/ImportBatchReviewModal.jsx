@@ -70,7 +70,7 @@ function ValidRowCategoryPicker({
           });
         }}
         aria-label={isEn ? `Category for row ${row.row_number}` : `Danh mục dòng ${row.row_number}`}
-        className="h-8 min-w-36 rounded-full border border-border-strong/70 bg-shell px-3 text-xs text-ink-primary focus:border-brand-600 focus:outline-none disabled:bg-brand-50"
+        className="h-8 min-w-36 rounded-none border border-border bg-shell px-3 text-xs text-ink-primary focus:border-border-focus focus:outline-none disabled:bg-brand-50"
       >
         <option value="">
           {row.kind === "expense"
@@ -107,8 +107,8 @@ function ValidRowCategoryPicker({
             isEn ? `Subcategory for row ${row.row_number}` : `Danh mục con dòng ${row.row_number}`
           }
           className={[
-            "h-8 min-w-36 rounded-full border bg-shell px-3 text-xs text-ink-primary focus:border-brand-600 focus:outline-none disabled:bg-brand-50",
-            !choice?.subcategory_id ? "border-warning" : "border-border-strong/70",
+            "h-8 min-w-36 rounded-none border bg-shell px-3 text-xs text-ink-primary focus:border-border-focus focus:outline-none disabled:bg-brand-50",
+            !choice?.subcategory_id ? "border-warning" : "border-border",
           ].join(" ")}
         >
           <option value="">
@@ -282,31 +282,31 @@ export default function ImportBatchReviewModal({
 
       {!isLoading && !isError && batch && (
         <div className="space-y-4">
-          {/* 3 ô thống kê pastel mint / amber / red */}
+          {/* 3 ô thống kê sắc cạnh 0px */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl bg-income-bg px-4 py-3.5">
+            <div className="rounded-none border border-income-border border-t-2 border-t-income bg-income-bg px-4 py-3.5">
               <p className="text-xs font-medium text-ink-secondary">
                 {isEn ? "Valid (Ready to record)" : "Hợp lệ (Sẵn sàng ghi)"}
               </p>
-              <p className="mt-1 text-2xl font-semibold text-income tabular-nums">
+              <p className="mt-1 text-2xl font-bold text-income tabular-nums">
                 {batch.valid_rows}
               </p>
             </div>
 
-            <div className="rounded-2xl bg-warning-bg px-4 py-3.5">
+            <div className="rounded-none border border-warning-border border-t-2 border-t-warning bg-warning-bg px-4 py-3.5">
               <p className="text-xs font-medium text-ink-secondary">
                 {isEn ? "Duplicate (Skipped)" : "Trùng lặp (Bỏ qua)"}
               </p>
-              <p className="mt-1 text-2xl font-semibold text-warning tabular-nums">
+              <p className="mt-1 text-2xl font-bold text-warning tabular-nums">
                 {batch.duplicate_rows}
               </p>
             </div>
 
-            <div className="rounded-2xl bg-danger-bg px-4 py-3.5">
+            <div className="rounded-none border border-danger-border border-t-2 border-t-danger bg-danger-bg px-4 py-3.5">
               <p className="text-xs font-medium text-ink-secondary">
                 {isEn ? "Format errors" : "Lỗi định dạng"}
               </p>
-              <p className="mt-1 text-2xl font-semibold text-danger tabular-nums">
+              <p className="mt-1 text-2xl font-bold text-danger tabular-nums">
                 {batch.invalid_rows}
               </p>
             </div>
@@ -355,7 +355,7 @@ export default function ImportBatchReviewModal({
               }
             />
           ) : (
-            <div className="max-h-96 overflow-auto rounded-2xl bg-surface">
+            <div className="max-h-96 overflow-auto rounded-none border border-border-soft bg-surface">
               <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 z-10 bg-surface text-xs font-medium text-ink-muted">
                   <tr>

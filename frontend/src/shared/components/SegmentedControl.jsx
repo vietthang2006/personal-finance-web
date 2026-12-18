@@ -16,7 +16,7 @@ export default function SegmentedControl({
       role="group"
       aria-label={ariaLabel}
       className={[
-        "inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-brand-50 p-1",
+        "inline-flex max-w-full flex-wrap items-center gap-1 rounded-[12px] border border-border bg-surface-2 p-1",
         className,
       ]
         .filter(Boolean)
@@ -31,13 +31,15 @@ export default function SegmentedControl({
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
             className={[
-              "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-medium",
-              "transition-[background-color,color,box-shadow] duration-200",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+              "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] font-semibold",
+              "transition-[background-color,color,box-shadow,border-color,transform] duration-150 active:scale-[0.98]",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
               btnSize,
               active
-                ? "bg-brand-600 text-white shadow-xs"
-                : "text-ink-secondary hover:bg-shell/80 hover:text-ink-primary",
+                ? "bg-surface-1 text-ink-primary shadow-xs ring-1 ring-border"
+                : opt.muted
+                  ? "text-ink-muted/60 hover:bg-surface-hover/70 hover:text-ink-secondary"
+                  : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
             ].join(" ")}
           >
             <span>{opt.label}</span>
@@ -46,8 +48,8 @@ export default function SegmentedControl({
                 className={[
                   "rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums leading-none",
                   active
-                    ? "bg-white/20 text-white"
-                    : "bg-brand-100/80 text-brand-700",
+                    ? "bg-brand-soft text-brand"
+                    : "bg-surface-3 text-ink-muted",
                 ].join(" ")}
               >
                 {opt.count}

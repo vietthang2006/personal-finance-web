@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -16,20 +14,24 @@ import {
 } from "lucide-react";
 import { useAccounts } from "@/features/accounts";
 import {
-  Avatar,
   Badge,
   Button,
   Card,
   EmptyState,
   ErrorState,
+  Money,
+  PageContainer,
+  PageHeader,
+  RowActionsMenu,
   SegmentedControl,
   Select,
   Spinner,
 } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
-import { formatDate } from "@/shared/lib/formatDate";
-import { formatMoney } from "@/shared/lib/formatMoney";
+import { getCategoryVisual } from "@/shared/lib/categoryColors";
+import { translateCategoryName } from "@/shared/lib/categoryLabels";
+import { formatDate, toISODate } from "@/shared/lib/formatDate";
 import CategoriesTab from "../components/CategoriesTab";
 import DeleteTransactionModal from "../components/DeleteTransactionModal";
 import DeleteTransactionsBulkModal from "../components/DeleteTransactionsBulkModal";
@@ -72,6 +74,7 @@ const URL_DEFAULTS = {
 export default function TransactionsPage() {
   const { t, lang } = useI18n();
   const isEn = lang === "en";
+  const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters, resetFilters] = useUrlFilters(URL_DEFAULTS);
   const activeTab = TABS.some((t) => t.id === filters.tab)
     ? filters.tab
@@ -79,6 +82,17 @@ export default function TransactionsPage() {
   const page = Math.max(1, Number(filters.page) || 1);
 
   const [formState, setFormState] = useState(null); // null | { transaction: tx | null }
+  const isNewFromUrl = searchParams.get("action") === "new";
+  const effectiveFormState = formState ?? (isNewFromUrl ? { transaction: null } : null);
+
+  function closeFormModal() {
+    setFormState(null);
+    if (isNewFromUrl) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("action");
+      setSearchParams(next, { replace: true });
+    }
+  }
   const [viewingTx, setViewingTx] = useState(null);
   const [detailTx, setDetailTx] = useState(null);
   const [deletingTx, setDeletingTx] = useState(null);
@@ -179,48 +193,35 @@ export default function TransactionsPage() {
   );
 
   return (
-    <section className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
-            {t("transactions.title")}
-          </h1>
-          <p className="mt-1 text-[13px] text-ink-muted">
-            {t("transactions.subtitle")}
-          </p>
-        </div>
-
-        {activeTab === "transactions" && (
-          <div className="flex flex-wrap items-center gap-2.5">
+    <PageContainer>
+      <PageHeader
+        title={t("transactions.title")}
+        subtitle={t("transactions.subtitle")}
+        actions={
+          activeTab === "transactions" ? (
             <Link
               to="/imports"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-50 px-4 text-sm font-semibold text-brand-700 transition-colors duration-200 hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-border bg-surface-2 px-4 text-sm font-semibold text-ink-primary transition-colors hover:border-border-strong hover:bg-surface-hover"
             >
-              <FileUp className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              <FileUp className="size-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
               <span>{t("nav.imports")}</span>
             </Link>
-            <Button onClick={() => setFormState({ transaction: null })}>
-              <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-              <span>{t("transactions.addTx")}</span>
-            </Button>
-          </div>
-        )}
-      </header>
-
-      {/* Điều hướng 4 tab dạng SegmentedControl */}
-      <div>
-        <SegmentedControl
-          ariaLabel={t("transactions.title")}
-          options={[
-            { value: "transactions", label: t("transactions.tabTransactions") },
-            { value: "transfers", label: t("transactions.tabTransfers") },
-            { value: "categories", label: t("transactions.tabCategories") },
-            { value: "tags", label: t("transactions.tabTags") },
-          ]}
-          value={activeTab}
-          onChange={(tabId) => setFilters({ tab: tabId })}
-        />
-      </div>
+          ) : null
+        }
+        tabs={
+          <SegmentedControl
+            ariaLabel={t("transactions.title")}
+            options={[
+              { value: "transactions", label: t("transactions.tabTransactions") },
+              { value: "transfers", label: t("transactions.tabTransfers") },
+              { value: "categories", label: t("transactions.tabCategories") },
+              { value: "tags", label: t("transactions.tabTags") },
+            ]}
+            value={activeTab}
+            onChange={(tabId) => setFilters({ tab: tabId })}
+          />
+        }
+      />
 
       {/* Tab 1: Giao dịch Thu / Chi */}
       {activeTab === "transactions" && (
@@ -304,7 +305,7 @@ export default function TransactionsPage() {
                   onChange={(e) =>
                     setFilters({ from_date: e.target.value, page: "1" })
                   }
-                  className="h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary transition-colors hover:border-brand-200 focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+                  className="h-9 rounded-[10px] border border-border bg-surface-2 px-3.5 text-xs text-ink-primary transition-colors hover:border-border-strong focus:border-border-focus focus:bg-surface-1 focus:outline-none focus:ring-2 focus:ring-brand/20"
                 />
               </div>
 
@@ -322,8 +323,42 @@ export default function TransactionsPage() {
                   onChange={(e) =>
                     setFilters({ to_date: e.target.value, page: "1" })
                   }
-                  className="h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary transition-colors hover:border-brand-200 focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+                  className="h-9 rounded-[10px] border border-border bg-surface-2 px-3.5 text-xs text-ink-primary transition-colors hover:border-border-strong focus:border-border-focus focus:bg-surface-1 focus:outline-none focus:ring-2 focus:ring-brand/20"
                 />
+              </div>
+
+              {/* Quick date presets */}
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const now = new Date();
+                    const start = new Date(now.getFullYear(), now.getMonth(), 1);
+                    setFilters({
+                      from_date: toISODate(start),
+                      to_date: toISODate(now),
+                      page: "1",
+                    });
+                  }}
+                >
+                  {isEn ? "This month" : "Tháng này"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    const now = new Date();
+                    const start = new Date(now.getTime() - 29 * 86400000);
+                    setFilters({
+                      from_date: toISODate(start),
+                      to_date: toISODate(now),
+                      page: "1",
+                    });
+                  }}
+                >
+                  {isEn ? "Last 30d" : "30 ngày"}
+                </Button>
               </div>
 
               {hasTxFilters && (
@@ -443,29 +478,48 @@ export default function TransactionsPage() {
                       const isExpense = tx.kind === "expense";
                       const isLockedSource =
                         tx.source === "goal" || tx.source === "loan";
-                      const TypeIcon = isExpense ? ArrowUpRight : ArrowDownLeft;
+                      const rawCatName = cat?.name
+                        ? translateCategoryName(cat.name, cat.code, lang)
+                        : null;
                       const categoryLabel =
-                        cat?.name ??
+                        rawCatName ??
                         (isExpense
                           ? isEn
                             ? "Expense"
-                            : "Chi tiêu"
+                            : "Giao dịch chi"
                           : isEn
                             ? "Income"
-                            : "Thu nhập");
+                            : "Giao dịch thu");
+                      const catVisual = getCategoryVisual(cat?.name || categoryLabel);
+                      const CatIcon = catVisual.Icon;
                       const merchantText = tx.merchant?.trim() || "";
+                      const noteText = tx.description?.trim() || "";
+                      const primaryTitle = merchantText || noteText || categoryLabel;
+                      const showCategoryChip = primaryTitle !== categoryLabel || Boolean(rawCatName);
+                      const lockedReason =
+                        tx.source === "goal"
+                          ? isEn
+                            ? "Linked to a Savings Goal — manage or cancel the contribution from Savings Goals."
+                            : "Giao dịch thuộc Mục tiêu tiết kiệm — hãy quản lý hoặc hủy trong trang Mục tiêu."
+                          : isEn
+                            ? "Linked to a Loan — cannot be deleted directly from transactions."
+                            : "Giao dịch liên kết Khoản vay — không thể xóa trực tiếp tại đây.";
 
                       const isSelected = selectedIdSet.has(tx.id);
 
                       return (
                         <tr
                           key={tx.id}
+                          onClick={() => setViewingTx(tx)}
                           className={[
-                            "transition-colors duration-200",
-                            isSelected ? "bg-brand-50/50 hover:bg-brand-50/80" : "hover:bg-shell",
+                            "cursor-pointer transition-colors duration-150",
+                            isSelected ? "bg-brand-50/50 hover:bg-brand-50/80" : "hover:bg-surface-subtle",
                           ].join(" ")}
                         >
-                          <td className="w-11 py-3.5 pl-5 pr-2">
+                          <td
+                            className="w-11 py-3.5 pl-5 pr-2"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <input
                               type="checkbox"
                               checked={isSelected}
@@ -473,14 +527,12 @@ export default function TransactionsPage() {
                               onChange={() => toggleSelectRow(tx.id)}
                               aria-label={
                                 isEn
-                                  ? `Select transaction ${categoryLabel}`
-                                  : `Chọn giao dịch ${categoryLabel}`
+                                  ? `Select transaction ${primaryTitle}`
+                                  : `Chọn giao dịch ${primaryTitle}`
                               }
                               title={
                                 isLockedSource
-                                  ? isEn
-                                    ? "Transactions linked to a Goal or Loan cannot be deleted directly"
-                                    : "Giao dịch liên kết Mục tiêu / Khoản vay không thể xóa trực tiếp"
+                                  ? lockedReason
                                   : isEn
                                     ? "Select transaction"
                                     : "Chọn giao dịch"
@@ -490,45 +542,59 @@ export default function TransactionsPage() {
                           </td>
                           <td className="px-4 py-3.5">
                             <div className="flex min-w-0 items-center gap-3.5">
-                              <Avatar
-                                icon={<TypeIcon strokeWidth={1.85} />}
-                                tone={isExpense ? "expense" : "income"}
-                                size="md"
-                              />
+                              <span
+                                style={{
+                                  backgroundColor: catVisual.bg,
+                                  borderColor: catVisual.border,
+                                  color: catVisual.hex,
+                                }}
+                                className="flex size-10 shrink-0 items-center justify-center rounded-[12px] border"
+                                aria-hidden="true"
+                              >
+                                <CatIcon className="size-4.5" strokeWidth={1.9} />
+                              </span>
                               <div className="min-w-0">
                                 <p className="truncate font-semibold text-ink-primary">
-                                  {categoryLabel}
+                                  {primaryTitle}
                                 </p>
-                                {(merchantText || tx.source !== "manual") && (
-                                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
-                                    {merchantText && (
-                                      <span className="truncate">{merchantText}</span>
-                                    )}
-                                    <span className="md:hidden">
-                                      {merchantText ? "· " : ""}
-                                      {acc?.name ?? tx.account_id}
+                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-secondary">
+                                  {showCategoryChip && (
+                                    <Badge variant="neutral" size="sm">
+                                      {categoryLabel}
+                                    </Badge>
+                                  )}
+                                  {merchantText && noteText && (
+                                    <span className="max-w-[220px] truncate text-ink-muted">
+                                      {noteText}
                                     </span>
-                                    <span className="sm:hidden tabular-nums">
-                                      · {formatDate(tx.transaction_date)}
-                                    </span>
-                                    {tx.source !== "manual" && (
-                                      <Badge
-                                        variant="neutral"
-                                        icon={isLockedSource ? <Lock strokeWidth={1.8} /> : null}
+                                  )}
+                                  <span className="md:hidden text-ink-muted">
+                                    · {acc?.name ?? tx.account_id}
+                                  </span>
+                                  <span className="sm:hidden text-ink-muted tabular-nums">
+                                    · {formatDate(tx.transaction_date)}
+                                  </span>
+                                  {tx.source !== "manual" && (
+                                    isLockedSource ? (
+                                      <Link
+                                        to="/goals"
+                                        onClick={(e) => e.stopPropagation()}
+                                        title={lockedReason}
+                                        className="inline-flex items-center gap-1 rounded-full border border-brand-border bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand hover:underline"
                                       >
+                                        <Lock className="size-3" strokeWidth={2} />
+                                        <span>
+                                          {getSourceLabel(tx.source, isEn)} ·{" "}
+                                          {isEn ? "Open Goals" : "Mở Mục tiêu"}
+                                        </span>
+                                      </Link>
+                                    ) : (
+                                      <Badge variant="neutral" size="sm">
                                         {getSourceLabel(tx.source, isEn)}
                                       </Badge>
-                                    )}
-                                  </div>
-                                )}
-                                {!merchantText && tx.source === "manual" && (
-                                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted md:hidden">
-                                    <span>{acc?.name ?? tx.account_id}</span>
-                                    <span className="sm:hidden tabular-nums">
-                                      · {formatDate(tx.transaction_date)}
-                                    </span>
-                                  </div>
-                                )}
+                                    )
+                                  )}
+                                </div>
                               </div>
                             </div>
                           </td>
@@ -537,78 +603,60 @@ export default function TransactionsPage() {
                             {acc?.name ?? tx.account_id}
                           </td>
 
-                          <td className="hidden whitespace-nowrap px-4 py-3.5 text-[13px] text-ink-muted tabular-nums sm:table-cell">
+                          <td className="hidden whitespace-nowrap px-4 py-3.5 text-[13px] text-ink-secondary tabular-nums sm:table-cell">
                             {formatDate(tx.transaction_date)}
                           </td>
 
                           <td className="whitespace-nowrap px-4 py-3.5 text-right">
-                            <p
-                              className={[
-                                "text-[15px] font-semibold tabular-nums",
-                                isExpense ? "text-expense" : "text-income",
-                              ].join(" ")}
-                            >
-                              {isExpense ? "−" : "+"}
-                              {formatMoney(tx.amount, acc?.currency_code ?? "VND")}
-                            </p>
-                            <p className="mt-0.5 text-xs text-ink-muted">
-                              {isExpense
-                                ? isEn
-                                  ? "Expense"
-                                  : "Chi tiêu"
-                                : isEn
-                                  ? "Income"
-                                  : "Thu nhập"}
-                            </p>
+                            <Money
+                              value={isExpense ? -Math.abs(Number(tx.amount)) : Math.abs(Number(tx.amount))}
+                              currency={acc?.currency_code ?? "VND"}
+                              showSign
+                              signedColor
+                              className="text-[15px] font-semibold"
+                            />
                           </td>
 
-                          <td className="whitespace-nowrap px-5 py-3.5 text-right">
-                            <div className="inline-flex items-center justify-end gap-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setViewingTx(tx)}
-                                aria-label={isEn ? "Transaction details" : "Chi tiết giao dịch"}
-                                title={isEn ? "Transaction details" : "Chi tiết giao dịch"}
-                              >
-                                <Eye className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                                <span className="hidden xl:inline">{isEn ? "Details" : "Chi tiết"}</span>
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setDetailTx(tx)}
-                                aria-label={isEn ? "Receipts and tags" : "Hóa đơn và nhãn"}
-                                title={isEn ? "Receipts / Tags" : "Hóa đơn / Nhãn"}
-                              >
-                                <Paperclip className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                                <span className="hidden xl:inline">{isEn ? "Receipts" : "Hóa đơn"}</span>
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setFormState({ transaction: tx })}
-                                aria-label={isEn ? "Edit transaction" : "Sửa giao dịch"}
-                                title={isEn ? "Edit" : "Sửa"}
-                              >
-                                <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                                <span className="hidden xl:inline">{isEn ? "Edit" : "Sửa"}</span>
-                              </Button>
-                              <Button
-                                variant="danger-subtle"
-                                size="sm"
-                                disabled={isLockedSource}
-                                aria-label="Xóa giao dịch"
-                                title={
-                                  isLockedSource
-                                    ? "Giao dịch liên kết Mục tiêu / Khoản vay không thể xóa trực tiếp"
-                                    : "Xóa giao dịch"
-                                }
-                                onClick={() => setDeletingTx(tx)}
-                              >
-                                <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                              </Button>
-                            </div>
+                          <td
+                            className="whitespace-nowrap px-5 py-3.5 text-right"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <RowActionsMenu
+                              ariaLabel={
+                                isEn
+                                  ? `Actions for ${primaryTitle}`
+                                  : `Thao tác cho ${primaryTitle}`
+                              }
+                              items={[
+                                {
+                                  key: "details",
+                                  label: isEn ? "View details" : "Xem chi tiết",
+                                  icon: Eye,
+                                  onClick: () => setViewingTx(tx),
+                                },
+                                {
+                                  key: "receipts",
+                                  label: isEn ? "Receipts & tags" : "Hóa đơn & nhãn",
+                                  icon: Paperclip,
+                                  onClick: () => setDetailTx(tx),
+                                },
+                                {
+                                  key: "edit",
+                                  label: isEn ? "Edit transaction" : "Chỉnh sửa",
+                                  icon: Pencil,
+                                  onClick: () => setFormState({ transaction: tx }),
+                                },
+                                {
+                                  key: "delete",
+                                  label: isEn ? "Delete" : "Xóa giao dịch",
+                                  icon: Trash2,
+                                  danger: true,
+                                  disabled: isLockedSource,
+                                  title: isLockedSource ? lockedReason : undefined,
+                                  onClick: () => setDeletingTx(tx),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       );
@@ -655,11 +703,11 @@ export default function TransactionsPage() {
       {activeTab === "categories" && <CategoriesTab />}
       {activeTab === "tags" && <TagsTab />}
 
-      {formState && (
+      {effectiveFormState && (
         <TransactionFormModal
-          transaction={formState.transaction}
+          transaction={effectiveFormState.transaction}
           accounts={accounts}
-          onClose={() => setFormState(null)}
+          onClose={closeFormModal}
         />
       )}
 
@@ -703,6 +751,6 @@ export default function TransactionsPage() {
           }}
         />
       )}
-    </section>
+    </PageContainer>
   );
 }

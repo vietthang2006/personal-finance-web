@@ -20,13 +20,13 @@ function GoalsSkeleton() {
       aria-label="Đang tải mục tiêu tiết kiệm"
     >
       {[0, 1, 2].map((idx) => (
-        <div key={idx} className="space-y-2.5 rounded-2xl bg-shell/80 p-4">
+        <div key={idx} className="space-y-2.5 rounded-none border border-border-soft bg-surface/60 p-4">
           <div className="flex justify-between gap-2">
-            <div className="h-4 w-36 rounded-full skeleton-shimmer" />
-            <div className="h-4 w-12 rounded-full skeleton-shimmer" />
+            <div className="h-4 w-36 rounded-none skeleton-shimmer" />
+            <div className="h-4 w-12 rounded-none skeleton-shimmer" />
           </div>
-          <div className="h-2 w-full rounded-full skeleton-shimmer" />
-          <div className="h-3 w-44 rounded-full skeleton-shimmer" />
+          <div className="h-2 w-full rounded-none skeleton-shimmer" />
+          <div className="h-3 w-44 rounded-none skeleton-shimmer" />
         </div>
       ))}
     </div>
@@ -105,7 +105,7 @@ const SavingsGoalsSection = memo(function SavingsGoalsSection({
           </p>
           <Link
             to="/goals"
-            className="mt-4 inline-flex h-9 items-center justify-center rounded-full bg-brand-gradient px-4 text-[13px] font-semibold text-white shadow-glow transition-[background-color,box-shadow] duration-200 hover:bg-brand-gradient-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="mt-4 inline-flex h-9 items-center justify-center rounded-[10px] border border-[#2FE3AC]/35 bg-brand-gradient px-4 text-[13px] font-semibold text-white shadow-glow transition-[background-color,box-shadow] duration-200 hover:bg-brand-gradient-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             {isEn ? "Create goal" : "Tạo mục tiêu"}
           </Link>
@@ -119,7 +119,7 @@ const SavingsGoalsSection = memo(function SavingsGoalsSection({
             return (
               <li
                 key={goal.id}
-                className="space-y-2.5 rounded-2xl bg-shell p-4"
+                className="space-y-2.5 rounded-none border border-border-soft bg-surface/55 p-4"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">

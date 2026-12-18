@@ -1,11 +1,7 @@
 import { useState } from "react";
 import {
   Building2,
-  CheckCircle2,
   EyeOff,
-  FileSpreadsheet,
-  Laptop,
-  Lock,
   ShieldCheck,
 } from "lucide-react";
 import { useI18n } from "@/shared/i18n/i18nContext";
@@ -15,90 +11,176 @@ const BANKS = [
     id: "vcb",
     name: "Vietcombank",
     short: "VCB",
-    accent: "bg-income-bg text-income border-income-border",
     sampleFile: "VCB_SaoKe_Thang11.xlsx",
     rawAccount: "STK: 1029384756 · NGUYEN VAN A",
     rawId: "CIF/CCCD: 001204008912",
-    cleanTx: "29/11/2026 · −125.000 ₫ · Highlands Coffee",
-  },
-  {
-    id: "mb",
-    name: "MB Bank",
-    short: "MB",
-    accent: "bg-brand-50 text-brand-700 border-brand-border",
-    sampleFile: "MBBank_LichSuGD_112026.xlsx",
-    rawAccount: "STK: 0981234567 · TRAN THI B",
-    rawId: "CCCD: 034099004512",
-    cleanTx: "28/11/2026 · +18.500.000 ₫ · Lương tháng 11",
+    cleanTx: "29/11/2026 · −125.000\u00A0₫ · Highlands Coffee",
   },
   {
     id: "tcb",
     name: "Techcombank",
     short: "TCB",
-    accent: "bg-danger-bg text-danger border-danger-border",
-    sampleFile: "TCB_Statement_Nov2026.csv",
+    sampleFile: "TCB_Statement_Nov2026.xlsx",
     rawAccount: "STK: 190366778899 · LE VAN C",
     rawId: "Branch: Hà Nội · ID: 079201***",
-    cleanTx: "27/11/2026 · −480.000 ₫ · WinMart Siêu thị",
+    cleanTx: "27/11/2026 · −480.000\u00A0₫ · WinMart Siêu thị",
   },
   {
     id: "bidv",
     name: "BIDV",
     short: "BIDV",
-    accent: "bg-transfer-bg text-transfer border-transfer-border",
     sampleFile: "BIDV_SmartBanking_112026.xlsx",
     rawAccount: "STK: 21510002345678 · PHAM VAN D",
     rawId: "Số thẻ: 9704 18** **** 4321",
-    cleanTx: "26/11/2026 · −65.000 ₫ · GrabBike",
+    cleanTx: "26/11/2026 · −65.000\u00A0₫ · GrabBike",
   },
   {
     id: "vtb",
     name: "VietinBank",
     short: "VTB",
-    accent: "bg-warning-bg text-warning border-warning-border",
     sampleFile: "VietinBank_iPay_SaoKe.xlsx",
     rawAccount: "STK: 108870123456 · HOANG THI E",
     rawId: "Địa chỉ: Q. Cầu Giấy, Hà Nội",
-    cleanTx: "25/11/2026 · −1.200.000 ₫ · Tiền điện EVN",
+    cleanTx: "25/11/2026 · −1.200.000\u00A0₫ · Tiền điện EVN",
   },
 ];
 
 export default function BankPrivacySection() {
   const { lang } = useI18n();
   const isEn = lang === "en";
-  const [selectedBankId, setSelectedBankId] = useState("mb");
+  const [selectedBankId, setSelectedBankId] = useState("vcb");
   const bank = BANKS.find((b) => b.id === selectedBankId) ?? BANKS[0];
+
+  const steps = [
+    {
+      stepLabel: isEn ? "Stage 01 · Your Device" : "Giai đoạn 01 · Trên máy bạn",
+      title: `${bank.short} · ${bank.sampleFile}`,
+      offsetClass: "lg:mt-0",
+      points: [
+        isEn
+          ? `Select Excel/CSV file exported from ${bank.name}.`
+          : `Chọn tệp Excel/CSV tải về từ ngân hàng ${bank.name}.`,
+        isEn
+          ? `Contains sensitive header (${bank.rawAccount}).`
+          : `File gốc còn chứa ${bank.rawAccount}.`,
+      ],
+      preview: (
+        <div className="mt-3 space-y-1.5 border border-danger-border bg-danger-bg/60 p-2.5 text-[11px] text-danger">
+          <div className="flex items-center justify-between gap-2 font-mono">
+            <span className="truncate">{bank.rawAccount}</span>
+            <EyeOff className="size-3.5 shrink-0" />
+          </div>
+          <div className="flex items-center justify-between gap-2 font-mono">
+            <span className="truncate">{bank.rawId}</span>
+            <EyeOff className="size-3.5 shrink-0" />
+          </div>
+        </div>
+      ),
+    },
+    {
+      stepLabel: isEn ? "Stage 02 · Browser Filter" : "Giai đoạn 02 · Lọc tại trình duyệt",
+      title: isEn ? "Client-Side Sanitizer" : "Lọc sạch định danh tại chỗ",
+      offsetClass: "lg:mt-14",
+      scanning: true,
+      points: [
+        isEn
+          ? "Raw bank file is parsed in JavaScript inside your browser first."
+          : "Tệp sao kê gốc được đọc & bóc tách ngay trên trình duyệt của bạn.",
+        isEn
+          ? "Strips Account No., CCCD/ID, cardholder name & bank metadata before staging."
+          : "Loại bỏ Số TK, CCCD, họ tên chủ thẻ & tiêu đề sao kê trước khi tạo bản nháp.",
+      ],
+      preview: (
+        <div className="mt-3 border border-brand-border bg-brand-50 px-3 py-2 text-center font-mono text-[11px] font-semibold text-brand-700">
+          {isEn ? "CLEANED ROWS STAGED 24H FOR REVIEW" : "CHỈ LƯU NHÁP DÒNG SẠCH TRONG 24 GIỜ"}
+        </div>
+      ),
+    },
+    {
+      stepLabel: isEn ? "Stage 03 · Smart Guard" : "Giai đoạn 03 · Chống trùng & Kiểm duyệt",
+      title: isEn ? "Deduplicate & Categorize" : "Rà soát & Gắn danh mục",
+      offsetClass: "lg:mt-6",
+      points: [
+        isEn
+          ? "Detects duplicate rows & neutralizes Excel Formula Injection."
+          : "Tự phát hiện giao dịch trùng & khóa mã độc Formula Injection.",
+        isEn
+          ? "Assign income/expense categories row-by-row before confirming."
+          : "Bạn trực tiếp kiểm tra, chỉnh danh mục từng dòng trước khi lưu.",
+      ],
+      preview: null,
+    },
+    {
+      stepLabel: isEn ? "Stage 04 · Clean Ledger" : "Giai đoạn 04 · Sổ cái tinh gọn",
+      title: isEn ? "Anonymized Cashflow" : "Đồng bộ Ví & Ngân sách",
+      offsetClass: "lg:mt-16",
+      points: [
+        isEn
+          ? "Saves only clean Date, Amount & Note to your private ledger."
+          : "Chỉ ghi nhận Ngày, Số tiền & Nội dung giao dịch tối giản.",
+        isEn
+          ? "Instantly updates Wallets, Monthly Cashflow & Budget gauges."
+          : "Cập nhật tức thì số dư Ví, Biểu đồ dòng tiền & Hạn mức ngân sách.",
+      ],
+      preview: (
+        <div className="mt-3 border border-income-border bg-income-bg/65 px-3 py-2 font-mono text-[11px] font-semibold text-income">
+          {bank.cleanTx}
+        </div>
+      ),
+    },
+  ];
 
   return (
     <section
       id="bank-privacy"
-      className="border-y border-border-soft bg-surface/70 py-16 sm:py-24"
+      className="relative overflow-hidden border-b border-border-soft bg-surface/65 py-16 sm:py-24"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Cụm Tiêu đề & Con số Bảo chứng kiểu "HÀNH TRÌNH SIÊU ỨNG DỤNG MOMO" (Ảnh 4) */}
         <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-income-border bg-income-bg px-3.5 py-1.5 text-xs font-semibold text-income">
-            <ShieldCheck className="size-3.5" strokeWidth={2} aria-hidden="true" />
+          <div className="momo-neon-badge inline-flex items-center gap-2 px-4 py-1.5 text-xs font-bold tracking-[0.14em] uppercase">
+            <ShieldCheck className="size-3.5 text-[#4FF2BF]" strokeWidth={2} aria-hidden="true" />
             <span>
-              {isEn
-                ? "100% Client-Side Statement Processing"
-                : "Xử lý sao kê 100% trực tiếp tại Frontend"}
+              {isEn ? "PRIVACY ARCHITECTURE JOURNEY" : "HÀNH TRÌNH BẢO VỆ SAO KÊ"}
             </span>
           </div>
 
-          <h2 className="mt-4 text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-4xl">
+          <h2 className="font-display mt-4 text-3xl font-bold tracking-[-0.01em] text-ink-primary sm:text-5xl">
             {isEn
-              ? "Import statements from major Vietnamese banks — zero sensitive data sent to server"
-              : "Nhập sao kê nhiều ngân hàng — Dữ liệu nhạy cảm không bao giờ rời khỏi máy bạn"}
+              ? "Multi-Bank Statement Pipeline"
+              : "Luồng Lọc Sao Kê Đa Ngân Hàng"}
           </h2>
 
-          <p className="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
-            {isEn
-              ? "Upload CSV or Excel (.xlsx) statements from Vietcombank, MB Bank, Techcombank, BIDV, or VietinBank. Our browser-side parser strips account numbers, personal IDs, and bank headers locally on your device before you review and confirm clean transactions."
-              : "Hỗ trợ tải tệp sao kê CSV / Excel (.xlsx) từ Vietcombank, MB Bank, Techcombank, BIDV, VietinBank. Toàn bộ bước đọc file và lọc bỏ thông tin cá nhân (Số tài khoản, CCCD, họ tên chủ thẻ, tiêu đề ngân hàng) được thực hiện thủ công ngay tại trình duyệt — tuyệt đối không đưa file gốc hay dữ liệu nhạy cảm về Backend và DB."}
-          </p>
+          {/* 3 Con số Bảo chứng chính xác theo hành vi thực tế */}
+          <div className="mt-8 grid grid-cols-1 gap-6 border-y border-border-soft py-6 sm:grid-cols-3">
+            <div>
+              <p className="text-3xl font-extrabold tracking-tight text-brand-700 tabular-nums sm:text-4xl">
+                4 {isEn ? "Banks + CSV" : "Ngân hàng + CSV"}
+              </p>
+              <p className="mt-1 text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+                {isEn ? "VCB · TCB · BIDV · VIETINBANK" : "VCB · TCB · BIDV · VIETINBANK"}
+              </p>
+            </div>
+            <div>
+              <p className="text-3xl font-extrabold tracking-tight text-income tabular-nums sm:text-4xl">
+                {isEn ? "Browser Parse" : "Lọc tại chỗ"}
+              </p>
+              <p className="mt-1 text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+                {isEn ? "RAW FILE STRIPPED LOCALLY" : "TÁCH BỎ ĐỊNH DANH TẠI TRÌNH DUYỆT"}
+              </p>
+            </div>
+            <div>
+              <p className="text-3xl font-extrabold tracking-tight text-brand-700 tabular-nums sm:text-4xl">
+                24h {isEn ? "Drafts" : "Lưu nháp"}
+              </p>
+              <p className="mt-1 text-xs font-semibold tracking-wider text-ink-secondary uppercase">
+                {isEn ? "CLEANED ROWS EXPIRE AUTOMATICALLY" : "DÒNG SẠCH TỰ HỦY NẾU CHƯA XÁC NHẬN"}
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* Thanh chọn ngân hàng tương tác */}
+        {/* Các nút bấm tương tác chọn Ngân hàng (bo góc kiểu nút MoMo) */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
           {BANKS.map((item) => {
             const active = item.id === selectedBankId;
@@ -108,10 +190,10 @@ export default function BankPrivacySection() {
                 type="button"
                 onClick={() => setSelectedBankId(item.id)}
                 className={[
-                  "inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-all duration-200",
+                  "inline-flex cursor-pointer items-center gap-2 rounded-[10px] border px-4 py-2 text-xs font-semibold transition-all duration-200",
                   active
-                    ? "border-brand-600 bg-brand-gradient text-white shadow-glow"
-                    : "border-border-soft bg-shell text-ink-secondary hover:border-brand-200 hover:text-ink-primary",
+                    ? "border-[#2FE3AC]/50 bg-brand-gradient text-white shadow-glow"
+                    : "border-border bg-shell text-ink-secondary hover:border-border-strong hover:text-ink-primary",
                 ].join(" ")}
               >
                 <Building2 className="size-3.5" strokeWidth={1.85} aria-hidden="true" />
@@ -121,168 +203,70 @@ export default function BankPrivacySection() {
           })}
         </div>
 
-        {/* Sơ đồ luồng xử lý động 3 bước */}
-        <div className="mt-10 grid grid-cols-1 items-stretch gap-5 lg:grid-cols-11">
-          {/* Bước 1: File gốc trên máy người dùng */}
-          <div className="flex flex-col justify-between rounded-[24px] border border-border-soft bg-shell p-5 shadow-card lg:col-span-3">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink-secondary">
-                  <FileSpreadsheet className="size-3.5 text-brand-700" />
-                  {isEn ? "Step 1 · Your Device" : "Bước 1 · Trên máy bạn"}
-                </span>
-                <span
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${bank.accent}`}
-                >
-                  {bank.short}
-                </span>
-              </div>
-
-              <h3 className="mt-3 text-base font-semibold text-ink-primary">
-                {isEn ? "Raw Bank Statement" : "File sao kê ngân hàng gốc"}
-              </h3>
-              <p className="mt-1 font-mono text-xs text-ink-muted">
-                {bank.sampleFile}
-              </p>
-
-              <div className="mt-4 space-y-2 rounded-2xl bg-surface p-3 text-xs">
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-danger-bg/70 px-2.5 py-1.5 text-danger">
-                  <span className="truncate font-mono text-[11px]">{bank.rawAccount}</span>
-                  <EyeOff className="size-3.5 shrink-0" />
-                </div>
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-danger-bg/70 px-2.5 py-1.5 text-danger">
-                  <span className="truncate font-mono text-[11px]">{bank.rawId}</span>
-                  <EyeOff className="size-3.5 shrink-0" />
-                </div>
-                <div className="rounded-xl bg-shell px-2.5 py-1.5 text-[11px] text-ink-primary">
-                  {bank.cleanTx}
-                </div>
-              </div>
-            </div>
-
-            <p className="mt-4 text-[11px] text-ink-muted">
-              {isEn
-                ? "Contains private account & identity headers."
-                : "Chứa số tài khoản, CCCD và thông tin chủ thẻ."}
-            </p>
-          </div>
-
-          {/* Mũi tên dòng chảy động 1 */}
-          <div
+        {/* Sơ đồ Thẻ 2 Tầng Vuông 0px xếp Zig-Zag nối dây đứt nét động (theo đúng Ảnh 4 MoMo) */}
+        <div className="relative mt-12">
+          {/* Đường nối đứt nét SVG chạy động phía sau các thẻ trên Desktop */}
+          <svg
             aria-hidden="true"
-            className="hidden items-center justify-center lg:col-span-1 lg:flex"
+            viewBox="0 0 1200 260"
+            fill="none"
+            className="pointer-events-none absolute inset-x-0 top-12 hidden h-64 w-full lg:block"
           >
-            <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-brand-100">
-              <div className="animate-landing-flow h-full w-1/2 rounded-full bg-brand-gradient" />
-            </div>
-          </div>
-
-          {/* Bước 2: Trình duyệt lọc tại chỗ (Hiệu ứng quét động) */}
-          <div className="relative flex flex-col justify-between overflow-hidden rounded-[24px] border-2 border-brand-500/60 bg-shell p-5 shadow-glow lg:col-span-3">
-            {/* Tia quét động */}
-            <div
-              aria-hidden="true"
-              className="animate-landing-scan pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-brand-500/18 to-transparent"
+            <path
+              d="M 140 65 C 260 65, 310 155, 445 155 C 580 155, 630 95, 755 95 C 880 95, 935 170, 1060 170"
+              stroke="var(--color-brand-500)"
+              strokeOpacity="0.55"
+              strokeWidth="2.5"
+              className="animate-dash-flow"
             />
+          </svg>
 
-            <div className="relative z-10">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700">
-                  <Laptop className="size-3.5" />
-                  {isEn ? "Step 2 · Browser Only" : "Bước 2 · Xử lý tại Frontend"}
-                </span>
-                <Lock className="size-4 text-brand-700" aria-hidden="true" />
-              </div>
+          <div className="relative z-10 grid grid-cols-1 items-start gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((step) => (
+              <article
+                key={step.stepLabel}
+                className={[
+                  "relative flex flex-col overflow-hidden rounded-none border border-border bg-shell shadow-card transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-border-strong hover:shadow-card-hover",
+                  step.offsetClass,
+                ].join(" ")}
+              >
+                {step.scanning && (
+                  <div
+                    aria-hidden="true"
+                    className="animate-landing-scan pointer-events-none absolute inset-x-0 top-0 z-20 h-16 bg-gradient-to-b from-transparent via-brand-500/20 to-transparent"
+                  />
+                )}
 
-              <h3 className="mt-3 text-base font-semibold text-ink-primary">
-                {isEn ? "Local Privacy Sanitizer" : "Lọc & Ẩn thông tin tại chỗ"}
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-                {isEn
-                  ? "Parsed 100% in JavaScript inside your browser memory:"
-                  : "Đọc file & chuẩn hóa ngay trong bộ nhớ trình duyệt:"}
-              </p>
-
-              <ul className="mt-3.5 space-y-2 text-xs text-ink-primary">
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-income" />
-                  <span>
-                    {isEn
-                      ? "Drops Account No., CCCD, owner name & bank headers"
-                      : "Loại bỏ hoàn toàn Số TK, CCCD, họ tên & header ngân hàng"}
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-income" />
-                  <span>
-                    {isEn
-                      ? "Extracts only Date, Debit/Credit amount & clean note"
-                      : "Chỉ trích xuất Ngày, Số tiền Thu/Chi & Nội dung giao dịch"}
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-income" />
-                  <span>
-                    {isEn
-                      ? "You review & approve every row before saving"
-                      : "Bạn tự rà soát, gắn danh mục rồi mới xác nhận lưu"}
-                  </span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="relative z-10 mt-4 rounded-xl bg-income-bg px-3 py-2 text-center text-[11px] font-semibold text-income">
-              {isEn
-                ? "Raw file NEVER uploaded to Backend / DB"
-                : "File gốc KHÔNG BAO GIỜ gửi lên BE / DB"}
-            </div>
-          </div>
-
-          {/* Mũi tên dòng chảy động 2 */}
-          <div
-            aria-hidden="true"
-            className="hidden items-center justify-center lg:col-span-1 lg:flex"
-          >
-            <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-income-bg">
-              <div className="animate-landing-flow h-full w-1/2 rounded-full bg-income" />
-            </div>
-          </div>
-
-          {/* Bước 3: Dữ liệu sạch */}
-          <div className="flex flex-col justify-between rounded-[24px] border border-income-border bg-shell p-5 shadow-card lg:col-span-3">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-income-bg px-2.5 py-1 text-[11px] font-semibold text-income">
-                <ShieldCheck className="size-3.5" />
-                {isEn ? "Step 3 · Clean Output" : "Bước 3 · Dữ liệu sạch"}
-              </span>
-
-              <h3 className="mt-3 text-base font-semibold text-ink-primary">
-                {isEn ? "Anonymized Transactions" : "Chỉ lưu giao dịch tối giản"}
-              </h3>
-              <p className="mt-1 text-xs text-ink-secondary">
-                {isEn
-                  ? "Ready for budgets, charts & deduplication:"
-                  : "Sẵn sàng cho biểu đồ, ngân sách & chống trùng:"}
-              </p>
-
-              <div className="mt-4 space-y-2 rounded-2xl bg-surface p-3 text-xs">
-                <div className="flex items-center justify-between text-[11px] text-ink-muted line-through">
-                  <span>{isEn ? "Account No. / CCCD" : "Số TK / CCCD / Chủ thẻ"}</span>
-                  <span className="font-semibold text-income">
-                    {isEn ? "Removed" : "Đã loại bỏ"}
-                  </span>
+                {/* Tầng 1: Dải Header đậm màu Brunswick Green (#0C4137) giống thẻ Hành trình MoMo */}
+                <div className="card-tier-header px-4 py-3.5">
+                  <p className="text-[11px] font-medium text-[#9ED3BF]">
+                    {step.stepLabel}
+                  </p>
+                  <h3 className="mt-0.5 truncate text-base font-bold text-white">
+                    {step.title}
+                  </h3>
                 </div>
-                <div className="rounded-xl border border-income-border bg-income-bg/50 px-3 py-2 font-medium text-ink-primary">
-                  {bank.cleanTx}
-                </div>
-              </div>
-            </div>
 
-            <p className="mt-4 text-[11px] text-ink-muted">
-              {isEn
-                ? "Protected against duplicates & Excel formula injection."
-                : "Tự chống trùng lặp & vô hiệu hóa Formula Injection."}
-            </p>
+                {/* Tầng 2: Thân thẻ vuông sắc nét với gạch đầu dòng mũi tên → */}
+                <div className="flex flex-1 flex-col justify-between p-4">
+                  <ul className="space-y-2.5 text-xs leading-relaxed text-ink-secondary">
+                    {step.points.map((pt) => (
+                      <li key={pt} className="flex items-start gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="font-mono font-bold text-brand-700"
+                        >
+                          →
+                        </span>
+                        <span className="text-ink-primary">{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {step.preview}
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       </div>

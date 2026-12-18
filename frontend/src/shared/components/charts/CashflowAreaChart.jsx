@@ -1,38 +1,47 @@
 import { useId, useState } from "react";
 import { useI18n } from "@/shared/i18n/i18nContext";
-import { formatMoney } from "@/shared/lib/formatMoney";
+import { formatCompactNumber, formatMoney } from "@/shared/lib/formatMoney";
 
-function formatCompactTick(val, currency) {
-  if (val === 0) return "0";
-  const abs = Math.abs(val);
-  if (currency === "VND") {
-    if (abs >= 1_000_000_000) return `${(val / 1_000_000_000).toFixed(1)}tỷ`;
-    if (abs >= 1_000_000) return `${(val / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}tr`;
-    if (abs >= 1_000) return `${Math.round(val / 1_000)}k`;
-    return String(Math.round(val));
+/**
+ * Tính các mốc trục Y chia đều, đẹp mắt (ví dụ: 0, 10M, 20M, 30M thay vì 0 / 8.8 / 18 / 27).
+ */
+function computeNiceScale(maxRaw, tickCount = 4) {
+  if (!Number.isFinite(maxRaw) || maxRaw <= 0) {
+    return { maxY: 1, ticks: [0, 0.5, 1] };
   }
-  if (abs >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000) return `${(val / 1_000).toFixed(1)}k`;
-  return String(Math.round(val));
+  const rawStep = maxRaw / (tickCount - 1);
+  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+  const normalized = rawStep / magnitude;
+
+  let niceNormalized = 10;
+  if (normalized <= 1) niceNormalized = 1;
+  else if (normalized <= 2) niceNormalized = 2;
+  else if (normalized <= 2.5) niceNormalized = 2.5;
+  else if (normalized <= 5) niceNormalized = 5;
+
+  const step = niceNormalized * magnitude;
+  const maxY = Math.ceil(maxRaw / step) * step;
+  const steps = Math.max(2, Math.round(maxY / step));
+  const ticks = [];
+  for (let i = 0; i <= steps; i += 1) {
+    ticks.push(i * step);
+  }
+  return { maxY, ticks };
 }
 
-function buildSmoothPath(points) {
+/**
+ * Đường gấp khúc dạng bậc thang (Step Line) cho dữ liệu tích lũy rời rạc theo ngày,
+ * tránh cảm giác số tiền tăng dần giả tạo giữa các ngày không có giao dịch.
+ */
+function buildStepPath(points) {
   if (points.length === 0) return "";
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
   let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const p0 = points[i];
-    const p1 = points[i + 1];
-    const midX = ((p0.x + p1.x) / 2).toFixed(1);
-    d += ` C ${midX} ${p0.y.toFixed(1)}, ${midX} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+  for (let i = 1; i < points.length; i += 1) {
+    d += ` H ${points[i].x.toFixed(1)} V ${points[i].y.toFixed(1)}`;
   }
   return d;
 }
 
-/**
- * Biểu đồ SVG dòng tiền Thu nhập vs Chi tiêu (hỗ trợ chế độ đường tích lũy & cột theo ngày).
- * Thuần trình bày — chỉ nhận chuỗi điểm dữ liệu đã tính toán sẵn.
- */
 export default function CashflowAreaChart({
   data = [],
   mode = "cumulative", // "cumulative" | "daily"
@@ -45,7 +54,7 @@ export default function CashflowAreaChart({
 
   const width = 680;
   const height = 248;
-  const pad = { top: 18, right: 18, bottom: 34, left: 54 };
+  const pad = { top: 18, right: 18, bottom: 34, left: 60 };
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
@@ -53,13 +62,12 @@ export default function CashflowAreaChart({
     (mx, d) => Math.max(mx, d.incomeValue, d.expenseValue),
     0
   );
-  const maxY = maxRaw > 0 ? maxRaw * 1.14 : 1;
+  const { maxY, ticks } = computeNiceScale(maxRaw, 4);
 
-  const yTicks = [0, 0.33, 0.66, 1].map((ratio) => {
-    const v = maxY * ratio;
-    const y = pad.top + plotH - ratio * plotH;
-    return { v, y };
-  });
+  const yTicks = ticks.map((v) => ({
+    v,
+    y: pad.top + plotH - (v / maxY) * plotH,
+  }));
 
   const count = data.length;
   const xFor = (i) => {
@@ -75,8 +83,8 @@ export default function CashflowAreaChart({
   const incomePoints = data.map((d, i) => ({ x: xFor(i), y: yFor(d.incomeValue) }));
   const expensePoints = data.map((d, i) => ({ x: xFor(i), y: yFor(d.expenseValue) }));
 
-  const incomePath = buildSmoothPath(incomePoints);
-  const expensePath = buildSmoothPath(expensePoints);
+  const incomePath = buildStepPath(incomePoints);
+  const expensePath = buildStepPath(expensePoints);
   const baselineY = pad.top + plotH;
 
   const incomeArea =
@@ -98,31 +106,34 @@ export default function CashflowAreaChart({
       {/* Thanh chú thích + giá trị đang rê chuột */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-4">
-          <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
-            <span className="size-2.5 rounded-full bg-income" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 font-medium text-ink-secondary">
+            <span className="h-0.5 w-4 bg-income" aria-hidden="true" />
             <span>{isEn ? "Income" : "Thu nhập"}</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
-            <span className="size-2.5 rounded-full bg-brand-600" aria-hidden="true" />
+          <span className="inline-flex items-center gap-2 font-medium text-ink-secondary">
+            <span
+              className="h-0.5 w-4 border-t-2 border-dashed border-expense"
+              aria-hidden="true"
+            />
             <span>{isEn ? "Expense" : "Chi tiêu"}</span>
           </span>
         </div>
 
         <div className="min-h-5 text-right tabular-nums" aria-live="polite">
           {activePoint ? (
-            <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-full bg-shell px-3 py-1 text-xs shadow-2xs">
+            <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-none border border-border bg-shell px-3 py-1 text-xs shadow-2xs">
               <strong className="font-semibold text-ink-primary">
                 {activePoint.fullLabel}
               </strong>
               <span className="font-semibold text-income">
-                +{formatMoney(activePoint.incomeDecimal, currency)}
+                +{formatMoney(activePoint.incomeDecimal, currency, lang)}
               </span>
-              <span className="font-semibold text-brand-700">
-                −{formatMoney(activePoint.expenseDecimal, currency)}
+              <span className="font-semibold text-expense">
+                −{formatMoney(activePoint.expenseDecimal, currency, lang)}
               </span>
             </span>
           ) : (
-            <span className="text-ink-muted">
+            <span className="text-[13px] text-ink-muted">
               {isEn
                 ? "Hover over the chart to inspect daily totals"
                 : "Di chuột lên biểu đồ để xem chi tiết từng ngày"}
@@ -131,27 +142,31 @@ export default function CashflowAreaChart({
         </div>
       </div>
 
-      {/* Khung SVG đáp ứng */}
-      <div className="w-full overflow-hidden rounded-2xl bg-shell px-2 py-3">
+      {/* Khung SVG đáp ứng vuông sắc cạnh */}
+      <div className="w-full overflow-hidden rounded-none border border-border-soft bg-shell px-2 py-3">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="h-[228px] w-full select-none sm:h-[248px]"
           role="img"
-          aria-label="Biểu đồ dòng tiền thu nhập và chi tiêu trong tháng"
+          aria-label={
+            isEn
+              ? "Monthly income and expense cashflow chart"
+              : "Biểu đồ dòng tiền thu nhập và chi tiêu trong tháng"
+          }
           onMouseLeave={() => setHoverIdx(null)}
         >
           <defs>
             <linearGradient id={`inc-grad-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#059669" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#059669" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#15C992" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#15C992" stopOpacity="0.01" />
             </linearGradient>
             <linearGradient id={`exp-grad-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6C5CE7" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#6C5CE7" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
-          {/* Lưới ngang & nhãn trục Y */}
+          {/* Lưới ngang & nhãn trục Y chia đều chuẩn Intl compact theo locale */}
           {yTicks.map((t, idx) => (
             <g key={idx}>
               <line
@@ -171,7 +186,7 @@ export default function CashflowAreaChart({
                 fontSize="11"
                 className="tabular-nums"
               >
-                {formatCompactTick(t.v, currency)}
+                {formatCompactNumber(t.v, lang)}
               </text>
             </g>
           ))}
@@ -183,7 +198,7 @@ export default function CashflowAreaChart({
               x2={xFor(hoverIdx)}
               y1={pad.top}
               y2={baselineY}
-              stroke="#C9C1F6"
+              stroke="var(--color-brand-400)"
               strokeDasharray="3 3"
               strokeWidth="1.5"
             />
@@ -197,18 +212,19 @@ export default function CashflowAreaChart({
               <path
                 d={incomePath}
                 fill="none"
-                stroke="#046C4E"
+                stroke="var(--color-income)"
                 strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                strokeLinecap="square"
+                strokeLinejoin="miter"
               />
               <path
                 d={expensePath}
                 fill="none"
-                stroke="#6C5CE7"
+                stroke="var(--color-expense)"
                 strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+                strokeDasharray="6 3"
+                strokeLinecap="butt"
+                strokeLinejoin="miter"
               />
 
               {hoverIdx !== null && (
@@ -217,16 +233,16 @@ export default function CashflowAreaChart({
                     cx={incomePoints[hoverIdx].x}
                     cy={incomePoints[hoverIdx].y}
                     r="5"
-                    fill="#FFFFFF"
-                    stroke="#046C4E"
+                    fill="var(--color-shell)"
+                    stroke="var(--color-income)"
                     strokeWidth="2.5"
                   />
                   <circle
                     cx={expensePoints[hoverIdx].x}
                     cy={expensePoints[hoverIdx].y}
-                    r="5"
-                    fill="#FFFFFF"
-                    stroke="#6C5CE7"
+                    r="4.5"
+                    fill="var(--color-shell)"
+                    stroke="var(--color-expense)"
                     strokeWidth="2.5"
                   />
                 </>
@@ -246,9 +262,9 @@ export default function CashflowAreaChart({
                       y={yFor(d.incomeValue)}
                       width={barW}
                       height={Math.max(3, incH)}
-                      rx={barW / 2}
-                      fill="#046C4E"
-                      opacity={hoverIdx === null || isHover ? 0.92 : 0.4}
+                      rx={0}
+                      fill="var(--color-income)"
+                      opacity={hoverIdx === null || isHover ? 0.94 : 0.38}
                     />
                   )}
                   {expH > 0 && (
@@ -257,9 +273,9 @@ export default function CashflowAreaChart({
                       y={yFor(d.expenseValue)}
                       width={barW}
                       height={Math.max(3, expH)}
-                      rx={barW / 2}
-                      fill="#6C5CE7"
-                      opacity={hoverIdx === null || isHover ? 0.92 : 0.4}
+                      rx={0}
+                      fill="var(--color-expense)"
+                      opacity={hoverIdx === null || isHover ? 0.94 : 0.38}
                     />
                   )}
                 </g>
@@ -277,7 +293,7 @@ export default function CashflowAreaChart({
                 x={xFor(i)}
                 y={height - 10}
                 textAnchor="middle"
-                fill={hoverIdx === i ? "#14122B" : "#646082"}
+                fill={hoverIdx === i ? "var(--color-ink-primary)" : "var(--color-ink-muted)"}
                 fontWeight={hoverIdx === i ? "600" : "400"}
                 fontSize="11"
                 className="tabular-nums"

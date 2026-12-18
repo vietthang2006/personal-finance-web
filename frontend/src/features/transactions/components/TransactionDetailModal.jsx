@@ -164,7 +164,7 @@ export default function TransactionDetailModal({ transaction, onClose }) {
       <FormError message={error} />
 
       {/* Phần Nhãn */}
-      <div className="mb-5 rounded-2xl bg-surface p-5">
+      <div className="mb-5 rounded-none border border-border-soft bg-surface p-5">
         <h3 className="mb-3 text-sm font-semibold text-ink-primary">
           {isEn
             ? `Assigned tags (${txTags.length}/10)`
@@ -183,7 +183,7 @@ export default function TransactionDetailModal({ transaction, onClose }) {
               txTags.map((tag) => (
                 <span
                   key={tag.id}
-                  className="inline-flex items-center gap-2 rounded-full bg-shell px-3 py-1.5 text-xs font-medium text-ink-primary shadow-2xs"
+                  className="inline-flex items-center gap-2 rounded-none border border-border-soft bg-shell px-3 py-1.5 text-xs font-medium text-ink-primary shadow-2xs"
                 >
                   <span
                     className="size-2.5 shrink-0 rounded-full"
@@ -241,7 +241,7 @@ export default function TransactionDetailModal({ transaction, onClose }) {
       </div>
 
       {/* Phần Đính kèm hóa đơn dạng lưới thumbnail bo 16px */}
-      <div className="rounded-2xl bg-surface p-5">
+      <div className="rounded-none border border-border-soft bg-surface p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-ink-primary">
@@ -258,7 +258,7 @@ export default function TransactionDetailModal({ transaction, onClose }) {
 
           <label
             className={[
-              "inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white transition-[background-color,box-shadow] duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600",
+              "inline-flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#2FE3AC]/35 px-4 text-xs font-semibold text-white transition-[background-color,box-shadow] duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-border-focus",
               uploadDisabled
                 ? "cursor-not-allowed bg-brand-600 opacity-55"
                 : "cursor-pointer bg-brand-gradient shadow-glow hover:bg-brand-gradient-hover",
@@ -306,11 +306,11 @@ export default function TransactionDetailModal({ transaction, onClose }) {
               return (
                 <li
                   key={att.id}
-                  className="flex flex-col justify-between gap-3 rounded-2xl bg-shell p-4 shadow-2xs"
+                  className="flex flex-col justify-between gap-3 rounded-none border border-border-soft bg-shell p-4 shadow-2xs"
                 >
                   <div className="flex items-start gap-3">
                     <span
-                      className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700"
+                      className="flex size-12 shrink-0 items-center justify-center rounded-none border border-brand-border bg-brand-50 text-brand-700"
                       aria-hidden="true"
                     >
                       <FileIcon className="size-5" strokeWidth={1.75} />

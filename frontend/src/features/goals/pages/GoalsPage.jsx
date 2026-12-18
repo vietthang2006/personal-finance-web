@@ -1,5 +1,14 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, Plus, Search, Target, X, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  Search,
+  Target,
+  X,
+  XCircle,
+} from "lucide-react";
 import { useAuth } from "@/features/auth";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import {
@@ -7,11 +16,14 @@ import {
   Button,
   EmptyState,
   ErrorState,
+  PageContainer,
+  PageHeader,
   SegmentedControl,
   Spinner,
 } from "@/shared/components";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import { formatPlural } from "@/shared/lib/formatPlural";
 import CancelGoalModal from "../components/CancelGoalModal";
 import GoalCard from "../components/GoalCard";
 import GoalContributeModal from "../components/GoalContributeModal";
@@ -96,6 +108,7 @@ export default function GoalsPage() {
   const [cancellingGoal, setCancellingGoal] = useState(null);
   const [successBanner, setSuccessBanner] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [showCancelled, setShowCancelled] = useState(false);
 
   const queryParams = useMemo(
     () => ({
@@ -185,87 +198,84 @@ export default function GoalsPage() {
 
   function renderGoalGrid(list) {
     return (
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-5">
         {list.map((goal) => renderGoalCard(goal, false))}
       </div>
     );
   }
 
   return (
-    <section className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
-            {isEn ? "Savings Goals" : "Mục tiêu tiết kiệm"}
-          </h1>
-          <p className="mt-1 text-[13px] text-ink-muted">
-            {isEn
-              ? "Plan long-term savings, track monthly target contributions, and fund from wallets."
-              : "Lập kế hoạch tích lũy dài hạn, theo dõi mức cần góp mỗi tháng và trích quỹ từ ví."}
-          </p>
-        </div>
+    <PageContainer as="section" className="space-y-6">
+      <PageHeader
+        title={isEn ? "Goals" : "Mục tiêu"}
+        subtitle={
+          isEn
+            ? "Plan long-term savings, track monthly target contributions, and fund from wallets."
+            : "Lập kế hoạch tích lũy dài hạn, theo dõi mức cần góp mỗi tháng và trích quỹ từ ví."
+        }
+        actions={
+          <Button
+            onClick={() => {
+              setSuccessBanner("");
+              setFormState({ goal: null });
+            }}
+          >
+            <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+            <span>{isEn ? "New goal" : "Tạo mục tiêu mới"}</span>
+          </Button>
+        }
+        tabs={
+          <div className="flex flex-wrap items-center gap-3">
+            <SegmentedControl
+              ariaLabel={isEn ? "Filter goal status" : "Lọc trạng thái mục tiêu"}
+              size="sm"
+              options={statusTabs}
+              value={statusFilter}
+              onChange={(val) => setFilters({ status: val })}
+            />
 
-        <Button
-          onClick={() => {
-            setSuccessBanner("");
-            setFormState({ goal: null });
-          }}
-        >
-          <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-          <span>{isEn ? "New goal" : "Tạo mục tiêu mới"}</span>
-        </Button>
-      </header>
+            <div className="relative w-full sm:w-64">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={isEn ? "Search by goal name…" : "Tra cứu theo tên mục tiêu…"}
+                aria-label={isEn ? "Search by goal name" : "Tra cứu theo tên mục tiêu"}
+                className="h-9 w-full rounded-none border border-border bg-surface pl-9 pr-8 text-[13px] text-ink-primary placeholder:text-ink-muted transition-colors focus:border-border-focus focus:bg-shell focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label={isEn ? "Clear search" : "Xóa từ khóa tìm kiếm"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-0.5 text-ink-muted transition-colors hover:bg-brand-100 hover:text-ink-primary"
+                >
+                  <X className="size-3.5" strokeWidth={2} />
+                </button>
+              )}
+            </div>
+          </div>
+        }
+        meta={
+          <span className="rounded-none border border-border bg-brand-50 px-3.5 py-1.5 text-xs text-ink-secondary">
+            {isEn ? "Default currency:" : "Tiền tệ mặc định:"}{" "}
+            <strong className="font-mono font-semibold text-ink-primary">
+              {currency}
+            </strong>
+          </span>
+        }
+      />
 
       {successBanner && (
-        <p className="rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
+        <p className="rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
           {successBanner}
         </p>
       )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <SegmentedControl
-            ariaLabel={isEn ? "Filter goal status" : "Lọc trạng thái mục tiêu"}
-            size="sm"
-            options={statusTabs}
-            value={statusFilter}
-            onChange={(val) => setFilters({ status: val })}
-          />
-
-          <div className="relative w-full sm:w-64">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isEn ? "Search by goal name…" : "Tra cứu theo tên mục tiêu…"}
-              aria-label={isEn ? "Search by goal name" : "Tra cứu theo tên mục tiêu"}
-              className="h-9 w-full rounded-full border border-border-soft bg-surface pl-9 pr-8 text-[13px] text-ink-primary placeholder:text-ink-muted transition-colors focus:border-border-focus focus:bg-shell focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="Xóa từ khóa tìm kiếm"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-0.5 text-ink-muted transition-colors hover:bg-brand-100 hover:text-ink-primary"
-              >
-                <X className="size-3.5" strokeWidth={2} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <span className="rounded-full bg-brand-50 px-3.5 py-1.5 text-xs text-ink-secondary">
-          {isEn ? "Default currency:" : "Tiền tệ mặc định:"}{" "}
-          <strong className="font-mono font-semibold text-ink-primary">
-            {currency}
-          </strong>
-        </span>
-      </div>
 
       {isLoading && (
         <Spinner label={isEn ? "Loading goals…" : "Đang tải danh sách mục tiêu…"} />
@@ -322,7 +332,7 @@ export default function GoalsPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span
-                  className="flex size-8 items-center justify-center rounded-xl bg-brand-100 text-brand-700"
+                  className="flex size-8 items-center justify-center rounded-none border border-brand-border bg-brand-100 text-brand-700"
                   aria-hidden="true"
                 >
                   <Target className="size-4" strokeWidth={2} />
@@ -339,16 +349,37 @@ export default function GoalsPage() {
                 </div>
               </div>
               <Badge variant="brand">
-                {groupedGoals.active.length} {isEn ? "goals" : "mục tiêu"}
+                {formatPlural(
+                  groupedGoals.active.length,
+                  { enOne: "goal", enOther: "goals", vi: "mục tiêu" },
+                  lang
+                )}
               </Badge>
             </div>
 
             {groupedGoals.active.length > 0 ? (
               renderGoalRow(groupedGoals.active)
             ) : (
-              <p className="rounded-2xl border border-dashed border-border-strong bg-surface/60 px-4 py-4 text-[13px] text-ink-muted">
-                {isEn ? "No active goals yet." : "Chưa có mục tiêu nào đang tích lũy."}
-              </p>
+              <EmptyState
+                icon={<Target className="size-5" strokeWidth={1.75} />}
+                text={
+                  isEn
+                    ? "No active savings goals right now."
+                    : "Chưa có mục tiêu nào đang tích lũy."
+                }
+                action={
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setSuccessBanner("");
+                      setFormState({ goal: null });
+                    }}
+                  >
+                    <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+                    <span>{isEn ? "Create goal" : "Tạo mục tiêu mới"}</span>
+                  </Button>
+                }
+              />
             )}
           </div>
 
@@ -357,7 +388,7 @@ export default function GoalsPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span
-                  className="flex size-8 items-center justify-center rounded-xl bg-income-bg text-income"
+                  className="flex size-8 items-center justify-center rounded-none border border-income-border bg-income-bg text-income"
                   aria-hidden="true"
                 >
                   <CheckCircle2 className="size-4" strokeWidth={2} />
@@ -374,47 +405,71 @@ export default function GoalsPage() {
                 </div>
               </div>
               <Badge variant="income">
-                {groupedGoals.achieved.length} {isEn ? "goals" : "mục tiêu"}
+                {formatPlural(
+                  groupedGoals.achieved.length,
+                  { enOne: "goal", enOther: "goals", vi: "mục tiêu" },
+                  lang
+                )}
               </Badge>
             </div>
 
             {groupedGoals.achieved.length > 0 ? (
               renderGoalRow(groupedGoals.achieved)
             ) : (
-              <p className="rounded-2xl border border-dashed border-border-strong bg-surface/60 px-4 py-4 text-[13px] text-ink-muted">
+              <p className="rounded-none border border-dashed border-border bg-surface/60 px-4 py-4 text-[13px] text-ink-secondary">
                 {isEn ? "No achieved goals yet." : "Chưa có mục tiêu nào đã hoàn thành."}
               </p>
             )}
           </div>
 
-          {/* Hàng 3: Mục tiêu bị hủy */}
+          {/* Hàng 3: Mục tiêu bị hủy (thu gọn mặc định) */}
           {groupedGoals.cancelled.length > 0 && (
-            <div className="space-y-3.5 border-t border-border-soft pt-6">
-              <div className="flex items-center justify-between gap-3">
+            <div className="space-y-3.5 border-t border-border-soft pt-5">
+              <button
+                type="button"
+                onClick={() => setShowCancelled((v) => !v)}
+                aria-expanded={showCancelled}
+                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-none border border-border-soft bg-surface px-4 py-3 text-left transition-colors hover:border-border hover:bg-brand-50/40"
+              >
                 <div className="flex items-center gap-2.5">
                   <span
-                    className="flex size-8 items-center justify-center rounded-xl bg-surface-subtle text-ink-muted"
+                    className="flex size-7 items-center justify-center rounded-none border border-border-soft bg-surface-subtle text-ink-muted"
                     aria-hidden="true"
                   >
                     <XCircle className="size-4" strokeWidth={2} />
                   </span>
                   <div>
-                    <h2 className="text-base font-semibold text-ink-secondary">
-                      {isEn ? "Cancelled" : "Đã hủy"}
+                    <h2 className="text-sm font-semibold text-ink-secondary">
+                      {isEn ? "Cancelled goals" : "Mục tiêu đã hủy"}
                     </h2>
                     <p className="text-xs text-ink-muted">
-                      {isEn
-                        ? "Goals that were discontinued"
-                        : "Các mục tiêu đã ngừng tích lũy"}
+                      {showCancelled
+                        ? isEn
+                          ? "Click to hide discontinued goals"
+                          : "Nhấn để thu gọn các mục tiêu đã ngừng"
+                        : isEn
+                          ? "Collapsed by default — click to view discontinued goals"
+                          : "Thu gọn mặc định — nhấn để xem các mục tiêu đã ngừng"}
                     </p>
                   </div>
                 </div>
-                <Badge variant="neutral">
-                  {groupedGoals.cancelled.length} {isEn ? "goals" : "mục tiêu"}
-                </Badge>
-              </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant="neutral">
+                    {formatPlural(
+                      groupedGoals.cancelled.length,
+                      { enOne: "goal", enOther: "goals", vi: "mục tiêu" },
+                      lang
+                    )}
+                  </Badge>
+                  {showCancelled ? (
+                    <ChevronDown className="size-4 text-ink-muted" aria-hidden="true" />
+                  ) : (
+                    <ChevronRight className="size-4 text-ink-muted" aria-hidden="true" />
+                  )}
+                </div>
+              </button>
 
-              {renderGoalRow(groupedGoals.cancelled)}
+              {showCancelled && renderGoalRow(groupedGoals.cancelled)}
             </div>
           )}
         </div>
@@ -470,6 +525,6 @@ export default function GoalsPage() {
           onClose={() => setCancellingGoal(null)}
         />
       )}
-    </section>
+    </PageContainer>
   );
 }

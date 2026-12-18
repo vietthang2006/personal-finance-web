@@ -25,57 +25,72 @@ export default function SavingsCalculatorWidget() {
   return (
     <section
       id="calculator"
-      className="border-y border-border-soft bg-surface/70 py-16 sm:py-24"
+      className="border-y border-border-soft bg-surface/65 py-16 sm:py-24"
     >
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-[28px] border border-border-soft bg-shell p-6 shadow-shell sm:p-8 lg:p-10">
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+        <div className="overflow-hidden rounded-none border border-border-strong/55 bg-shell shadow-shell">
+          {/* Header Band 2 tầng kiểu MoMo × Brunswick */}
+          <div className="card-tier-header flex flex-wrap items-center justify-between gap-3 px-6 py-4 sm:px-8">
+            <div className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-[#4FF2BF] uppercase">
+              <Calculator className="size-4" strokeWidth={2} />
+              <span>
+                {isEn ? "INTERACTIVE GOAL SIMULATOR" : "BẢNG TÍNH THỬ MỤC TIÊU TÍCH LŨY"}
+              </span>
+            </div>
+            <span className="font-mono text-xs text-[#A5D9C7]">
+              {isEn ? "NO SIGN-UP REQUIRED" : "TƯƠNG TÁC TRỰC TIẾP · KHÔNG CẦN ĐĂNG NHẬP"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 items-stretch gap-8 p-6 sm:p-8 lg:grid-cols-12 lg:p-10">
             {/* Bên trái: Điều khiển tương tác */}
             <div className="space-y-5 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-                <Calculator className="size-3.5" strokeWidth={2} />
-                <span>
-                  {isEn ? "Interactive Goal Planner" : "Tính thử mục tiêu tiết kiệm"}
-                </span>
-              </div>
-
               <div>
-                <h2 className="text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-3xl">
+                <h2 className="font-display text-2xl font-bold tracking-[-0.01em] text-ink-primary sm:text-4xl">
                   {isEn
-                    ? "How much should you save each month?"
-                    : "Cần để dành bao nhiêu mỗi tháng để đạt mục tiêu?"}
+                    ? "How much should you set aside each month?"
+                    : "Cần tích lũy bao nhiêu mỗi tháng để chạm đích?"}
                 </h2>
                 <p className="mt-1.5 text-sm text-ink-secondary">
                   {isEn
-                    ? "Try adjusting the sliders below — no sign-up required."
-                    : "Thử điều chỉnh con số bên dưới ngay trên trình duyệt — không cần đăng nhập."}
+                    ? "Pick a preset or drag the sliders to preview your monthly contribution plan."
+                    : "Chọn mẫu mục tiêu nhanh hoặc kéo thanh trượt để tính mức trích quỹ hàng tháng."}
                 </p>
               </div>
 
+              {/* Nút bấm chọn mẫu nhanh (bo góc kiểu nút MoMo) */}
               <div className="flex flex-wrap gap-2">
-                {PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setTarget(p.amount);
-                      setMonths(p.months);
-                      setSavedNow(Math.round(p.amount * 0.25));
-                    }}
-                    className="cursor-pointer rounded-full border border-border-soft bg-surface px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
-                  >
-                    {isEn ? p.en : p.vi}
-                  </button>
-                ))}
+                {PRESETS.map((p) => {
+                  const isMatch = target === p.amount && months === p.months;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        setTarget(p.amount);
+                        setMonths(p.months);
+                        setSavedNow(Math.round(p.amount * 0.25));
+                      }}
+                      className={[
+                        "cursor-pointer rounded-[10px] border px-3.5 py-1.5 text-xs font-semibold transition-all",
+                        isMatch
+                          ? "border-[#2FE3AC]/45 bg-brand-gradient text-white shadow-glow"
+                          : "border-border bg-surface text-ink-secondary hover:border-border-strong hover:text-ink-primary",
+                      ].join(" ")}
+                    >
+                      {isEn ? p.en : p.vi}
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-4 border-t border-border-soft pt-4">
                 <div>
                   <div className="mb-1.5 flex justify-between text-xs font-medium">
                     <span className="text-ink-secondary">
                       {isEn ? "Target amount" : "Số tiền mục tiêu"}
                     </span>
-                    <span className="font-semibold text-ink-primary tabular-nums">
+                    <span className="font-mono font-semibold text-ink-primary tabular-nums">
                       {formatMoney(target, "VND")}
                     </span>
                   </div>
@@ -90,16 +105,16 @@ export default function SavingsCalculatorWidget() {
                       setTarget(next);
                       if (savedNow > next) setSavedNow(next);
                     }}
-                    className="w-full cursor-pointer accent-brand-600"
+                    className="w-full cursor-pointer accent-[#15C992]"
                   />
                 </div>
 
                 <div>
                   <div className="mb-1.5 flex justify-between text-xs font-medium">
                     <span className="text-ink-secondary">
-                      {isEn ? "Already saved" : "Đã có sẵn"}
+                      {isEn ? "Already saved" : "Số dư đã có sẵn"}
                     </span>
-                    <span className="font-semibold text-income tabular-nums">
+                    <span className="font-mono font-semibold text-income tabular-nums">
                       {formatMoney(savedNow, "VND")}
                     </span>
                   </div>
@@ -110,7 +125,7 @@ export default function SavingsCalculatorWidget() {
                     step={1_000_000}
                     value={savedNow}
                     onChange={(e) => setSavedNow(Number(e.target.value))}
-                    className="w-full cursor-pointer accent-income"
+                    className="w-full cursor-pointer accent-[#2BE3A8]"
                   />
                 </div>
 
@@ -119,7 +134,7 @@ export default function SavingsCalculatorWidget() {
                     <span className="text-ink-secondary">
                       {isEn ? "Timeframe" : "Thời gian hoàn thành"}
                     </span>
-                    <span className="font-semibold text-ink-primary tabular-nums">
+                    <span className="font-mono font-semibold text-ink-primary tabular-nums">
                       {months} {isEn ? "months" : "tháng"}
                     </span>
                   </div>
@@ -130,34 +145,36 @@ export default function SavingsCalculatorWidget() {
                     step={1}
                     value={months}
                     onChange={(e) => setMonths(Number(e.target.value))}
-                    className="w-full cursor-pointer accent-brand-600"
+                    className="w-full cursor-pointer accent-[#15C992]"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Bên phải: Kết quả trực quan */}
-            <div className="flex flex-col items-center justify-center rounded-3xl bg-kpi-lavender p-6 text-center lg:col-span-5">
+            {/* Bên phải: Bảng kết quả trực quan vuông 0px */}
+            <div className="flex flex-col items-center justify-between rounded-none border border-border bg-kpi-lavender p-6 text-center lg:col-span-5">
               <RadialGauge
                 value={pct}
                 label={isEn ? "saved" : "đã đạt"}
                 status={pct >= 100 ? "income" : "brand"}
-                size={140}
+                size={144}
               />
 
-              <p className="mt-4 text-xs font-medium text-ink-secondary">
-                {isEn ? "Recommended monthly saving" : "Mức cần tích lũy mỗi tháng"}
-              </p>
-              <p className="mt-1 text-2xl font-bold text-ink-primary tabular-nums">
-                {formatMoney(monthly, "VND")}
-                <span className="text-xs font-medium text-ink-secondary">
-                  /{isEn ? "mo" : "tháng"}
-                </span>
-              </p>
+              <div className="my-4 w-full border-y border-border-soft py-3">
+                <p className="text-xs font-medium text-ink-secondary">
+                  {isEn ? "Recommended monthly contribution" : "Mức cần trích quỹ mỗi tháng"}
+                </p>
+                <p className="mt-1 text-2xl font-bold text-ink-primary tabular-nums">
+                  {formatMoney(monthly, "VND")}
+                  <span className="text-xs font-medium text-ink-secondary">
+                    /{isEn ? "mo" : "tháng"}
+                  </span>
+                </p>
+              </div>
 
               <Link
                 to="/register"
-                className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-brand-gradient px-5 text-xs font-semibold text-white shadow-glow transition-opacity hover:opacity-95 sm:text-sm"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-[#2FE3AC]/45 bg-brand-gradient px-5 text-xs font-semibold text-white shadow-glow transition-opacity hover:bg-brand-gradient-hover sm:text-sm"
               >
                 <span>
                   {isEn ? "Save this goal — Sign up" : "Lưu mục tiêu này — Đăng ký"}

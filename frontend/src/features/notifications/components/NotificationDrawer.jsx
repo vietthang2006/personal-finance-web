@@ -30,25 +30,25 @@ import {
 
 const SEVERITY_STYLES = {
   info: {
-    iconBg: "bg-brand-100 text-brand-700",
+    iconBg: "border-brand-border bg-brand-100 text-brand-700",
     badgeVariant: "brand",
     viLabel: "Thông tin",
     enLabel: "Info",
   },
   success: {
-    iconBg: "bg-income-bg text-income",
+    iconBg: "border-income-border bg-income-bg text-income",
     badgeVariant: "income",
     viLabel: "Hoàn thành",
     enLabel: "Success",
   },
   warning: {
-    iconBg: "bg-warning-bg text-warning",
+    iconBg: "border-warning-border bg-warning-bg text-warning",
     badgeVariant: "warning",
     viLabel: "Cảnh báo",
     enLabel: "Warning",
   },
   danger: {
-    iconBg: "bg-danger-bg text-danger",
+    iconBg: "border-danger-border bg-danger-bg text-danger",
     badgeVariant: "danger",
     viLabel: "Khẩn cấp",
     enLabel: "Urgent",
@@ -83,13 +83,13 @@ function NotificationListSkeleton() {
       {[0, 1, 2, 3].map((idx) => (
         <div
           key={idx}
-          className="flex items-start gap-3 rounded-2xl border border-border-soft bg-surface/60 p-3.5"
+          className="flex items-start gap-3 rounded-none border border-border-soft bg-surface/60 p-3.5"
         >
-          <div className="size-9 shrink-0 rounded-full skeleton-shimmer" />
+          <div className="size-9 shrink-0 rounded-none skeleton-shimmer" />
           <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-3.5 w-3/4 rounded-full skeleton-shimmer" />
-            <div className="h-3 w-full rounded-full skeleton-shimmer" />
-            <div className="h-3 w-1/3 rounded-full skeleton-shimmer" />
+            <div className="h-3.5 w-3/4 rounded-none skeleton-shimmer" />
+            <div className="h-3 w-full rounded-none skeleton-shimmer" />
+            <div className="h-3 w-1/3 rounded-none skeleton-shimmer" />
           </div>
         </div>
       ))}
@@ -167,17 +167,17 @@ export default function NotificationDrawer({ open, onClose }) {
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/25 backdrop-blur-[2px] transition-opacity"
+        className="fixed inset-0 bg-overlay backdrop-blur-xs transition-opacity"
         aria-hidden="true"
         onClick={onClose}
       />
 
-      {/* Drawer Panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-border-strong/80 bg-shell shadow-shell">
+      {/* Drawer Panel (0px architectural slab) */}
+      <aside className="relative z-10 flex h-full w-full max-w-md flex-col rounded-none border-l border-border-strong/70 bg-shell shadow-shell">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-border-soft px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+        <div className="flex items-center justify-between gap-3 border-b border-border-soft bg-surface-subtle px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex size-9 items-center justify-center rounded-none border border-brand-border bg-brand-100 text-brand-700">
               <Bell className="size-[18px]" strokeWidth={1.85} aria-hidden="true" />
             </span>
             <div>
@@ -203,14 +203,14 @@ export default function NotificationDrawer({ open, onClose }) {
             type="button"
             onClick={onClose}
             aria-label={isEn ? "Close notifications" : "Đóng thông báo"}
-            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-secondary transition-colors hover:bg-brand-50 hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-[10px] border border-border bg-surface text-ink-secondary transition-colors hover:border-border-strong hover:bg-brand-50 hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             <X className="size-4.5" strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
         {/* Filter & bulk actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-soft bg-surface/50 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-soft bg-surface/60 px-5 py-3">
           <SegmentedControl
             size="sm"
             options={[
@@ -230,7 +230,7 @@ export default function NotificationDrawer({ open, onClose }) {
               type="button"
               disabled={unreadCount === 0 || markAllRead.isPending}
               onClick={() => markAllRead.mutate(undefined)}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] border border-border bg-shell px-3 text-xs font-semibold text-brand-700 transition-colors hover:border-border-strong hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
             >
               <CheckCheck className="size-3.5" strokeWidth={2} aria-hidden="true" />
               <span>{isEn ? "Mark all read" : "Đọc tất cả"}</span>
@@ -240,7 +240,7 @@ export default function NotificationDrawer({ open, onClose }) {
               type="button"
               disabled={!hasReadItems || clearRead.isPending}
               onClick={() => clearRead.mutate()}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full px-2.5 text-xs font-medium text-ink-muted transition-colors hover:bg-danger-bg hover:text-danger disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[8px] border border-border bg-shell px-2.5 text-xs font-medium text-ink-muted transition-colors hover:border-danger-border hover:bg-danger-bg hover:text-danger disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
               title={isEn ? "Clear all read notifications" : "Dọn sạch thông báo đã đọc"}
             >
               <Trash2 className="size-3.5" strokeWidth={1.85} aria-hidden="true" />
@@ -320,16 +320,16 @@ export default function NotificationDrawer({ open, onClose }) {
                           }
                         }}
                         className={[
-                          "group relative flex w-full cursor-pointer items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors duration-150",
-                          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+                          "group relative flex w-full cursor-pointer items-start gap-3 rounded-none border p-3.5 text-left transition-colors duration-150",
+                          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
                           isUnread
-                            ? "border-brand-200 bg-brand-50/70 hover:bg-brand-50"
-                            : "border-border-soft bg-shell hover:bg-surface",
+                            ? "border-brand-border border-l-[3px] border-l-brand-500 bg-brand-50/75 hover:bg-brand-50"
+                            : "border-border-soft bg-shell hover:border-border hover:bg-surface",
                         ].join(" ")}
                       >
                         <span
                           className={[
-                            "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full",
+                            "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-none border",
                             severityStyle.iconBg,
                           ].join(" ")}
                           aria-hidden="true"
@@ -341,7 +341,7 @@ export default function NotificationDrawer({ open, onClose }) {
                           <div className="flex flex-wrap items-center gap-1.5">
                             {isUnread && (
                               <span
-                                className="size-2 shrink-0 rounded-full bg-brand-600"
+                                className="size-2 shrink-0 rounded-full bg-brand-500"
                                 aria-label={isEn ? "Unread" : "Chưa đọc"}
                               />
                             )}
@@ -376,7 +376,7 @@ export default function NotificationDrawer({ open, onClose }) {
                           onClick={(e) => handleDelete(e, item.id)}
                           disabled={deleteOne.isPending}
                           aria-label={isEn ? "Delete notification" : "Xóa thông báo"}
-                          className="absolute right-2.5 top-2.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-ink-muted opacity-70 transition-colors hover:bg-danger-bg hover:text-danger hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-brand-600"
+                          className="absolute right-2.5 top-2.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-[7px] text-ink-muted opacity-70 transition-colors hover:bg-danger-bg hover:text-danger hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-border-focus"
                         >
                           <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                         </button>

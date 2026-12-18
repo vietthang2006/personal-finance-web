@@ -3,6 +3,7 @@ import { PieChart } from "lucide-react";
 import { Avatar, SegmentedControl } from "@/shared/components";
 import { DonutBreakdownChart } from "@/shared/components/charts";
 import { useI18n } from "@/shared/i18n/i18nContext";
+import { translateCategoryName } from "@/shared/lib/categoryLabels";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
 
 function getAccountKindLabel(kind, isEn) {
@@ -26,7 +27,7 @@ function getExpenseItemLabel(item, isEn) {
   if (item.key === "__uncategorized__") {
     return isEn ? "Uncategorized" : "Chưa phân loại";
   }
-  return item.label || (isEn ? "Other" : "Khác");
+  return translateCategoryName(item.label, item.code, isEn ? "en" : "vi") || (isEn ? "Other" : "Khác");
 }
 
 function AllocationSkeleton() {
@@ -39,7 +40,7 @@ function AllocationSkeleton() {
       <div className="size-[188px] shrink-0 rounded-full skeleton-shimmer" />
       <div className="w-full flex-1 space-y-2.5">
         {[0, 1, 2, 3].map((idx) => (
-          <div key={idx} className="h-8 w-full rounded-xl skeleton-shimmer" />
+          <div key={idx} className="h-8 w-full rounded-none skeleton-shimmer" />
         ))}
       </div>
     </div>

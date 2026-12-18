@@ -35,7 +35,7 @@ export default function ChangePasswordForm() {
           </h2>
         </div>
 
-        <div className="flex items-start gap-3 rounded-2xl bg-brand-50/70 px-4 py-3.5 text-[13px] text-ink-secondary dark:bg-brand-950/30">
+        <div className="flex items-start gap-3 rounded-none border border-brand-border border-l-4 border-l-brand-500 bg-brand-50/70 px-4 py-3.5 text-[13px] text-ink-secondary">
           <Info
             className="mt-0.5 size-4 shrink-0 text-brand-700"
             strokeWidth={2}
@@ -158,7 +158,7 @@ export default function ChangePasswordForm() {
       <RateLimitBanner message={cooldownMessage} />
       <FormError message={formError} />
       {done && (
-        <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
+        <p className="mb-4 flex items-center gap-2 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span>
             {isEn
@@ -186,7 +186,6 @@ export default function ChangePasswordForm() {
           type="password"
           maxLength={72}
           autoComplete="new-password"
-          className="bg-shell"
           value={form.new_password}
           onChange={onChange}
           error={errors.new_password}
@@ -197,12 +196,57 @@ export default function ChangePasswordForm() {
           type="password"
           maxLength={72}
           autoComplete="new-password"
-          className="bg-shell"
           value={form.confirm}
           onChange={onChange}
           error={errors.confirm}
         />
       </div>
+
+      {/* Real-time password strength meter & live checklist */}
+      {form.new_password.length > 0 && (() => {
+        const pwd = form.new_password;
+        const checks = [
+          { ok: pwd.length >= 8, label: isEn ? "8+ characters" : "Tối thiểu 8 ký tự" },
+          { ok: /[A-Z]/.test(pwd), label: isEn ? "Uppercase (A-Z)" : "Chữ in hoa (A-Z)" },
+          { ok: /[a-z]/.test(pwd), label: isEn ? "Lowercase (a-z)" : "Chữ thường (a-z)" },
+          { ok: /\d/.test(pwd), label: isEn ? "Number (0-9)" : "Chữ số (0-9)" },
+          { ok: /[^A-Za-z0-9]/.test(pwd), label: isEn ? "Special character" : "Ký tự đặc biệt" },
+        ];
+        const score = checks.filter((c) => c.ok).length;
+        const barColor =
+          score <= 2 ? "bg-danger" : score <= 4 ? "bg-warning" : "bg-income";
+        return (
+          <div className="mb-4 space-y-2.5 rounded-[12px] border border-border-soft bg-surface-2 p-3.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-ink-secondary">
+                {isEn ? "Password strength" : "Độ mạnh mật khẩu"}
+              </span>
+              <span className="font-mono font-semibold text-ink-primary">
+                {score}/5
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-1.5">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <span
+                  key={n}
+                  className={`h-1.5 rounded-full transition-colors ${n <= score ? barColor : "bg-surface-3"}`}
+                />
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 text-xs">
+              {checks.map((c) => (
+                <span
+                  key={c.label}
+                  className={`inline-flex items-center gap-1 ${c.ok ? "text-income font-medium" : "text-ink-muted"}`}
+                >
+                  <Check className={`size-3 ${c.ok ? "opacity-100" : "opacity-30"}`} strokeWidth={2.4} />
+                  <span>{c.label}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="mt-2 flex justify-end">
         <Button type="submit" loading={change.isPending} disabled={isCoolingDown}>

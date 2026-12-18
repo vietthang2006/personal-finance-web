@@ -198,7 +198,7 @@ export default function AdminUsersTab({ onForbidden }) {
       {feedback && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-2xl bg-income-bg px-4 py-3 text-sm font-medium text-income"
+          className="flex items-center justify-between gap-3 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-sm font-medium text-income"
         >
           <span className="inline-flex items-center gap-2">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
@@ -219,7 +219,7 @@ export default function AdminUsersTab({ onForbidden }) {
         {usersQuery.isLoading ? (
           <div className="space-y-3 p-5" aria-busy="true">
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-12 w-full rounded-xl skeleton-shimmer" />
+              <div key={i} className="h-12 w-full rounded-none skeleton-shimmer" />
             ))}
           </div>
         ) : usersQuery.isError ? (
@@ -321,7 +321,7 @@ export default function AdminUsersTab({ onForbidden }) {
                             type="button"
                             onClick={() => setDetailUserId(u.id)}
                             title={isEn ? "View details" : "Xem chi tiết"}
-                            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-secondary transition-colors hover:bg-brand-50 hover:text-brand-700"
+                            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[8px] border border-border bg-surface text-ink-secondary transition-colors hover:border-border-strong hover:bg-brand-50 hover:text-brand-700"
                           >
                             <Eye className="size-4" aria-hidden="true" />
                           </button>
@@ -345,7 +345,7 @@ export default function AdminUsersTab({ onForbidden }) {
                                     ? "Lock account"
                                     : "Khóa tài khoản"
                             }
-                            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-secondary transition-colors hover:bg-warning-bg hover:text-warning disabled:cursor-not-allowed disabled:opacity-35"
+                            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[8px] border border-border bg-surface text-ink-secondary transition-colors hover:border-warning-border hover:bg-warning-bg hover:text-warning disabled:cursor-not-allowed disabled:opacity-35"
                           >
                             {isLocked ? (
                               <Unlock className="size-4" aria-hidden="true" />
@@ -373,7 +373,7 @@ export default function AdminUsersTab({ onForbidden }) {
                                     ? "Grant admin role"
                                     : "Cấp quyền admin"
                             }
-                            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-secondary transition-colors hover:bg-brand-100 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-35"
+                            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[8px] border border-border bg-surface text-ink-secondary transition-colors hover:border-border-strong hover:bg-brand-100 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-35"
                           >
                             {isAdmin ? (
                               <ShieldOff className="size-4" aria-hidden="true" />
@@ -390,7 +390,7 @@ export default function AdminUsersTab({ onForbidden }) {
                                 ? "Force logout all devices"
                                 : "Đăng xuất cưỡng bức toàn bộ thiết bị"
                             }
-                            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-secondary transition-colors hover:bg-danger-bg hover:text-danger"
+                            className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[8px] border border-border bg-surface text-ink-secondary transition-colors hover:border-danger-border hover:bg-danger-bg hover:text-danger"
                           >
                             <LogOut className="size-4" aria-hidden="true" />
                           </button>

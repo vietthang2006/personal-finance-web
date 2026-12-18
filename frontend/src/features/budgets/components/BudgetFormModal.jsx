@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { useCategories } from "@/features/transactions";
-import { Button, FormError, Input, Modal, Select } from "@/shared/components";
+import { Button, FormError, Input, Modal, MoneyInput, Select } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { BASE_ENTITY_CURRENCY } from "@/shared/lib/fxConversion";
@@ -281,16 +281,14 @@ export default function BudgetFormModal({
             ))}
           </Select>
 
-          <Input
+          <MoneyInput
             label={
               isEn
                 ? `Total spending limit (${BASE_ENTITY_CURRENCY}) *`
                 : `Tổng hạn mức chi tiêu (${BASE_ENTITY_CURRENCY}) *`
             }
             name="total_limit"
-            type="number"
-            min="1"
-            step="any"
+            currency={BASE_ENTITY_CURRENCY}
             containerClassName="mb-0"
             placeholder={isEn ? "e.g. 15000000" : "Ví dụ: 15000000"}
             value={form.total_limit}
@@ -298,6 +296,17 @@ export default function BudgetFormModal({
             error={fieldErrors.total_limit}
           />
         </div>
+
+        {Number(form.total_limit) >= 1_000_000_000 && (
+          <p
+            role="status"
+            className="mb-4 rounded-none border border-warning-border border-l-4 border-l-warning bg-warning-bg px-3.5 py-2.5 text-xs font-medium text-warning"
+          >
+            {isEn
+              ? `Unusually high budget limit (${formatMoney(form.total_limit, BASE_ENTITY_CURRENCY)}). Please double-check trailing zeros before saving.`
+              : `Hạn mức ngân sách lớn bất thường (${formatMoney(form.total_limit, BASE_ENTITY_CURRENCY)}). Vui lòng kiểm tra kỹ số chữ số 0 trước khi lưu.`}
+          </p>
+        )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
@@ -333,7 +342,7 @@ export default function BudgetFormModal({
         )}
 
         {!isEdit && (
-          <div className="mt-2 rounded-2xl bg-surface p-4">
+          <div className="mt-2 rounded-none border border-border-soft bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-[13px] font-semibold text-ink-primary">
@@ -363,7 +372,7 @@ export default function BudgetFormModal({
                 {allocations.map((row, idx) => (
                   <div
                     key={idx}
-                    className="grid grid-cols-1 items-center gap-2 rounded-2xl bg-shell p-3 sm:grid-cols-12"
+                    className="grid grid-cols-1 items-center gap-2 rounded-none border border-border-soft bg-shell p-3 sm:grid-cols-12"
                   >
                     <div className="sm:col-span-5">
                       <select
@@ -372,7 +381,7 @@ export default function BudgetFormModal({
                           updateAllocationRow(idx, { category_id: e.target.value })
                         }
                         aria-label={isEn ? "Expense category" : "Danh mục chi tiêu"}
-                        className="h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
+                        className="h-9 w-full rounded-none border border-border bg-surface px-3 text-xs text-ink-primary focus:bg-shell focus:border-border-focus focus:outline-none"
                       >
                         {expenseCategories.map((c) => (
                           <option key={c.id} value={c.id}>
@@ -383,17 +392,16 @@ export default function BudgetFormModal({
                     </div>
 
                     <div className="sm:col-span-4">
-                      <input
-                        type="number"
-                        min="1"
-                        step="any"
+                      <MoneyInput
+                        compact
+                        currency={BASE_ENTITY_CURRENCY}
+                        containerClassName="mb-0"
                         placeholder={isEn ? "Limit…" : "Hạn mức…"}
                         value={row.limit_amount}
                         onChange={(e) =>
                           updateAllocationRow(idx, { limit_amount: e.target.value })
                         }
                         aria-label={isEn ? "Category limit" : "Hạn mức danh mục"}
-                        className="h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3.5 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
                       />
                     </div>
 
@@ -409,7 +417,7 @@ export default function BudgetFormModal({
                         aria-label={
                           isEn ? "Alert threshold percent" : "Ngưỡng cảnh báo phần trăm"
                         }
-                        className="h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
+                        className="h-9 w-full rounded-none border border-border bg-surface px-3 text-xs text-ink-primary focus:bg-shell focus:border-border-focus focus:outline-none"
                       />
                       <span className="text-xs text-ink-muted">%</span>
                     </div>
