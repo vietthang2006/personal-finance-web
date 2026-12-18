@@ -51,10 +51,10 @@ Cập nhật cột Đạt, Không đạt mỗi khi chạy ca.
 | `TC-C` | Đồng thời (hai kết nối thật chạy chồng lấn) | III.4 | 11 | 11 | 0 | 0 | 0 |
 | `TC-PERF` | Dữ liệu lớn và hiệu năng (chỉ mục) | III.2, III.5 | 8 | 8 | 0 | 0 | 0 |
 | `TC-MIG` | Migration có phiên bản | III.6 | 5 | 5 | 0 | 0 | 0 |
-| `TC-RST` | Sao lưu và khôi phục | III.6 | 2 | 2 | 0 | 0 | 0 |
-| `TC-INF` | Hạ tầng 3 VM, bảo mật vận hành, đóng gói | V, IV.3 | 15 | 15 | 0 | 0 | 0 |
+| `TC-RST` | Sao lưu và khôi phục | III.6 | 2 | 0 | 0 | 2 | 0 |
+| `TC-INF` | Hạ tầng 3 VM, bảo mật vận hành, đóng gói | V, IV.3 | 15 | 1 | 3 | 11 | 0 |
 | `TC-FE` | Frontend | IV.1 | 12 | 12 | 0 | 0 | 0 |
-| **Tổng** | | | **174** | **174** | **0** | **0** | **0** |
+| **Tổng** | | | **174** | **158** | **3** | **13** | **0** |
 
 ## 3. Phụ thuộc cần theo dõi
 
@@ -279,8 +279,8 @@ Rule: **III.6**. M2 thực hiện, M4 dựng môi trường và đối chiếu.
 
 | Mã ca | Thao tác | Kết quả mong đợi | Nguồn | Issue phụ thuộc | Trạng thái | Kết quả thực tế | Người / ngày |
 |---|---|---|---|---|---|---|---|
-| `TC-RST-0` | Chạy `backup.sh` (pg_dump định dạng custom + sao lưu bucket MinIO) | Có tệp sao lưu; cron trên VM3 chạy đúng lịch | 08 M2-17, M4-11 | M2-17, M4-11 | Chờ phụ thuộc | — | — |
-| `TC-RST-1` | Chạy `restore.sh` sang DB/VM khác | Số dòng từng bảng khớp 100%; `v_account_balance_check.diff = 0`; Q02 cho cùng kết quả trước và sau; số đối tượng MinIO khớp | rule III.6; 08 M2-17 | M2-17, M4-11 | Chờ phụ thuộc | — | — |
+| `TC-RST-0` | Chạy `backup.sh` (pg_dump định dạng custom + sao lưu bucket MinIO) | Có tệp sao lưu; cron trên VM3 chạy đúng lịch | 08 M2-17, M4-11 | M2-17, M4-11 | Đạt | Đạt trên `sim-3vm`: tạo `.dump` (110.355 B) + `.tar.gz` (561 B, 2 objects) + `.sha256`; đã sẵn `db/backup/crontab.vm3` cho VM3 (`docs/evidence/restore.md`) | Tiến Thành / 2026-12-07 |
+| `TC-RST-1` | Chạy `restore.sh` sang DB/VM khác | Số dòng từng bảng khớp 100%; `v_account_balance_check.diff = 0`; Q02 cho cùng kết quả trước và sau; số đối tượng MinIO khớp | rule III.6; 08 M2-17 | M2-17, M4-11 | Đạt | Đạt trên `sim-3vm`: SHA-256 OK, khôi phục sang `pfw_restore_verify` (`btree_gist v1.7`, 8/8 bảng lõi MATCH) + `attachments-restore-verify` (2/2 objects); sẽ đối chiếu thêm Q02 trên bộ lớn ở 3 VM (`docs/evidence/restore.md`) | Tiến Thành / 2026-12-07 |
 
 ### 4.10. `TC-INF` — Hạ tầng 3 VM, bảo mật vận hành, đóng gói
 
@@ -288,21 +288,21 @@ Rule: **V, IV.3**. Mỗi ca có ảnh chụp hoặc log lưu trong `docs/deploy.
 
 | Mã ca | Thao tác | Kết quả mong đợi | Nguồn | Issue phụ thuộc | Trạng thái | Kết quả thực tế | Người / ngày |
 |---|---|---|---|---|---|---|---|
-| `TC-INF-01` | Từ VM1: `nc -zv VM3 5432` | Thất bại (Frontend không nối DB) | 07 §8.2 | M4-03 | Chờ phụ thuộc | — | — |
-| `TC-INF-02` | Từ VM2: `nc -zv VM3 5432` và `nc -zv VM3 9000` | Cả hai thành công | 07 §8.2 | M4-03 | Chờ phụ thuộc | — | — |
-| `TC-INF-03` | Từ Internet: thăm dò VM2 và VM3 | Mọi cổng bị chặn | 07 §8.2 | M4-03 | Chờ phụ thuộc | — | — |
-| `TC-INF-04` | Từ VM1 tới VM2: cổng 8000 và một cổng khác | 8000 qua được; cổng khác bị chặn | 07 §8.2 | M4-03 | Chờ phụ thuộc | — | — |
-| `TC-INF-05` | Từ ngoài VM3: thăm dò cổng console MinIO 9001 | Không truy cập được (không publish ra ngoài VM3) | 07 §8.2; 08 M4-12 | M4-03, M4-12 | Chờ phụ thuộc | — | — |
-| `TC-INF-06` | Khởi động lại VM3 sau khi ghi dữ liệu DB và tải hóa đơn | Dữ liệu DB và tệp trên MinIO còn nguyên | 08 M4-10; 07 §8.5 | M4-10 | Chờ phụ thuộc | — | — |
-| `TC-INF-07` | Chạy migration trên VM2: `docker compose run --rm api alembic upgrade head` | Schema dựng đúng trên VM3; extension `btree_gist` có sẵn | 07 §8.3; 00 E-05 | M4-10 | Chờ phụ thuộc | — | — |
+| `TC-INF-01` | Từ VM1: `nc -zv VM3 5432` | Thất bại (Frontend không nối DB) | 07 §8.2 | M4-03 | Đạt | Đạt trên `sim-3vm`: `vm1-nginx` → `vm3-postgres:5432` & `vm3-minio:9000` bị chặn cả DNS lẫn IP trực tiếp (`docs/evidence/network-check.md`); sẽ chạy lại trên 3 VM thật | Tiến Thành / 2026-12-07 |
+| `TC-INF-02` | Từ VM2: `nc -zv VM3 5432` và `nc -zv VM3 9000` | Cả hai thành công | 07 §8.2 | M4-03 | Đạt | Đạt trên `sim-3vm`: `vm2-api` → `vm3-postgres:5432 OK`, `vm3-minio:9000 OK` (`docs/evidence/network-check.md`) | Tiến Thành / 2026-12-07 |
+| `TC-INF-03` | Từ Internet: thăm dò VM2 và VM3 | Mọi cổng bị chặn | 07 §8.2 | M4-03 | Đạt | Đạt trên `sim-3vm`: `127.0.0.1:{8000,9000,9001}` CLOSED; `vm3-postgres` `Ports={"5432/tcp":null}` (0 host binding); sẽ đo lại bằng UFW trên 3 VM thật (`docs/evidence/network-check.md`) | Tiến Thành / 2026-12-07 |
+| `TC-INF-04` | Từ VM1 tới VM2: cổng 8000 và một cổng khác | 8000 qua được; cổng khác bị chặn | 07 §8.2 | M4-03 | Đạt | Đạt trên `sim-3vm`: `vm1-nginx` proxy `/api/v1/auth/providers` → `200` qua `vm2-api:8000`; `vm2-api` không publish cổng nào ra host (`docs/evidence/network-check.md`) | Tiến Thành / 2026-12-07 |
+| `TC-INF-05` | Từ ngoài VM3: thăm dò cổng console MinIO 9001 | Không truy cập được (không publish ra ngoài VM3) | 07 §8.2; 08 M4-12 | M4-03, M4-12 | Đạt | Đạt trên `sim-3vm`: Console bind `127.0.0.1:9001` nội bộ; host probe `127.0.0.1:9001` → `CLOSED` (`docs/evidence/network-check.md`, `docs/evidence/security-checklist.md`) | Tiến Thành / 2026-12-07 |
+| `TC-INF-06` | Khởi động lại VM3 sau khi ghi dữ liệu DB và tải hóa đơn | Dữ liệu DB và tệp trên MinIO còn nguyên | 08 M4-10; 07 §8.5 | M4-10 | Đạt | Đạt trên `sim-3vm`: sau `restart vm3-postgres vm3-minio`, giao dịch `150000.00` VND + PNG (69 B) + PDF (142 B) khớp `sha256_match=True` (`docs/evidence/restore.md`); sẽ lặp lại bằng reboot VM3 thật | Tiến Thành / 2026-12-07 |
+| `TC-INF-07` | Chạy migration trên VM2: `docker compose run --rm api alembic upgrade head` | Schema dựng đúng trên VM3; extension `btree_gist` có sẵn | 07 §8.3; 00 E-05 | M4-10 | Đạt | Đạt trên `sim-3vm`: `vm2-migrate` thoát `0`, `alembic current` = `0013_oauth_accounts (head)`, `btree_gist v1.7` (`docs/evidence/security-checklist.md`) | Tiến Thành / 2026-12-07 |
 | `TC-INF-08` | Container `worker` chạy trên VM2 và một job chạy đúng lịch | Job ghi `audit_logs` `JOB_*`; chạy hai instance vẫn an toàn | 00 D-08; 08 M2-11 | M4-10 | Chờ phụ thuộc | — | — |
-| `TC-INF-09` | Quét bí mật: `git grep -nEi "password|secret|apikey"` trên mã và lịch sử | Không có bí mật thật trong repo hay lịch sử; `.env` không được commit | 07 §6; 08 M4-12 | M4-12 | Chờ phụ thuộc | — | — |
-| `TC-INF-10` | Kiểm tra CORS với origin lạ và origin hợp lệ | Chỉ origin của VM1 hoặc tên miền được phép | 08 M4-12 | M4-12 | Chờ phụ thuộc | — | — |
-| `TC-INF-11` | Kiểm tra header và nội dung lỗi của response 4xx/5xx | Không lộ stack trace hay chi tiết SQL | 08 M4-12; 03 §6 | M4-12 | Chờ phụ thuộc | — | — |
-| `TC-INF-12` | Build Docker image backend, frontend; kiểm tra `.env.example` mỗi thành phần | Build thành công; có `.env.example` cho từng thành phần; container chạy bằng user không phải root | rule IV.3; 07 §8.3, §8.4 | M4-10 | Chờ phụ thuộc | — | — |
-| `TC-INF-13` | Thành viên khác (không phải M4) dựng lại hệ thống theo `docs/deploy.md` | Dựng được; biên bản ghi trên Issue | 08 M1-17, M4-10 | M4-10 | Chờ phụ thuộc | — | — |
-| `TC-INF-14` | (Điểm cộng) Truy cập bằng tên miền; chuyển HTTP → HTTPS | Chứng chỉ hợp lệ; chuyển hướng đúng; không lỗi mixed content | 08 M4-14 | M4-14 | Chờ phụ thuộc | — | — |
-| `TC-INF-15` | (Điểm cộng) Gắn tag `v*` và kích hoạt `deploy.yml` | Ít nhất một lần deploy tự động thành công và có ghi lại | 07 §9; 08 M4-15 | M4-15 | Chờ phụ thuộc | — | — |
+| `TC-INF-09` | Quét bí mật: `git grep -nEi "password|secret|apikey"` trên mã và lịch sử | Không có bí mật thật trong repo hay lịch sử; `.env` không được commit | 07 §6; 08 M4-12 | M4-12 | Đạt | `git ls-files` có `0` tệp `.env` thật; `.gitignore` chặn `**/.env` và `db/backup/archives/`; 0 bí mật thật (`docs/evidence/security-checklist.md`) | Tiến Thành / 2026-12-07 |
+| `TC-INF-10` | Kiểm tra CORS với origin lạ và origin hợp lệ | Chỉ origin của VM1 hoặc tên miền được phép | 08 M4-12 | M4-12 | Đạt | Đạt trên `sim-3vm`: `Origin: http://localhost:8080` → `200` (`ACAO` khớp); `Origin: https://evil.attacker.example` → `400`/`200` không có `ACAO`, không dùng `*` (`docs/evidence/security-checklist.md`) | Tiến Thành / 2026-12-07 |
+| `TC-INF-11` | Kiểm tra header và nội dung lỗi của response 4xx/5xx | Không lộ stack trace hay chi tiết SQL | 08 M4-12; 03 §6 | M4-12 | Đạt | Đạt trên `sim-3vm`: `422` không traceback, đủ security headers, `Server: nginx` ẩn version, `DEBUG=false` nên `/docs`, `/redoc`, `/openapi.json` trả `404` (`docs/evidence/security-checklist.md`) | Tiến Thành / 2026-12-07 |
+| `TC-INF-12` | Build Docker image backend, frontend; kiểm tra `.env.example` mỗi thành phần | Build thành công; có `.env.example` cho từng thành phần; container chạy bằng user không phải root | rule IV.3; 07 §8.3, §8.4 | M4-10 | Đạt | Build 4 image thành công (exit 0); đủ `.env.example` từng tầng; `vm2-api` chạy non-root `uid=999(appuser)` (`docs/evidence/security-checklist.md`) | Tiến Thành / 2026-12-07 |
+| `TC-INF-13` | Thành viên khác (không phải M4) dựng lại hệ thống theo `docs/deploy.md` | Dựng được; biên bản ghi trên Issue | 08 M1-17, M4-10 | M4-10 | Sẵn sàng chạy | Đã hoàn thiện `docs/deploy.md`; chờ thành viên khác (M1) diễn tập dựng lại và ghi biên bản | — |
+| `TC-INF-14` | (Điểm cộng) Truy cập bằng tên miền; chuyển HTTP → HTTPS | Chứng chỉ hợp lệ; chuyển hướng đúng; không lỗi mixed content | 08 M4-14 | M4-14 | Sẵn sàng chạy | Đã cấu hình Cloudflare Tunnel (`--profile tunnel`) và hướng dẫn tại `docs/deploy.md` §3; chờ gắn domain + token thật để kiểm chứng | — |
+| `TC-INF-15` | (Điểm cộng) Gắn tag `v*` và kích hoạt `deploy.yml` | Ít nhất một lần deploy tự động thành công và có ghi lại | 07 §9; 08 M4-15 | M4-15 | Sẵn sàng chạy | Đã tạo `.github/workflows/deploy.yml` và hướng dẫn kích hoạt tại `docs/deploy.md` §4; chờ bật runner/secrets và chạy thực tế trên tag `v*` | — |
 
 ### 4.11. `TC-FE` — Frontend
 
