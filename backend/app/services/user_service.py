@@ -17,6 +17,7 @@ from app.schemas.user import UserUpdate
 
 if TYPE_CHECKING:
     from app.services.email_service import EmailService
+    from app.services.notification_service import NotificationService
 
 
 class UserServiceError(Exception):
@@ -44,6 +45,7 @@ class UserService:
         session_repo: UserSessionRepository | None = None,
         audit_repo: AuditLogRepository | None = None,
         email_service: "EmailService | None" = None,
+        notification_service: "NotificationService | None" = None,
     ) -> None:
         if db is not None:
             self.db = db
@@ -60,6 +62,7 @@ class UserService:
         else:
             raise ValueError("Either db or user_repo must be provided to UserService")
         self.email_service = email_service
+        self.notification_service = notification_service
 
     def get_by_id(self, user_id: UUID, load_roles: bool = False) -> User | None:
         if load_roles:
@@ -147,6 +150,26 @@ class UserService:
                 entity_id=str(user.id),
                 changes={"revoked_other_sessions": revoked_sessions},
                 ip_address=ip_address,
+            )
+
+        notif_service = getattr(self, "notification_service", None)
+        if notif_service is not None:
+            ip_label = ip_address or "không xác định"
+            notif_service.emit(
+                user.id,
+                kind="security_password_changed",
+                title="Mật khẩu tài khoản đã được thay đổi",
+                body=(
+                    f"Mật khẩu của bạn vừa được cập nhật (IP: {ip_label}). "
+                    "Nếu không phải bạn thực hiện, hãy đặt lại mật khẩu ngay."
+                ),
+                idempotency_key=f"pwd_changed:{user.id}:{int(now.timestamp())}",
+                metadata={
+                    "ip_address": ip_address,
+                    "revoked_other_sessions": revoked_sessions,
+                    "source": "change_password",
+                },
+                commit=False,
             )
 
         self.db.commit()

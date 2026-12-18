@@ -28,6 +28,7 @@ export function useCreateGoal() {
     mutationFn: api.createGoal,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: goalKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -38,6 +39,7 @@ export function useUpdateGoal() {
     mutationFn: ({ goalId, data }) => api.updateGoal(goalId, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: goalKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -48,6 +50,7 @@ export function useCancelGoal() {
     mutationFn: api.cancelGoal,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: goalKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -61,6 +64,8 @@ export function useContributeGoal() {
       qc.invalidateQueries({ queryKey: ["accounts"] });
       qc.invalidateQueries({ queryKey: ["transactions"] });
       qc.invalidateQueries({ queryKey: ["budgets"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }

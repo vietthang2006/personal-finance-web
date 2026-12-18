@@ -3,40 +3,8 @@ import { TrendingUp } from "lucide-react";
 import { Avatar, SegmentedControl } from "@/shared/components";
 import { CashflowAreaChart } from "@/shared/components/charts";
 import { useI18n } from "@/shared/i18n/i18nContext";
-import { formatDate, toISODate } from "@/shared/lib/formatDate";
-import {
-  centsToDecimalString,
-  convertAmountToBaseCents,
-} from "../decimalMath";
+import { formatDate } from "@/shared/lib/formatDate";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
-
-function parseLocalISODate(iso) {
-  if (!iso || typeof iso !== "string") return null;
-  const parts = iso.slice(0, 10).split("-");
-  if (parts.length !== 3) return null;
-  const year = Number(parts[0]);
-  const month = Number(parts[1]);
-  const day = Number(parts[2]);
-  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
-    return null;
-  }
-  return new Date(year, month - 1, day);
-}
-
-function buildDateRange(startISO, endISO) {
-  const start = parseLocalISODate(startISO);
-  const end = parseLocalISODate(endISO);
-  if (!start || !end || start > end) return [];
-
-  const dates = [];
-  const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-  // Giới hạn an toàn tối đa 31 ngày trong cùng 1 tháng
-  for (let guard = 0; guard < 35 && cursor <= end; guard += 1) {
-    dates.push(toISODate(cursor));
-    cursor.setDate(cursor.getDate() + 1);
-  }
-  return dates;
-}
 
 function ChartSkeleton() {
   return (
@@ -55,11 +23,9 @@ function ChartSkeleton() {
 }
 
 const CashflowChartSection = memo(function CashflowChartSection({
-  items = [],
-  accountById,
-  rateByCurrency,
+  dailyCashflow = [],
   currency = "VND",
-  monthWindow,
+  period,
   isLoading,
   isError,
   errorMessage,
@@ -70,90 +36,65 @@ const CashflowChartSection = memo(function CashflowChartSection({
   const [mode, setMode] = useState("cumulative");
 
   const { dailyPoints, cumulativePoints, hasActivity } = useMemo(() => {
-    const dateKeys = buildDateRange(monthWindow?.startISO, monthWindow?.endISO);
-    const byDate = new Map();
-    for (let i = 0; i < dateKeys.length; i += 1) {
-      byDate.set(dateKeys[i], { incomeCents: 0n, expenseCents: 0n });
-    }
-
-    let totalIncomeCents = 0n;
-    let totalExpenseCents = 0n;
-
-    for (let i = 0; i < items.length; i += 1) {
-      const tx = items[i];
-      if (tx.kind !== "income" && tx.kind !== "expense") continue;
-      const account = accountById?.get(tx.account_id);
-      if (!account) continue;
-
-      const cents = convertAmountToBaseCents(
-        tx.amount,
-        account.currency_code,
-        currency,
-        rateByCurrency
-      );
-      if (cents === null || cents <= 0n) continue;
-
-      const dateKey = String(tx.transaction_date ?? "").slice(0, 10);
-      const bucket = byDate.get(dateKey);
-      if (!bucket) continue;
-
-      if (tx.kind === "income") {
-        bucket.incomeCents += cents;
-        totalIncomeCents += cents;
-      } else {
-        bucket.expenseCents += cents;
-        totalExpenseCents += cents;
-      }
-    }
-
-    let runningIncome = 0n;
-    let runningExpense = 0n;
+    const raw = Array.isArray(dailyCashflow) ? dailyCashflow : [];
     const daily = [];
     const cumulative = [];
+    let anyNonZero = false;
 
-    for (let i = 0; i < dateKeys.length; i += 1) {
-      const dateKey = dateKeys[i];
-      const bucket = byDate.get(dateKey);
+    for (let i = 0; i < raw.length; i += 1) {
+      const pt = raw[i];
+      const dateKey = String(pt.date ?? "").slice(0, 10);
       const dd = dateKey.slice(8, 10);
       const mm = dateKey.slice(5, 7);
-      const shortLabel = `${dd}/${mm}`;
+      const shortLabel = dd && mm ? `${dd}/${mm}` : dateKey;
       const fullLabel = formatDate(dateKey);
+
+      const incomeVal = Number(pt.income_base ?? 0);
+      const expenseVal = Number(pt.expense_base ?? 0);
+      const cumIncomeVal = Number(pt.cumulative_income_base ?? 0);
+      const cumExpenseVal = Number(pt.cumulative_expense_base ?? 0);
+
+      if (incomeVal > 0 || expenseVal > 0 || cumIncomeVal > 0 || cumExpenseVal > 0) {
+        anyNonZero = true;
+      }
 
       daily.push({
         dateKey,
         shortLabel,
         fullLabel,
-        incomeValue: Number(bucket.incomeCents) / 100,
-        expenseValue: Number(bucket.expenseCents) / 100,
-        incomeDecimal: centsToDecimalString(bucket.incomeCents),
-        expenseDecimal: centsToDecimalString(bucket.expenseCents),
+        incomeValue: incomeVal,
+        expenseValue: expenseVal,
+        incomeDecimal: String(pt.income_base ?? "0.00"),
+        expenseDecimal: String(pt.expense_base ?? "0.00"),
       });
-
-      runningIncome += bucket.incomeCents;
-      runningExpense += bucket.expenseCents;
 
       cumulative.push({
         dateKey,
         shortLabel,
         fullLabel,
-        incomeValue: Number(runningIncome) / 100,
-        expenseValue: Number(runningExpense) / 100,
-        incomeDecimal: centsToDecimalString(runningIncome),
-        expenseDecimal: centsToDecimalString(runningExpense),
+        incomeValue: cumIncomeVal,
+        expenseValue: cumExpenseVal,
+        incomeDecimal: String(pt.cumulative_income_base ?? "0.00"),
+        expenseDecimal: String(pt.cumulative_expense_base ?? "0.00"),
       });
     }
 
     return {
       dailyPoints: daily,
       cumulativePoints: cumulative,
-      hasActivity: totalIncomeCents > 0n || totalExpenseCents > 0n,
+      hasActivity: anyNonZero,
     };
-  }, [items, accountById, rateByCurrency, currency, monthWindow?.startISO, monthWindow?.endISO]);
+  }, [dailyCashflow]);
 
-  const subtitle = monthWindow?.rangeLabel
+  const rangeLabel =
+    period?.start_date && period?.end_date
+      ? `${formatDate(period.start_date)} – ${formatDate(period.end_date)}`
+      : "";
+
+  const subtitle = rangeLabel
     ? isEn
-      ? `Income & expense for ${monthWindow.rangeLabel} (${currency})`
-      : `Thu nhập và chi tiêu kỳ ${monthWindow.rangeLabel} (${currency})`
+      ? `Income & expense for ${rangeLabel} (${currency})`
+      : `Thu nhập và chi tiêu kỳ ${rangeLabel} (${currency})`
     : isEn
       ? `Monthly cashflow trend (${currency})`
       : `Diễn biến thu chi trong tháng (${currency})`;

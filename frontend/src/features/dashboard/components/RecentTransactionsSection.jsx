@@ -84,9 +84,7 @@ function RecentListSkeleton() {
 }
 
 const RecentTransactionsSection = memo(function RecentTransactionsSection({
-  items,
-  accountById,
-  categoryById,
+  items = [],
   fallbackCurrency = "VND",
   isLoading,
   isError,
@@ -95,7 +93,9 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
 }) {
   const { lang } = useI18n();
   const isEn = lang === "en";
+
   const groupedItems = useMemo(() => {
+    const safeItems = Array.isArray(items) ? items : [];
     const now = new Date();
     const todayISO = toISODate(now);
     const yesterday = new Date(now);
@@ -105,19 +105,15 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
     const groups = [];
     const byDate = new Map();
 
-    for (let i = 0; i < items.length; i += 1) {
-      const item = items[i];
-      const key = item.transactionDate || "unknown";
+    for (let i = 0; i < safeItems.length; i += 1) {
+      const item = safeItems[i];
+      const txDate = item.transaction_date || "";
+      const key = txDate || "unknown";
       let group = byDate.get(key);
       if (!group) {
         group = {
           dateKey: key,
-          label: formatDateGroupLabel(
-            item.transactionDate,
-            todayISO,
-            yesterdayISO,
-            isEn
-          ),
+          label: formatDateGroupLabel(txDate, todayISO, yesterdayISO, isEn),
           entries: [],
         };
         byDate.set(key, group);
@@ -145,7 +141,7 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
         <RecentListSkeleton />
       ) : isError ? (
         <SectionErrorBlock message={errorMessage} onRetry={onRetry} />
-      ) : items.length === 0 ? (
+      ) : !Array.isArray(items) || items.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 pb-10 pt-6 text-center">
           <Avatar
             icon={<ReceiptText strokeWidth={1.75} />}
@@ -186,19 +182,17 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
 
               <ul className="space-y-1">
                 {group.entries.map((item) => {
-                  const meta = ENTRY_META[item.entryType] ?? ENTRY_META.expense;
+                  const meta = ENTRY_META[item.entry_type] ?? ENTRY_META.expense;
                   const TypeIcon = meta.Icon;
 
-                  if (item.entryType === "transfer") {
-                    const fromAcc = accountById.get(item.fromAccountId);
-                    const toAcc = accountById.get(item.toAccountId);
-                    const fromCurrency = fromAcc?.currency_code ?? fallbackCurrency;
-                    const toCurrency = toAcc?.currency_code ?? fromCurrency;
+                  if (item.entry_type === "transfer") {
+                    const fromCurrency = item.currency_code ?? fallbackCurrency;
+                    const toCurrency = item.to_currency_code ?? fromCurrency;
                     const categoryLabel = getPurposeLabel(item.purpose, isEn);
-                    const accountRoute = `${fromAcc?.name ?? (isEn ? "Source wallet" : "Ví nguồn")} → ${toAcc?.name ?? (isEn ? "Destination wallet" : "Ví đích")}`;
+                    const accountRoute = `${item.from_account_name ?? (isEn ? "Source wallet" : "Ví nguồn")} → ${item.to_account_name ?? (isEn ? "Destination wallet" : "Ví đích")}`;
                     const titleText = item.description?.trim() || categoryLabel;
                     const isCrossCurrency =
-                      fromCurrency !== toCurrency && item.toAmount != null;
+                      fromCurrency !== toCurrency && item.to_amount != null;
 
                     return (
                       <li
@@ -229,7 +223,7 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
                           </p>
                           <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
                             {isCrossCurrency
-                              ? `${isEn ? "Received" : "Nhận"} ${formatMoney(item.toAmount, toCurrency)}`
+                              ? `${isEn ? "Received" : "Nhận"} ${formatMoney(item.to_amount, toCurrency)}`
                               : isEn
                                 ? meta.enLabel
                                 : meta.viLabel}
@@ -239,16 +233,14 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
                     );
                   }
 
-                  const acc = accountById.get(item.accountId);
-                  const cat = item.categoryId ? categoryById.get(item.categoryId) : null;
-                  const txCurrency = acc?.currency_code ?? fallbackCurrency;
+                  const txCurrency = item.currency_code ?? fallbackCurrency;
                   const categoryLabel =
-                    cat?.name ??
+                    item.category_name ??
                     (item.source === "goal"
                       ? isEn
                         ? "Goal contribution"
                         : "Trích quỹ mục tiêu"
-                      : item.entryType === "expense"
+                      : item.entry_type === "expense"
                         ? isEn
                           ? "Expense"
                           : "Chi tiêu"
@@ -258,7 +250,7 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
                   const merchantText = item.merchant?.trim() || "";
                   const subParts = [];
                   if (merchantText) subParts.push(merchantText);
-                  subParts.push(acc?.name ?? (isEn ? "Personal wallet" : "Ví cá nhân"));
+                  subParts.push(item.account_name ?? (isEn ? "Personal wallet" : "Ví cá nhân"));
 
                   return (
                     <li

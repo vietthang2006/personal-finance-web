@@ -5,6 +5,13 @@ from app.services.account_service import (
     AccountServiceError,
     AccountValidationError,
 )
+from app.services.admin_service import (
+    AdminConflictError,
+    AdminNotFoundError,
+    AdminService,
+    AdminServiceError,
+    AdminValidationError,
+)
 from app.services.attachment_service import (
     AttachmentNotFoundError,
     AttachmentPayloadTooLargeError,
@@ -25,6 +32,11 @@ from app.services.category_service import (
     CategoryServiceError,
     CategoryValidationError,
 )
+from app.services.dashboard_service import (
+    DashboardService,
+    DashboardServiceError,
+    DashboardValidationError,
+)
 from app.services.goal_service import GoalService
 from app.services.google_oauth_service import (
     GoogleOAuthError,
@@ -39,6 +51,12 @@ from app.services.import_service import (
     ImportService,
     ImportServiceError,
     ImportValidationError,
+)
+from app.services.notification_service import (
+    NotificationNotFoundError,
+    NotificationService,
+    NotificationServiceError,
+    NotificationValidationError,
 )
 from app.services.tag_service import (
     TagConflictError,
@@ -77,6 +95,11 @@ __all__ = [
     "AccountService",
     "AccountServiceError",
     "AccountValidationError",
+    "AdminConflictError",
+    "AdminNotFoundError",
+    "AdminService",
+    "AdminServiceError",
+    "AdminValidationError",
     "AttachmentNotFoundError",
     "AttachmentPayloadTooLargeError",
     "AttachmentService",
@@ -89,6 +112,9 @@ __all__ = [
     "CategoryService",
     "CategoryServiceError",
     "CategoryValidationError",
+    "DashboardService",
+    "DashboardServiceError",
+    "DashboardValidationError",
     "GoalService",
     "GoogleOAuthError",
     "GoogleOAuthNotConfiguredError",
@@ -101,6 +127,10 @@ __all__ = [
     "ImportServiceError",
     "ImportValidationError",
     "InvalidPasswordError",
+    "NotificationNotFoundError",
+    "NotificationService",
+    "NotificationServiceError",
+    "NotificationValidationError",
     "PasswordResetError",
     "RegistrationError",
     "TagConflictError",

@@ -1,12 +1,16 @@
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.datetime_utils import get_user_today
 from app.core.errors import AppError
+
+if TYPE_CHECKING:
+    from app.services.notification_service import NotificationService
 from app.models.goal import GoalContribution, SavingsGoal
 from app.models.system import Notification
 from app.models.transaction import Transaction
@@ -30,17 +34,6 @@ from app.schemas.goal import (
 )
 
 
-def get_user_today(user_timezone: str | None = None) -> date:
-    """Returns the current date in the user's configured timezone, or UTC as fallback."""
-    if user_timezone:
-        try:
-            from zoneinfo import ZoneInfo
-            return datetime.now(ZoneInfo(user_timezone)).date()
-        except Exception:
-            pass
-    return datetime.now(timezone.utc).date()
-
-
 class GoalService:
     def __init__(
         self,
@@ -52,6 +45,7 @@ class GoalService:
         notification_repo: NotificationRepository,
         audit_repo: AuditLogRepository,
         budget_service: Any = None,
+        notification_service: "NotificationService | None" = None,
     ) -> None:
         self.db = db
         self.goal_repo = goal_repo
@@ -61,6 +55,7 @@ class GoalService:
         self.notification_repo = notification_repo
         self.audit_repo = audit_repo
         self.budget_service = budget_service
+        self.notification_service = notification_service
 
     def create_goal(self, user: User, data: GoalCreate) -> SavingsGoal:
         """Creates a new active savings goal for the user (BR-G01)."""
@@ -368,8 +363,28 @@ class GoalService:
 
             if updated_goal.status == "achieved":
                 idempotency_key = f"goal_achieved:{goal.id}"
-                existing_notif = None
-                if getattr(self, "notification_repo", None) is not None:
+                notif_title = "Mục tiêu tiết kiệm hoàn thành"
+                notif_body = (
+                    f"Chúc mừng bạn! Mục tiêu '{updated_goal.name}' đã hoàn thành 100%."
+                )
+                notif_meta = {
+                    "goal_id": str(goal.id),
+                    "goal_name": updated_goal.name,
+                    "target_amount": str(updated_goal.target_amount),
+                }
+                if getattr(self, "notification_service", None) is not None:
+                    self.notification_service.emit(
+                        user.id,
+                        kind="goal_achieved",
+                        title=notif_title,
+                        body=notif_body,
+                        idempotency_key=idempotency_key,
+                        metadata=notif_meta,
+                        reopen_if_exists=False,
+                        commit=False,
+                    )
+                elif getattr(self, "notification_repo", None) is not None:
+                    existing_notif = None
                     if hasattr(self.notification_repo, "get_by_idempotency_key"):
                         existing_notif = self.notification_repo.get_by_idempotency_key(
                             user.id, idempotency_key
@@ -378,10 +393,11 @@ class GoalService:
                         notif = Notification(
                             user_id=user.id,
                             kind="goal_achieved",
-                            title="Mục tiêu tiết kiệm hoàn thành",
-                            body=f"Chúc mừng bạn! Mục tiêu '{updated_goal.name}' đã hoàn thành 100%.",
+                            title=notif_title,
+                            body=notif_body,
                             idempotency_key=idempotency_key,
                             status="unread",
+                            meta=notif_meta,
                         )
                         self.notification_repo.create(notif)
 

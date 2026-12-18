@@ -3,11 +3,6 @@ import { PieChart } from "lucide-react";
 import { Avatar, SegmentedControl } from "@/shared/components";
 import { DonutBreakdownChart } from "@/shared/components/charts";
 import { useI18n } from "@/shared/i18n/i18nContext";
-import {
-  centsToDecimalString,
-  convertAmountToBaseCents,
-  decimalToCents,
-} from "../decimalMath";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
 
 function getAccountKindLabel(kind, isEn) {
@@ -21,9 +16,17 @@ function getAccountKindLabel(kind, isEn) {
   return map[kind] || (isEn ? "Other account" : "Tài khoản khác");
 }
 
-function computePercent(cents, totalCents) {
-  if (totalCents <= 0n || cents <= 0n) return 0;
-  return Number((cents * 10000n) / totalCents) / 100;
+function getExpenseItemLabel(item, isEn) {
+  if (item.key === "__other__") {
+    return isEn ? "Other categories" : "Danh mục khác";
+  }
+  if (item.key === "__goal__") {
+    return isEn ? "Goal contribution" : "Trích quỹ mục tiêu";
+  }
+  if (item.key === "__uncategorized__") {
+    return isEn ? "Uncategorized" : "Chưa phân loại";
+  }
+  return item.label || (isEn ? "Other" : "Khác");
 }
 
 function AllocationSkeleton() {
@@ -44,157 +47,57 @@ function AllocationSkeleton() {
 }
 
 const AllocationChartSection = memo(function AllocationChartSection({
-  transactions = [],
-  accounts = [],
-  accountById,
-  rateByCurrency,
-  categoryById,
+  expenseBreakdown,
+  assetAllocation,
   currency = "VND",
   monthLabel = "",
-  isLoadingTx,
-  isErrorTx,
-  errorTxMessage,
-  onRetryTx,
-  isLoadingAccounts,
-  isErrorAccounts,
-  errorAccountsMessage,
-  onRetryAccounts,
+  isLoading,
+  isError,
+  errorMessage,
+  onRetry,
 }) {
   const { lang } = useI18n();
   const isEn = lang === "en";
   const [mode, setMode] = useState("expense");
 
-  const expenseBreakdown = useMemo(() => {
-    const totals = new Map();
-    let totalCents = 0n;
-
-    for (let i = 0; i < transactions.length; i += 1) {
-      const tx = transactions[i];
-      if (tx.kind !== "expense") continue;
-      const account = accountById?.get(tx.account_id);
-      if (!account) continue;
-
-      const cents = convertAmountToBaseCents(
-        tx.amount,
-        account.currency_code,
-        currency,
-        rateByCurrency
-      );
-      if (cents === null || cents <= 0n) continue;
-
-      let key;
-      let label;
-      if (tx.category_id && categoryById?.has(tx.category_id)) {
-        key = String(tx.category_id);
-        label = categoryById.get(tx.category_id).name;
-      } else if (tx.source === "goal") {
-        key = "__goal__";
-        label = isEn ? "Goal contribution" : "Trích quỹ mục tiêu";
-      } else {
-        key = "__uncategorized__";
-        label = isEn ? "Uncategorized" : "Chưa phân loại";
-      }
-
-      const prev = totals.get(key);
-      if (prev) {
-        prev.cents += cents;
-      } else {
-        totals.set(key, { id: key, label, cents });
-      }
-      totalCents += cents;
-    }
-
-    const sorted = Array.from(totals.values()).sort((a, b) =>
-      a.cents === b.cents ? 0 : b.cents > a.cents ? 1 : -1
-    );
-
-    let grouped = sorted;
-    if (sorted.length > 5) {
-      const topFive = sorted.slice(0, 5);
-      let otherCents = 0n;
-      for (let i = 5; i < sorted.length; i += 1) {
-        otherCents += sorted[i].cents;
-      }
-      grouped = [
-        ...topFive,
-        {
-          id: "__other__",
-          label: isEn ? "Other categories" : "Danh mục khác",
-          cents: otherCents,
-        },
-      ];
-    }
-
-    const items = grouped.map((entry) => ({
-      id: entry.id,
-      label: entry.label,
-      amountDecimal: centsToDecimalString(entry.cents),
-      percent: computePercent(entry.cents, totalCents),
+  const normalizedExpense = useMemo(() => {
+    const rawItems = Array.isArray(expenseBreakdown?.items)
+      ? expenseBreakdown.items
+      : [];
+    const totalDecimal = String(expenseBreakdown?.total_base ?? "0.00");
+    const items = rawItems.map((entry) => ({
+      id: entry.key,
+      label: getExpenseItemLabel(entry, isEn),
+      amountDecimal: String(entry.amount_base ?? "0.00"),
+      percent: Number(entry.percent ?? 0),
     }));
-
     return {
       items,
-      totalDecimal: centsToDecimalString(totalCents),
-      hasData: totalCents > 0n,
+      totalDecimal,
+      hasData: Number(totalDecimal) > 0 && items.length > 0,
     };
-  }, [transactions, accountById, rateByCurrency, categoryById, currency, isEn]);
+  }, [expenseBreakdown, isEn]);
 
-  const assetBreakdown = useMemo(() => {
-    const totals = new Map();
-    let totalCents = 0n;
-
-    for (let i = 0; i < accounts.length; i += 1) {
-      const acc = accounts[i];
-      if (acc.is_archived) continue;
-
-      const rawBalanceCents = decimalToCents(acc.current_balance);
-      if (rawBalanceCents === null || rawBalanceCents <= 0n) continue;
-
-      let convertedCents = null;
-      if (acc.balance_base !== null && acc.balance_base !== undefined) {
-        convertedCents = decimalToCents(acc.balance_base);
-      } else if (acc.currency_code === currency) {
-        convertedCents = rawBalanceCents;
-      }
-
-      if (convertedCents === null || convertedCents <= 0n) continue;
-
-      const kindKey = acc.kind || "other";
-      const label = getAccountKindLabel(kindKey, isEn);
-
-      const prev = totals.get(kindKey);
-      if (prev) {
-        prev.cents += convertedCents;
-      } else {
-        totals.set(kindKey, { id: kindKey, label, cents: convertedCents });
-      }
-      totalCents += convertedCents;
-    }
-
-    const sorted = Array.from(totals.values()).sort((a, b) =>
-      a.cents === b.cents ? 0 : b.cents > a.cents ? 1 : -1
-    );
-
-    const items = sorted.map((entry) => ({
-      id: entry.id,
-      label: entry.label,
-      amountDecimal: centsToDecimalString(entry.cents),
-      percent: computePercent(entry.cents, totalCents),
+  const normalizedAssets = useMemo(() => {
+    const rawItems = Array.isArray(assetAllocation?.items)
+      ? assetAllocation.items
+      : [];
+    const totalDecimal = String(assetAllocation?.total_base ?? "0.00");
+    const items = rawItems.map((entry) => ({
+      id: entry.kind,
+      label: getAccountKindLabel(entry.kind, isEn),
+      amountDecimal: String(entry.amount_base ?? "0.00"),
+      percent: Number(entry.percent ?? 0),
     }));
-
     return {
       items,
-      totalDecimal: centsToDecimalString(totalCents),
-      hasData: totalCents > 0n,
+      totalDecimal,
+      hasData: Number(totalDecimal) > 0 && items.length > 0,
     };
-  }, [accounts, currency, isEn]);
+  }, [assetAllocation, isEn]);
 
   const isExpenseMode = mode === "expense";
-  const isLoading = isExpenseMode ? isLoadingTx : isLoadingAccounts;
-  const isError = isExpenseMode ? isErrorTx : isErrorAccounts;
-  const errorMessage = isExpenseMode ? errorTxMessage : errorAccountsMessage;
-  const onRetry = isExpenseMode ? onRetryTx : onRetryAccounts;
-  const activeBreakdown = isExpenseMode ? expenseBreakdown : assetBreakdown;
+  const activeBreakdown = isExpenseMode ? normalizedExpense : normalizedAssets;
 
   const title = isExpenseMode
     ? isEn
