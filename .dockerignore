@@ -1,0 +1,44 @@
+# Git & IDE metadata
+.git
+.gitignore
+.github
+.vscode
+.idea
+
+# Python virtualenvs & caches
+.venv
+venv
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+**/.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+
+# Node & frontend build artifacts
+**/node_modules
+frontend/dist
+
+# Runtime env files & secrets (keep example templates only)
+**/.env
+**/.env.*
+!**/.env.example
+
+# Local uploads, backups & database dumps
+uploads
+backend/uploads
+db/backup/archives
+backups
+*.dump
+*.dump.sha256
+
+# Docs, tests & non-runtime directories
+tests
+tests/result
+CSDL WEB
+docs
+deploy
+*.md
