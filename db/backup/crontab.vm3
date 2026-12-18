@@ -1,0 +1,12 @@
+# Personal Finance Web - VM3 (Data Tier) Daily Backup Cron Template
+# Runs daily at 02:00 UTC/local server time and logs to /var/log/pfw-backup.log.
+#
+# Installation on VM3 (as root):
+#   sudo cp /opt/personal-finance-web/db/backup/crontab.vm3 /etc/cron.d/pfw-backup
+#   sudo chmod 0644 /etc/cron.d/pfw-backup
+#   sudo touch /var/log/pfw-backup.log && sudo chmod 0640 /var/log/pfw-backup.log
+
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+0 2 * * * root bash -c 'set -euo pipefail; set -a; . /opt/personal-finance-web/deploy/vm3-data/.env; set +a; PG_CONTAINER="$(docker compose -f /opt/personal-finance-web/deploy/vm3-data/docker-compose.yml ps -q postgres)"; PG_CONTAINER="${PG_CONTAINER:-vm3-data-postgres-1}"; MINIO_HOST="${VM3_BIND_IP:-127.0.0.1}"; [ "$MINIO_HOST" = "0.0.0.0" ] && MINIO_HOST="127.0.0.1"; BACKUP_MODE=docker BACKUP_DIR=/var/backups/pfw RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-7}" PG_CONTAINER="$PG_CONTAINER" MINIO_ENDPOINT="http://${MINIO_HOST}:9000" /opt/personal-finance-web/db/backup/backup.sh' >> /var/log/pfw-backup.log 2>&1

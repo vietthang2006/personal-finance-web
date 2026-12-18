@@ -28,6 +28,12 @@ coverage/
 !.env.example
 !**/.env.example
 
+# Backup artifacts
+db/backup/archives/
+backups/
+*.dump
+*.dump.sha256
+
 # Logs, IDE and OS files
 *.log
 .DS_Store
