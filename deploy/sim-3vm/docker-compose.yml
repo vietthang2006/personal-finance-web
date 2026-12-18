@@ -1,0 +1,195 @@
+services:
+  vm3-postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-personal_finance_db}
+      POSTGRES_USER: ${POSTGRES_USER:-pfw_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../../db/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - be_data_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  vm3-minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    restart: unless-stopped
+    command: server /data --console-address "127.0.0.1:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-pfw_minio_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+    volumes:
+      - miniodata:/data
+    networks:
+      - be_data_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  vm2-migrate:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pfw_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@vm3-postgres:5432/${POSTGRES_DB:-personal_finance_db}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
+    depends_on:
+      vm3-postgres:
+        condition: service_healthy
+    networks:
+      - be_data_net
+
+  vm2-api:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pfw_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@vm3-postgres:5432/${POSTGRES_DB:-personal_finance_db}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is required}
+      ALGORITHM: ${ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-30}
+      PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: ${PASSWORD_RESET_TOKEN_EXPIRE_MINUTES:-30}
+      PASSWORD_RESET_COOLDOWN_SECONDS: ${PASSWORD_RESET_COOLDOWN_SECONDS:-120}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:8080}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-["127.0.0.1","::1","172.16.0.0/12","10.0.0.0/8"]}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      LOGIN_MAX_FAILED_ATTEMPTS: ${LOGIN_MAX_FAILED_ATTEMPTS:-5}
+      LOGIN_LOCKOUT_MINUTES: ${LOGIN_LOCKOUT_MINUTES:-15}
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+      MINIO_ENABLED: "true"
+      MINIO_ENDPOINT: vm3-minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-pfw_minio_admin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+      MINIO_BUCKET: ${MINIO_BUCKET:-attachments}
+      MINIO_SECURE: "false"
+      SMTP_ENABLED: ${SMTP_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-noreply@personalfinance.local}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Personal Finance}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+      SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-10}
+      GOOGLE_OAUTH_ENABLED: ${GOOGLE_OAUTH_ENABLED:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_OAUTH_TIMEOUT_SECONDS: ${GOOGLE_OAUTH_TIMEOUT_SECONDS:-10}
+      APP_NAME: ${APP_NAME:-Personal Finance API}
+      DEBUG: "false"
+    depends_on:
+      vm2-migrate:
+        condition: service_completed_successfully
+      vm3-postgres:
+        condition: service_healthy
+      vm3-minio:
+        condition: service_healthy
+    networks:
+      - fe_be_net
+      - be_data_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  vm1-nginx:
+    build:
+      context: ../../frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api/v1
+    restart: unless-stopped
+    ports:
+      - "${VM1_HTTP_PORT:-8080}:80"
+      - "${VM1_HTTPS_PORT:-8443}:443"
+    environment:
+      BACKEND_HOST: vm2-api
+      BACKEND_PORT: "8000"
+      TLS_ENABLED: ${TLS_ENABLED:-false}
+      TLS_SERVER_NAME: ${TLS_SERVER_NAME:-_}
+      TLS_REDIRECT_PORT: ${TLS_REDIRECT_PORT:-:8443}
+      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-63072000}
+    volumes:
+      - ${TLS_CERT_DIR:-./certs}:/etc/nginx/certs:ro
+      - ${CERTBOT_WEBROOT_DIR:-./certbot/www}:/var/www/certbot:ro
+    depends_on:
+      vm2-api:
+        condition: service_healthy
+    networks:
+      - fe_be_net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  cloudflared:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:2025.4.0
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      vm1-nginx:
+        condition: service_healthy
+    networks:
+      - fe_be_net
+
+  vm3-backup:
+    profiles: ["ops"]
+    build:
+      context: ../../db/backup
+      dockerfile: Dockerfile
+    restart: "no"
+    command: ["/scripts/backup.sh"]
+    environment:
+      BACKUP_MODE: direct
+      PGHOST: vm3-postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:-pfw_user}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PGDATABASE: ${POSTGRES_DB:-personal_finance_db}
+      MINIO_ENDPOINT: http://vm3-minio:9000
+      MINIO_SCHEME: http
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-pfw_minio_admin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+      MINIO_BUCKET: ${MINIO_BUCKET:-attachments}
+      BACKUP_DIR: /backups
+      RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
+    volumes:
+      - ../../db/backup:/scripts:ro
+      - ../../db/backup/archives:/backups
+    depends_on:
+      vm3-postgres:
+        condition: service_healthy
+      vm3-minio:
+        condition: service_healthy
+    networks:
+      - be_data_net
+
+networks:
+  fe_be_net:
+    driver: bridge
+  be_data_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  pgdata:
+  miniodata:

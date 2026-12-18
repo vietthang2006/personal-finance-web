@@ -1,0 +1,4 @@
+# Never commit private keys, TLS certificates, or CSRs (*.pem, *.key, *.crt, *.csr, *.srl, *.p12, *.pfx)
+*
+!.gitignore
+!README.md

@@ -1,0 +1,3 @@
+# Never commit Let's Encrypt account keys, live certificates, or renewal state
+*
+!.gitignore

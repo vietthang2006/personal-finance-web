@@ -1,0 +1,3 @@
+# Ignore Let's Encrypt ACME HTTP-01 challenge runtime files
+*
+!.gitignore
