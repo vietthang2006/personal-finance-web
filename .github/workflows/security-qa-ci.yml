@@ -1,95 +1,275 @@
-name: Security & QA Automation CI
+name: Security & QA Automation CI (Production Gate)
 
 on:
   pull_request:
-    branches: [main, develop, "test/**"]
+    branches: [main, develop, "feat/**", "test/**"]
   push:
-    branches: [main, develop, test/qa-automation]
+    branches: [main, develop, "feat/**", test/qa-automation]
+    tags: ["v*"]
+  schedule:
+    # Weekly Monday 03:00 UTC supply-chain CVE & container drift audit (A03:2025 / Pentest #15)
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+  ENV_ALLOWLIST_PATH_REGEX: "(^|/)\\.env(\\.[^/]+)?\\.(example|sample|template)$"
 
 jobs:
   secret-scan:
-    name: "Pentest #10: Secrets Scan (Gitleaks)"
+    name: "Pentest #10: Secrets & Tracked Hygiene (Gitleaks)"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Guard against committed .env, private keys, certs, and DB dumps
+        run: |
+          leaked_env=$(git ls-files | grep -E '(^|/)\.env(\.[^/]+)?$' | grep -vE "${ENV_ALLOWLIST_PATH_REGEX}" || true)
+          if [ -n "$leaked_env" ]; then
+            echo "ERROR: Tracked .env file detected outside example/sample/template files:"
+            echo "$leaked_env"
+            exit 1
+          fi
+
+          leaked_secrets=$(git ls-files | grep -E '\.(key|pem|p12|pfx|dump|dump\.sha256)$' || true)
+          if [ -n "$leaked_secrets" ]; then
+            echo "ERROR: Tracked private key, certificate, or database dump detected:"
+            echo "$leaked_secrets"
+            exit 1
+          fi
+
       - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
           GITLEAKS_CONFIG: .gitleaks.toml
 
   dependency-audit:
-    name: "Pentest #15 & A03:2025: Dependency CVE Audit"
+    name: "Pentest #15 & A03:2025: Dependency CVE Audit (SCA)"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+
+      - uses: actions/setup-python@v5.6.0
         with:
-          python-version: "3.13"
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: |
             requirements.txt
             requirements-dev.txt
-      - name: Install pip-audit and scan backend requirements
+
+      - name: Run pip-audit on backend requirements
         run: |
+          mkdir -p reports
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
+          set +e
+          pip-audit -r requirements.txt --format json --output reports/pip-audit.json
+          pip_rc=$?
           pip-audit -r requirements.txt
-      - uses: actions/setup-node@v4
+          set -e
+          exit "$pip_rc"
+
+      - uses: actions/setup-node@v4.4.0
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install frontend packages and run npm audit
+
+      - name: Run npm audit (high/critical) on frontend lockfile
         working-directory: frontend
         run: |
+          mkdir -p ../reports
           npm ci --ignore-scripts
+          set +e
+          npm audit --audit-level=high --json > ../reports/npm-audit.json
+          npm_rc=$?
           npm audit --audit-level=high
+          set -e
+          exit "$npm_rc"
+
+      - name: Upload SCA Audit Reports
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: sca-audit-reports
+          path: |
+            reports/pip-audit.json
+            reports/npm-audit.json
+          if-no-files-found: ignore
+          retention-days: 30
 
   sast-scan:
     name: "Pentest #5, #6, #8: SAST (Bandit & Semgrep)"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+
+      - uses: actions/setup-python@v5.6.0
         with:
-          python-version: "3.13"
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: requirements-dev.txt
+
       - name: Run Bandit SAST on backend/app
         run: |
+          mkdir -p reports
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
+          set +e
+          bandit -r backend/app -ll -ii -f json -o reports/bandit.json
+          bandit_rc=$?
           bandit -r backend/app -ll -ii
+          set -e
+          exit "$bandit_rc"
+
       - name: Run Semgrep SAST (Python, React, OWASP Top 10)
         run: |
+          mkdir -p reports
           pip install "semgrep==1.187.0"
-          semgrep scan --config p/python --config p/react --config p/owasp-top-ten --error backend/app frontend/src
+          semgrep scan \
+            --config p/python \
+            --config p/react \
+            --config p/owasp-top-ten \
+            --sarif \
+            --sarif-output=reports/semgrep.sarif \
+            --error \
+            backend/app frontend/src
 
-  qa-test-suite:
-    name: "M4 QA & 18-Group Pentest Suite (PostgreSQL pfw_test)"
+      - name: Upload SAST Reports (Bandit JSON & Semgrep SARIF)
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: sast-reports
+          path: |
+            reports/bandit.json
+            reports/semgrep.sarif
+          if-no-files-found: ignore
+          retention-days: 30
+
+  container-iac-scan:
+    name: "Pentest #9, #15 & A02/A03: Compose, IaC & Container Scan (Trivy)"
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Validate all 4 Docker Compose stacks with .env.example
+        run: |
+          mkdir -p reports
+          for stack in sim-3vm vm1-frontend vm2-backend vm3-data; do
+            compose_file="deploy/${stack}/docker-compose.yml"
+            env_example="deploy/${stack}/.env.example"
+            echo "Validating ${compose_file} with ${env_example}..."
+            docker compose --env-file "$env_example" -f "$compose_file" config --quiet
+          done
+
+      - name: Trivy IaC & Misconfiguration Scan (SARIF + CRITICAL gate)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          format: sarif
+          output: reports/trivy-iac.sarif
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+
+      - name: Trivy IaC CRITICAL Enforcement Gate
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          format: table
+          severity: CRITICAL
+          exit-code: "1"
+
+      - name: Build Backend & Frontend Docker Images for Security Scanning
+        run: |
+          docker build -f backend/Dockerfile -t pfw-backend:ci-scan .
+          docker build -f frontend/Dockerfile -t pfw-frontend:ci-scan ./frontend
+
+      - name: Trivy Backend Container Scan (SARIF)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: pfw-backend:ci-scan
+          format: sarif
+          output: reports/trivy-backend.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Trivy Backend Container CRITICAL Enforcement Gate
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: pfw-backend:ci-scan
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Trivy Frontend Container Scan (SARIF)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: pfw-frontend:ci-scan
+          format: sarif
+          output: reports/trivy-frontend.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Trivy Frontend Container CRITICAL Enforcement Gate
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: pfw-frontend:ci-scan
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Upload Trivy IaC & Container SARIF Reports
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: trivy-security-reports
+          path: |
+            reports/trivy-iac.sarif
+            reports/trivy-backend.sarif
+            reports/trivy-frontend.sarif
+          if-no-files-found: ignore
+          retention-days: 30
+
+  qa-test-suite:
+    name: "M4 4-Tier QA & 18-Group Pentest Suite (PostgreSQL 17)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -107,42 +287,251 @@ jobs:
       SECRET_KEY: ci-ephemeral-test-secret-key-at-least-32-characters-long
       DEBUG: "false"
       SMTP_ENABLED: "false"
+      MINIO_ENABLED: "false"
       RATE_LIMIT_ENABLED: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+
+      - uses: actions/setup-python@v5.6.0
         with:
-          python-version: "3.13"
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: |
             requirements.txt
             requirements-dev.txt
-      - uses: actions/setup-node@v4
+
+      - uses: actions/setup-node@v4.4.0
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+
       - name: Install Python and Frontend dependencies
         id: deps
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
           npm --prefix frontend ci
-      - name: Run Unit Tests (DB-free, excluding pending FE gaps)
+
+      - name: Run Unit Tests (DB-free, excluding tracked FE gaps)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: pytest -m "unit and not frontend_gap" -v
+        run: pytest -m "unit and not frontend_gap" -v --junitxml=tests/result/junit-unit.xml
+
       - name: Run Integration Tests (M4-02, M4-07 AuthZ, M4-08 Rollback, M4-09 Concurrency)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: pytest -m "integration" -v
+        run: pytest -m "integration" -v --junitxml=tests/result/junit-integration.xml
+
       - name: Run System E2E, OpenAPI Contract & FE Lint/Build
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: pytest -m "system and not frontend_gap" -v
+        run: pytest -m "system and not frontend_gap" -v --junitxml=tests/result/junit-system.xml
+
       - name: Run Acceptance Tests (UAT & 18-Group Pentest Gate)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
-        run: pytest -m "acceptance" -v
-      - name: Report Pending Frontend Readiness Gaps (FE-GAP-01..07)
+        run: pytest -m "acceptance" -v --junitxml=tests/result/junit-acceptance.xml
+
+      - name: Report Pending Frontend Readiness Gaps (FE-GAP-01..06, informational)
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         continue-on-error: true
-        run: pytest -m "frontend_gap" -v
+        run: pytest -m "frontend_gap" -v --junitxml=tests/result/junit-frontend-gaps.xml
+
+      - name: Upload 4-Tier QA & Pentest JUnit/Markdown Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: qa-pentest-results
+          path: |
+            tests/result/junit-*.xml
+            tests/result/test-report-latest.md
+            tests/result/test-summary-latest.json
+            tests/result/pytest.log
+          if-no-files-found: ignore
+          retention-days: 30
+
+  dast-runtime-probe:
+    name: "Pentest #1, #9, #11, #14: Live Runtime HTTP & TLS Config Probe (DAST)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5.6.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install backend runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Live FastAPI Runtime DAST Probe & Nginx TLS Policy Check
+        env:
+          PYTHONPATH: backend
+          SECRET_KEY: ci-ephemeral-test-secret-key-at-least-32-characters-long
+          DEBUG: "false"
+          SMTP_ENABLED: "false"
+          MINIO_ENABLED: "false"
+          RATE_LIMIT_ENABLED: "true"
+          CORS_ORIGINS: '["https://app.example.com"]'
+        run: |
+          mkdir -p reports
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 --log-level warning &
+          UVICORN_PID=$!
+          trap 'kill "$UVICORN_PID" 2>/dev/null || true' EXIT
+
+          python - <<'PY'
+          import json
+          import re
+          import sys
+          import time
+          from pathlib import Path
+          import httpx
+
+          base = "http://127.0.0.1:8000"
+          ready = False
+          for _ in range(30):
+              try:
+                  r = httpx.get(f"{base}/health", timeout=2.0)
+                  if r.status_code == 200:
+                      ready = True
+                      break
+              except Exception:
+                  pass
+              time.sleep(0.5)
+          assert ready, "FastAPI server failed to become ready on http://127.0.0.1:8000/health"
+
+          results = []
+          def record(name: str, ok: bool, detail: str) -> None:
+              results.append({"check": name, "passed": ok, "detail": detail})
+              if not ok:
+                  raise AssertionError(f"DAST check failed [{name}]: {detail}")
+
+          # 1. /health minimal payload & security headers (Pentest #1, #9, #14)
+          r_health = httpx.get(f"{base}/health", timeout=5.0)
+          record("health_minimal", r_health.status_code == 200 and r_health.json() == {"status": "ok"}, r_health.text)
+          record("no_x_powered_by", "x-powered-by" not in {k.lower() for k in r_health.headers}, str(dict(r_health.headers)))
+          record("x_content_type_options", r_health.headers.get("x-content-type-options") == "nosniff", str(r_health.headers.get("x-content-type-options")))
+          record("x_frame_options", r_health.headers.get("x-frame-options") == "DENY", str(r_health.headers.get("x-frame-options")))
+          record("referrer_policy", r_health.headers.get("referrer-policy") == "no-referrer", str(r_health.headers.get("referrer-policy")))
+          record("permissions_policy", "permissions-policy" in {k.lower() for k in r_health.headers}, str(r_health.headers.get("permissions-policy")))
+
+          # 2. Docs / OpenAPI disabled when DEBUG=false (Pentest #1, #9)
+          for path in ("/docs", "/redoc", "/openapi.json"):
+              r = httpx.get(f"{base}{path}", timeout=5.0)
+              record(f"disabled_{path}", r.status_code == 404, f"status={r.status_code}")
+
+          # 3. Sensitive auth endpoint Cache-Control: no-store (Pentest #9, #10)
+          r_prov = httpx.get(f"{base}/api/v1/auth/providers", timeout=5.0)
+          record(
+              "auth_cache_no_store",
+              r_prov.status_code == 200 and r_prov.headers.get("cache-control") == "no-store" and r_prov.headers.get("pragma") == "no-cache",
+              f"status={r_prov.status_code}, cc={r_prov.headers.get('cache-control')}",
+          )
+
+          # 4. Strict CORS allowlist (Pentest #9)
+          r_evil = httpx.options(
+              f"{base}/api/v1/auth/login",
+              headers={"Origin": "https://evil.attacker.example", "Access-Control-Request-Method": "POST"},
+              timeout=5.0,
+          )
+          evil_acao = r_evil.headers.get("access-control-allow-origin")
+          record("cors_reject_untrusted", evil_acao not in ("https://evil.attacker.example", "*"), f"ACAO={evil_acao}")
+
+          r_good = httpx.options(
+              f"{base}/api/v1/auth/login",
+              headers={"Origin": "https://app.example.com", "Access-Control-Request-Method": "POST"},
+              timeout=5.0,
+          )
+          record("cors_allow_trusted", r_good.headers.get("access-control-allow-origin") == "https://app.example.com", str(r_good.headers.get("access-control-allow-origin")))
+
+          # 5. HTTP TRACE method rejected (Pentest #9)
+          r_trace = httpx.request("TRACE", f"{base}/health", timeout=5.0)
+          record("trace_rejected_405", r_trace.status_code == 405, f"status={r_trace.status_code}")
+
+          # 6. Admin endpoint unauthenticated BFLA check (Pentest #3, #13)
+          r_admin = httpx.get(f"{base}/api/v1/admin/overview", timeout=5.0)
+          record("admin_requires_auth", r_admin.status_code == 401, f"status={r_admin.status_code}")
+
+          # 7. Malformed JSON error sanitization (Pentest #16)
+          r_bad_json = httpx.post(
+              f"{base}/api/v1/auth/login",
+              content=b"{malformed-json",
+              headers={"Content-Type": "application/json"},
+              timeout=5.0,
+          )
+          record(
+              "malformed_json_sanitized",
+              r_bad_json.status_code == 422 and "Traceback" not in r_bad_json.text,
+              f"status={r_bad_json.status_code}",
+          )
+
+          # 8. Static Nginx TLS hardening verification (Pentest #11)
+          tls_tpl = Path("frontend/nginx-tls.conf.template")
+          record("nginx_tls_template_exists", tls_tpl.exists(), str(tls_tpl))
+          tpl_text = tls_tpl.read_text(encoding="utf-8")
+          proto_match = re.search(r"ssl_protocols\s+([^;]+);", tpl_text)
+          proto_val = proto_match.group(1).strip() if proto_match else ""
+          record("nginx_tls_12_13_only", proto_val == "TLSv1.2 TLSv1.3", f"ssl_protocols={proto_val!r}")
+          record("nginx_hsts_configured", "Strict-Transport-Security" in tpl_text, "HSTS check")
+          record("nginx_server_tokens_off", "server_tokens off;" in tpl_text, "server_tokens check")
+
+          Path("reports/dast-probe.json").write_text(json.dumps({"passed": True, "checks": results}, indent=2), encoding="utf-8")
+          print(f"DAST Runtime Probe PASSED ({len(results)} checks).")
+          PY
+
+      - name: Upload DAST Runtime Probe Report
+        if: always()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: dast-runtime-probe-report
+          path: reports/dast-probe.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  ci-gate-summary:
+    name: "Security & QA Gate Summary"
+    if: always()
+    needs:
+      - secret-scan
+      - dependency-audit
+      - sast-scan
+      - container-iac-scan
+      - qa-test-suite
+      - dast-runtime-probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish Gate Summary & Enforce All Required Checks
+        env:
+          R_SECRET: ${{ needs.secret-scan.result }}
+          R_SCA: ${{ needs.dependency-audit.result }}
+          R_SAST: ${{ needs.sast-scan.result }}
+          R_TRIVY: ${{ needs.container-iac-scan.result }}
+          R_QA: ${{ needs.qa-test-suite.result }}
+          R_DAST: ${{ needs.dast-runtime-probe.result }}
+        run: |
+          {
+            echo "## Production Security & QA CI Summary"
+            echo ""
+            echo "| Gate | Result |"
+            echo "|---|---|"
+            echo "| Pentest #10: Secrets & Tracked Hygiene (Gitleaks) | \`${R_SECRET}\` |"
+            echo "| Pentest #15 & A03:2025: SCA (pip-audit & npm audit) | \`${R_SCA}\` |"
+            echo "| Pentest #5/#6/#8: SAST (Bandit & Semgrep) | \`${R_SAST}\` |"
+            echo "| Pentest #9/#15: Compose, IaC & Container Scan (Trivy) | \`${R_TRIVY}\` |"
+            echo "| M4 4-Tier QA & 18-Group Pentest Suite (PostgreSQL 17) | \`${R_QA}\` |"
+            echo "| Pentest #1/#9/#11/#14: Live Runtime HTTP & TLS Probe (DAST) | \`${R_DAST}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=0
+          for res in "$R_SECRET" "$R_SCA" "$R_SAST" "$R_TRIVY" "$R_QA" "$R_DAST"; do
+            if [ "$res" != "success" ]; then
+              failed=1
+            fi
+          done
+          exit "$failed"

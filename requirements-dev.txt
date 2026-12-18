@@ -1,4 +1,7 @@
 # QA Automation, Testing & Security Scanning dependencies
+# Note: semgrep==1.187.0 is installed in Linux CI (.github/workflows/security-qa-ci.yml)
+# because Semgrep does not ship native Windows wheels.
 pytest==8.4.2
+flake8==7.5.0
 bandit==1.8.3
 pip-audit==2.9.0

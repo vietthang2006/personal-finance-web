@@ -1,0 +1,479 @@
+name: Continuous Deployment (sim-3vm & 3-VM)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        description: "Deployment target (auto uses CD_DEPLOY_TARGET repo variable)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - sim-3vm
+          - three-vm
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+  TEST_FALLBACK_SECRET_KEY: "ci-basic-ephemeral-test-secret-key-at-least-32-chars"
+  ENV_ALLOWLIST_REGEX: "(^|/)\\.env(\\.[^/]+)?\\.(example|sample|template)$"
+
+jobs:
+  pre-deploy-gate:
+    name: Pre-Deploy Gate (Compose, Backend Unit, Frontend Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Guard against tracked .env and TLS private key files
+        run: |
+          leaked_env=$(git ls-files | grep -E '(^|/)\.env(\.[^/]+)?$' | grep -vE "${ENV_ALLOWLIST_REGEX}" || true)
+          if [ -n "$leaked_env" ]; then
+            echo "ERROR: Tracked .env file detected outside example/sample/template files:"
+            echo "$leaked_env"
+            exit 1
+          fi
+          leaked_keys=$(git ls-files | grep -iE '\.(key|pem|crt|p12|pfx)$' || true)
+          if [ -n "$leaked_keys" ]; then
+            echo "ERROR: Tracked TLS key or certificate file detected in Git:"
+            echo "$leaked_keys"
+            exit 1
+          fi
+
+      - name: Validate Docker Compose configurations with .env.example
+        run: |
+          for stack in sim-3vm vm1-frontend vm2-backend vm3-data; do
+            compose_file="deploy/${stack}/docker-compose.yml"
+            env_example="deploy/${stack}/.env.example"
+            echo "Validating ${compose_file} with ${env_example}..."
+            docker compose --env-file "$env_example" -f "$compose_file" config --quiet
+          done
+
+      - name: Validate Nginx TLS templates and shell scripts
+        run: |
+          sh -n frontend/docker-entrypoint.d/15-configure-tls.sh
+          bash -n deploy/vm1-frontend/ufw-setup.sh deploy/vm1-frontend/scripts/*.sh
+          grep -q 'ssl_protocols TLSv1.2 TLSv1.3;' frontend/nginx-tls.conf.template
+          grep -q 'Strict-Transport-Security' frontend/nginx-tls.conf.template
+          grep -q '/.well-known/acme-challenge/' frontend/nginx-tls.conf.template
+          grep -q '/.well-known/acme-challenge/' frontend/nginx.conf.template
+          grep -q 'X-Forwarded-Proto https;' frontend/nginx-tls.conf.template
+          grep -q 'server_tokens off;' frontend/nginx-tls.conf.template
+          grep -q 'server_tokens off;' frontend/nginx.conf.template
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: "**/requirements*.txt"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          if [ -f requirements-dev.txt ]; then
+            pip install -r requirements-dev.txt
+          fi
+          python -c "import pytest" 2>/dev/null || pip install pytest==8.4.2
+
+      - name: Backend compile, OpenAPI smoke check, and unit tests
+        env:
+          SECRET_KEY: ${{ env.TEST_FALLBACK_SECRET_KEY }}
+          DEBUG: "false"
+          SMTP_ENABLED: "false"
+          MINIO_ENABLED: "false"
+        run: |
+          python -m compileall -q backend/app
+          PYTHONPATH=backend python -c "from app.main import app; paths = app.openapi()['paths']; assert len(paths) > 0, 'Empty OpenAPI schema'"
+          pytest -m "unit and not frontend_gap" -v
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Frontend install, lint, and production build
+        env:
+          CI: "true"
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run lint
+          npm --prefix frontend run build
+
+  deploy-sim-3vm:
+    name: Deploy to Docker Desktop (sim-3vm)
+    needs: pre-deploy-gate
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.deploy_target == 'sim-3vm') ||
+      (
+        (inputs.deploy_target == '' || inputs.deploy_target == 'auto') &&
+        (vars.CD_DEPLOY_TARGET == '' || vars.CD_DEPLOY_TARGET == 'sim-3vm') &&
+        vars.ENABLE_SELF_HOSTED_CD == 'true'
+      )
+    runs-on: [self-hosted, pfw-docker-desktop]
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify host runtime .env exists and load ports & TLS mode
+        id: sim_env
+        run: |
+          $envFile = "deploy/sim-3vm/.env"
+          if (-not (Test-Path -LiteralPath $envFile)) {
+            Write-Error "Missing '$envFile' on self-hosted runner. Copy deploy/sim-3vm/.env.example to deploy/sim-3vm/.env and populate real runtime secrets before enabling CD."
+            exit 1
+          }
+          $httpPort = "8080"
+          $httpsPort = "8443"
+          $tlsEnabled = "false"
+          foreach ($line in Get-Content -LiteralPath $envFile) {
+            if ($line -match '^\s*VM1_HTTP_PORT\s*=\s*(\d+)\s*$') {
+              $httpPort = $Matches[1]
+            } elseif ($line -match '^\s*VM1_HTTPS_PORT\s*=\s*(\d+)\s*$') {
+              $httpsPort = $Matches[1]
+            } elseif ($line -match '^\s*TLS_ENABLED\s*=\s*([^\s#]+)\s*$') {
+              $rawTls = $Matches[1].Trim('"', "'").ToLowerInvariant()
+              if ($rawTls -in @("true", "1", "yes", "on")) {
+                $tlsEnabled = "true"
+              } else {
+                $tlsEnabled = "false"
+              }
+            }
+          }
+          "http_port=$httpPort" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "https_port=$httpsPort" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "tls_enabled=$tlsEnabled" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          Write-Host "Using VM1_HTTP_PORT=$httpPort, VM1_HTTPS_PORT=$httpsPort, TLS_ENABLED=$tlsEnabled"
+
+      - name: Build images for sim-3vm
+        run: |
+          docker compose -f deploy/sim-3vm/docker-compose.yml build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Ensure data tier is running and execute Alembic migrations
+        run: |
+          docker compose -f deploy/sim-3vm/docker-compose.yml up -d vm3-postgres vm3-minio
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          docker compose -f deploy/sim-3vm/docker-compose.yml run --rm vm2-migrate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Bring up sim-3vm stack
+        env:
+          TUNNEL_ENABLED: ${{ vars.TUNNEL_ENABLED }}
+        run: |
+          $composeArgs = @("compose", "-f", "deploy/sim-3vm/docker-compose.yml")
+          if ($env:TUNNEL_ENABLED -eq "true") {
+            Write-Host "Cloudflare Tunnel enabled: activating --profile tunnel"
+            $composeArgs += @("--profile", "tunnel")
+          }
+          $composeArgs += @("up", "-d")
+          & docker @composeArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Smoke check /nginx-health, TLS redirect/HSTS (if enabled), and /api/v1/auth/providers
+        env:
+          VM1_HTTP_PORT: ${{ steps.sim_env.outputs.http_port }}
+          VM1_HTTPS_PORT: ${{ steps.sim_env.outputs.https_port }}
+          TLS_ENABLED: ${{ steps.sim_env.outputs.tls_enabled }}
+        run: |
+          $httpPort = $env:VM1_HTTP_PORT
+          $httpsPort = $env:VM1_HTTPS_PORT
+          $tlsEnabled = $env:TLS_ENABLED
+
+          $healthUrl = "http://127.0.0.1:$httpPort/nginx-health"
+          $ok = $false
+          for ($attempt = 1; $attempt -le 15; $attempt++) {
+            try {
+              $resp = Invoke-WebRequest -Uri $healthUrl -UseBasicParsing -TimeoutSec 5
+              if ($resp.StatusCode -eq 200) {
+                Write-Host "PASS ($($resp.StatusCode)): $healthUrl"
+                $ok = $true
+                break
+              }
+            } catch {
+              Write-Host "Waiting for $healthUrl (attempt $attempt/15)..."
+            }
+            Start-Sleep -Seconds 2
+          }
+          if (-not $ok) {
+            Write-Error "Smoke check failed for $healthUrl"
+            exit 1
+          }
+
+          if ($tlsEnabled -eq "true") {
+            $redirectOut = & curl.exe -sS -o NUL -w "%{http_code} %{redirect_url}" "http://127.0.0.1:$httpPort/"
+            if ($LASTEXITCODE -ne 0 -or $redirectOut -notmatch '^301 https://') {
+              Write-Error "Expected HTTP 301 -> https:// redirect on port $httpPort, got: $redirectOut"
+              exit 1
+            }
+            Write-Host "PASS (HTTP->HTTPS redirect): $redirectOut"
+
+            $httpsApiUrl = "https://127.0.0.1:$httpsPort/api/v1/auth/providers"
+            $httpsOk = $false
+            for ($attempt = 1; $attempt -le 15; $attempt++) {
+              $hdrFile = Join-Path $env:TEMP "pfw-https-smoke-headers.txt"
+              & curl.exe -fsSk -D $hdrFile -o NUL --max-time 5 $httpsApiUrl
+              if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $hdrFile)) {
+                $hdrText = Get-Content -LiteralPath $hdrFile -Raw
+                Remove-Item -LiteralPath $hdrFile -Force -ErrorAction SilentlyContinue
+                if ($hdrText -imatch '(?m)^strict-transport-security:') {
+                  Write-Host "PASS (200 + HSTS): $httpsApiUrl"
+                  $httpsOk = $true
+                  break
+                }
+                Write-Error "HTTPS endpoint $httpsApiUrl returned 200 but missed Strict-Transport-Security header."
+                exit 1
+              }
+              Write-Host "Waiting for $httpsApiUrl (attempt $attempt/15)..."
+              Start-Sleep -Seconds 2
+            }
+            if (-not $httpsOk) {
+              Write-Error "HTTPS smoke check failed for $httpsApiUrl"
+              exit 1
+            }
+          } else {
+            $apiUrl = "http://127.0.0.1:$httpPort/api/v1/auth/providers"
+            $apiOk = $false
+            for ($attempt = 1; $attempt -le 15; $attempt++) {
+              try {
+                $resp = Invoke-WebRequest -Uri $apiUrl -UseBasicParsing -TimeoutSec 5
+                if ($resp.StatusCode -eq 200) {
+                  Write-Host "PASS ($($resp.StatusCode)): $apiUrl"
+                  $apiOk = $true
+                  break
+                }
+              } catch {
+                Write-Host "Waiting for $apiUrl (attempt $attempt/15)..."
+              }
+              Start-Sleep -Seconds 2
+            }
+            if (-not $apiOk) {
+              Write-Error "Smoke check failed for $apiUrl"
+              exit 1
+            }
+          }
+
+  deploy-three-vm-ssh:
+    name: Build, Push GHCR & Deploy to 3 VMs via SSH
+    needs: pre-deploy-gate
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.deploy_target == 'three-vm') ||
+      (
+        (inputs.deploy_target == '' || inputs.deploy_target == 'auto') &&
+        vars.CD_DEPLOY_TARGET == 'three-vm'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate required SSH secrets
+        env:
+          VM1_HOST: ${{ secrets.VM1_HOST }}
+          VM2_HOST: ${{ secrets.VM2_HOST }}
+          VM_SSH_USER: ${{ secrets.VM_SSH_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          missing=0
+          for var in VM1_HOST VM2_HOST VM_SSH_USER VM_SSH_KEY; do
+            if [ -z "${!var:-}" ]; then
+              echo "ERROR: Required secret '${var}' is not configured." >&2
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Compute image names and tags
+        id: meta
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          GIT_SHA: ${{ github.sha }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          owner_lc="$(printf '%s' "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')"
+          short_sha="$(printf '%s' "$GIT_SHA" | cut -c1-12)"
+          backend_img="ghcr.io/${owner_lc}/personal-finance-web-backend"
+          frontend_img="ghcr.io/${owner_lc}/personal-finance-web-frontend"
+          tags_backend="${backend_img}:sha-${short_sha},${backend_img}:latest"
+          tags_frontend="${frontend_img}:sha-${short_sha},${frontend_img}:latest"
+          if [ "$REF_TYPE" = "tag" ]; then
+            tags_backend="${tags_backend},${backend_img}:${REF_NAME}"
+            tags_frontend="${tags_frontend},${frontend_img}:${REF_NAME}"
+          fi
+          {
+            echo "backend_image=${backend_img}"
+            echo "frontend_image=${frontend_img}"
+            echo "image_tag=sha-${short_sha}"
+            echo "tags_backend=${tags_backend}"
+            echo "tags_frontend=${tags_frontend}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags_backend }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: frontend/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags_frontend }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Configure SSH private key
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$VM_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+
+      - name: Deploy VM2 (Backend API & Alembic Migration)
+        env:
+          VM2_HOST: ${{ secrets.VM2_HOST }}
+          VM_SSH_USER: ${{ secrets.VM_SSH_USER }}
+          VM_SSH_PORT: ${{ secrets.VM_SSH_PORT || '22' }}
+          VM2_DEPLOY_DIR: ${{ vars.VM2_DEPLOY_DIR || '/opt/personal-finance-web/deploy/vm2-backend' }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          BACKEND_IMAGE: ${{ steps.meta.outputs.backend_image }}:${{ steps.meta.outputs.image_tag }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh -i "$HOME/.ssh/deploy_key" -p "$VM_SSH_PORT" -o StrictHostKeyChecking=accept-new \
+            "${VM_SSH_USER}@${VM2_HOST}" \
+            "docker login ghcr.io -u '${GHCR_USER}' --password-stdin"
+          ssh -i "$HOME/.ssh/deploy_key" -p "$VM_SSH_PORT" -o StrictHostKeyChecking=accept-new \
+            "${VM_SSH_USER}@${VM2_HOST}" \
+            "BACKEND_IMAGE='${BACKEND_IMAGE}' VM2_DEPLOY_DIR='${VM2_DEPLOY_DIR}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$VM2_DEPLOY_DIR"
+          export BACKEND_IMAGE
+          docker compose pull
+          docker compose --profile ops run --rm migrate
+          docker compose up -d
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null; then
+              echo "VM2 backend healthy."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "ERROR: VM2 backend healthcheck failed." >&2
+          exit 1
+          REMOTE
+
+      - name: Deploy VM1 (Frontend Nginx Reverse Proxy)
+        env:
+          VM1_HOST: ${{ secrets.VM1_HOST }}
+          VM_SSH_USER: ${{ secrets.VM_SSH_USER }}
+          VM_SSH_PORT: ${{ secrets.VM_SSH_PORT || '22' }}
+          VM1_DEPLOY_DIR: ${{ vars.VM1_DEPLOY_DIR || '/opt/personal-finance-web/deploy/vm1-frontend' }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
+          FRONTEND_IMAGE: ${{ steps.meta.outputs.frontend_image }}:${{ steps.meta.outputs.image_tag }}
+          TUNNEL_ENABLED: ${{ vars.TUNNEL_ENABLED || 'false' }}
+          TLS_ENABLED_VAR: ${{ vars.TLS_ENABLED || '' }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh -i "$HOME/.ssh/deploy_key" -p "$VM_SSH_PORT" -o StrictHostKeyChecking=accept-new \
+            "${VM_SSH_USER}@${VM1_HOST}" \
+            "docker login ghcr.io -u '${GHCR_USER}' --password-stdin"
+          ssh -i "$HOME/.ssh/deploy_key" -p "$VM_SSH_PORT" -o StrictHostKeyChecking=accept-new \
+            "${VM_SSH_USER}@${VM1_HOST}" \
+            "FRONTEND_IMAGE='${FRONTEND_IMAGE}' VM1_DEPLOY_DIR='${VM1_DEPLOY_DIR}' TUNNEL_ENABLED='${TUNNEL_ENABLED}' TLS_ENABLED_VAR='${TLS_ENABLED_VAR}' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$VM1_DEPLOY_DIR"
+          export FRONTEND_IMAGE
+          docker compose pull
+          if [ "$TUNNEL_ENABLED" = "true" ]; then
+            docker compose --profile tunnel up -d
+          else
+            docker compose up -d
+          fi
+
+          http_port=80
+          https_port=443
+          tls_enabled="false"
+          if [ -f .env ]; then
+            env_http=$(awk -F= '/^[[:space:]]*VM1_HTTP_PORT[[:space:]]*=/{val=$2; sub(/#.*/, "", val)} END{gsub(/[[:space:]"\047\r]/, "", val); print val}' .env)
+            env_https=$(awk -F= '/^[[:space:]]*VM1_HTTPS_PORT[[:space:]]*=/{val=$2; sub(/#.*/, "", val)} END{gsub(/[[:space:]"\047\r]/, "", val); print val}' .env)
+            env_tls=$(awk -F= '/^[[:space:]]*TLS_ENABLED[[:space:]]*=/{val=$2; sub(/#.*/, "", val)} END{gsub(/[[:space:]"\047\r]/, "", val); print val}' .env)
+            [ -n "$env_http" ] && http_port="$env_http"
+            [ -n "$env_https" ] && https_port="$env_https"
+            [ -n "$env_tls" ] && tls_enabled="$env_tls"
+          fi
+          if [ -n "$TLS_ENABLED_VAR" ]; then
+            tls_enabled="$TLS_ENABLED_VAR"
+          fi
+          tls_lc="$(printf '%s' "$tls_enabled" | tr '[:upper:]' '[:lower:]')"
+
+          for i in $(seq 1 15); do
+            if curl -fsS "http://127.0.0.1:${http_port}/nginx-health" >/dev/null; then
+              if [ "$tls_lc" = "true" ] || [ "$tls_lc" = "1" ] || [ "$tls_lc" = "yes" ] || [ "$tls_lc" = "on" ]; then
+                redirect_info="$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "http://127.0.0.1:${http_port}/" || true)"
+                hdrs="$(curl -fsSk -D - -o /dev/null "https://127.0.0.1:${https_port}/api/v1/auth/providers" || true)"
+                if printf '%s' "$redirect_info" | grep -qE '^301 https://' && printf '%s' "$hdrs" | grep -qi '^strict-transport-security:'; then
+                  echo "VM1 HTTPS frontend, 301 redirect, HSTS, and API proxy healthy."
+                  exit 0
+                fi
+              else
+                if curl -fsS "http://127.0.0.1:${http_port}/api/v1/auth/providers" >/dev/null; then
+                  echo "VM1 HTTP frontend and API proxy healthy."
+                  exit 0
+                fi
+              fi
+            fi
+            sleep 2
+          done
+          echo "ERROR: VM1 smoke checks failed (TLS_ENABLED=${tls_enabled})." >&2
+          exit 1
+          REMOTE
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f "$HOME/.ssh/deploy_key"
