@@ -6,6 +6,8 @@ import {
   Button,
   EmptyState,
   ErrorState,
+  PageContainer,
+  PageHeader,
   SegmentedControl,
   Spinner,
 } from "@/shared/components";
@@ -59,41 +61,38 @@ export default function BudgetsPage() {
   } = useBudgets(queryParams);
 
   return (
-    <section className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
-            {isEn ? "Budgets" : "Ngân sách"}
-          </h1>
-          <p className="mt-1 text-[13px] text-ink-muted">
-            {isEn
-              ? "Set periodic spending limits and get early alerts before hitting thresholds."
-              : "Thiết lập hạn mức chi tiêu theo chu kỳ và nhận cảnh báo sớm khi chạm ngưỡng."}
-          </p>
-        </div>
-
-        <Button onClick={() => setFormState({ budget: null })}>
-          <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-          <span>{isEn ? "Create budget" : "Tạo kỳ ngân sách"}</span>
-        </Button>
-      </header>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedControl
-          ariaLabel={isEn ? "Filter budget status" : "Lọc trạng thái ngân sách"}
-          size="sm"
-          options={statusTabs}
-          value={statusFilter}
-          onChange={(val) => setFilters({ status: val })}
-        />
-
-        <span className="rounded-full bg-brand-50 px-3.5 py-1.5 text-xs text-ink-secondary">
-          {isEn ? "Default currency:" : "Tiền tệ mặc định:"}{" "}
-          <strong className="font-mono font-semibold text-ink-primary">
-            {currency}
-          </strong>
-        </span>
-      </div>
+    <PageContainer as="section" className="space-y-6">
+      <PageHeader
+        title={isEn ? "Budgets" : "Ngân sách"}
+        subtitle={
+          isEn
+            ? "Set periodic spending limits and get early alerts before hitting thresholds."
+            : "Thiết lập hạn mức chi tiêu theo chu kỳ và nhận cảnh báo sớm khi chạm ngưỡng."
+        }
+        actions={
+          <Button onClick={() => setFormState({ budget: null })}>
+            <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+            <span>{isEn ? "Create budget" : "Tạo kỳ ngân sách"}</span>
+          </Button>
+        }
+        tabs={
+          <SegmentedControl
+            ariaLabel={isEn ? "Filter budget status" : "Lọc trạng thái ngân sách"}
+            size="sm"
+            options={statusTabs}
+            value={statusFilter}
+            onChange={(val) => setFilters({ status: val })}
+          />
+        }
+        meta={
+          <span className="rounded-none border border-border bg-brand-50 px-3.5 py-1.5 text-xs text-ink-secondary">
+            {isEn ? "Default currency:" : "Tiền tệ mặc định:"}{" "}
+            <strong className="font-mono font-semibold text-ink-primary">
+              {currency}
+            </strong>
+          </span>
+        }
+      />
 
       {isLoading && (
         <Spinner label={isEn ? "Loading budgets…" : "Đang tải danh sách kỳ ngân sách…"} />
@@ -131,7 +130,7 @@ export default function BudgetsPage() {
       )}
 
       {!isLoading && !isError && budgets.length > 0 && (
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-5">
           {budgets.map((budget) => (
             <BudgetCard
               key={budget.id}
@@ -167,6 +166,6 @@ export default function BudgetsPage() {
           onClose={() => setDeletingBudget(null)}
         />
       )}
-    </section>
+    </PageContainer>
   );
 }

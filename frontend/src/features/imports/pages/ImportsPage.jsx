@@ -23,6 +23,9 @@ import {
   ErrorState,
   FormError,
   Modal,
+  PageContainer,
+  PageHeader,
+  RowActionsMenu,
   Select,
   Spinner,
 } from "@/shared/components";
@@ -96,7 +99,7 @@ function BatchStepper({ status, isEn }) {
           <li key={stage.key} className="flex items-center gap-2">
             <span
               className={[
-                "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
+                "inline-flex size-5 shrink-0 items-center justify-center rounded-none text-[10px] font-semibold",
                 failedStep
                   ? "bg-danger text-white"
                   : done
@@ -472,52 +475,47 @@ export default function ImportsPage() {
   }
 
   return (
-    <section className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
-            {t("imports.title")}
-          </h1>
-          <p className="mt-1 text-[13px] text-ink-muted">
-            {t("imports.subtitle")}
-          </p>
-        </div>
-
-        <Button
-          variant="secondary"
-          onClick={() => downloadSampleFile(selectedTemplateId)}
-        >
-          <Download className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          <span>
-            {selectedTemplateId === "vietcombank"
-              ? isEn
-                ? "Download Vietcombank XLSX sample"
-                : "Tải mẫu XLSX Vietcombank"
-              : selectedTemplateId === "techcombank"
+    <PageContainer>
+      <PageHeader
+        title={t("imports.title")}
+        subtitle={t("imports.subtitle")}
+        actions={
+          <Button
+            variant="secondary"
+            onClick={() => downloadSampleFile(selectedTemplateId)}
+          >
+            <Download className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>
+              {selectedTemplateId === "vietcombank"
                 ? isEn
-                  ? "Download Techcombank XLSX sample"
-                  : "Tải mẫu XLSX Techcombank"
-                : selectedTemplateId === "bidv"
+                  ? "Download Vietcombank XLSX sample"
+                  : "Tải mẫu XLSX Vietcombank"
+                : selectedTemplateId === "techcombank"
                   ? isEn
-                    ? "Download BIDV XLSX sample"
-                    : "Tải mẫu XLSX BIDV"
-                  : selectedTemplateId === "vietinbank"
+                    ? "Download Techcombank XLSX sample"
+                    : "Tải mẫu XLSX Techcombank"
+                  : selectedTemplateId === "bidv"
                     ? isEn
-                      ? "Download VietinBank XLSX sample"
-                      : "Tải mẫu XLSX VietinBank"
-                    : isEn
-                      ? "Download CSV sample"
-                      : "Tải tệp CSV mẫu"}
-          </span>
-        </Button>
-      </header>
+                      ? "Download BIDV XLSX sample"
+                      : "Tải mẫu XLSX BIDV"
+                    : selectedTemplateId === "vietinbank"
+                      ? isEn
+                        ? "Download VietinBank XLSX sample"
+                        : "Tải mẫu XLSX VietinBank"
+                      : isEn
+                        ? "Download CSV sample"
+                        : "Tải tệp CSV mẫu"}
+            </span>
+          </Button>
+        }
+      />
 
       {/* Vùng tải tệp sao kê bo 24px */}
       <Card as="form" onSubmit={handlePreviewSubmit} tint="default" padding="md">
         <FormError message={uploadError} />
 
         {confirmBanner && (
-          <p className="mb-4 rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
+          <p className="mb-4 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
             {confirmBanner}
           </p>
         )}
@@ -533,14 +531,20 @@ export default function ImportsPage() {
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
               className={[
-                "flex cursor-pointer flex-col items-center justify-center rounded-[24px] px-6 py-8 text-center transition-colors duration-200",
+                "relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-none border-2 border-dashed px-6 py-8 text-center transition-colors duration-200",
                 isDragging
-                  ? "bg-brand-100 ring-2 ring-brand-600"
-                  : "bg-brand-50 hover:bg-brand-100/70",
+                  ? "border-brand-500 bg-brand-100"
+                  : "border-border-strong/45 bg-brand-50/70 hover:border-border-strong hover:bg-brand-100/70",
               ].join(" ")}
             >
+              {isDragging && (
+                <span
+                  aria-hidden="true"
+                  className="animate-landing-scan pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-transparent via-brand-500/20 to-transparent"
+                />
+              )}
               <span
-                className="mb-3 flex size-14 items-center justify-center rounded-full bg-shell text-brand-600 shadow-xs"
+                className="mb-3 flex size-14 items-center justify-center rounded-none border border-brand-border bg-shell text-brand-700 shadow-xs"
                 aria-hidden="true"
               >
                 <UploadCloud className="size-7" strokeWidth={1.75} />
@@ -581,7 +585,7 @@ export default function ImportsPage() {
             </label>
 
             {parsedTemplateInfo && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-income-bg/75 px-4 py-2.5 text-xs text-ink-primary">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-none border border-income-border bg-income-bg/75 px-4 py-2.5 text-xs text-ink-primary">
                 <span className="font-medium text-income">
                   {isEn
                     ? `Parsed ${parsedTemplateInfo.summary.totalRows} valid transactions from ${selectedTemplate.enShortLabel || selectedTemplate.shortLabel} statement`
@@ -753,7 +757,7 @@ export default function ImportsPage() {
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 items-start gap-3.5">
                       <span
-                        className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-shell text-brand-700 shadow-2xs"
+                        className="flex size-11 shrink-0 items-center justify-center rounded-none border border-brand-border bg-shell text-brand-700 shadow-2xs"
                         aria-hidden="true"
                       >
                         <FileSpreadsheet className="size-5" strokeWidth={1.75} />
@@ -791,63 +795,86 @@ export default function ImportsPage() {
                             ? "View details"
                             : "Xem chi tiết"}
                       </Button>
-                      {b.status !== "confirmed" ? (
-                        <Button
-                          variant="danger-subtle"
-                          size="sm"
-                          loading={cancellingId === b.id}
-                          onClick={() => handleQuickCancel(b.id)}
-                        >
-                          <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                          <span>
-                            {b.status === "staged"
-                              ? isEn
-                                ? "Cancel"
-                                : "Hủy"
-                              : isEn
-                                ? "Delete"
-                                : "Xóa"}
+
+                      <RowActionsMenu
+                        ariaLabel={
+                          isEn ? `Actions for ${b.file_name}` : `Thao tác cho ${b.file_name}`
+                        }
+                        items={[
+                          b.status !== "confirmed"
+                            ? {
+                                key: "cancel",
+                                label:
+                                  b.status === "staged"
+                                    ? isEn
+                                      ? "Cancel draft"
+                                      : "Hủy lô nháp"
+                                    : isEn
+                                      ? "Delete batch"
+                                      : "Xóa lô",
+                                icon: Trash2,
+                                danger: true,
+                                disabled: cancellingId === b.id,
+                                onClick: () => handleQuickCancel(b.id),
+                              }
+                            : {
+                                key: "delete-history",
+                                label: isEn ? "Remove from history" : "Ẩn khỏi lịch sử",
+                                icon: Trash2,
+                                danger: true,
+                                onClick: () =>
+                                  setDeleteConfirmState({ mode: "single", batch: b }),
+                              },
+                        ]}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Chỉ hiển thị thanh 4 bước khi lô chưa hoàn tất; lô đã ghi sổ hiển thị tóm tắt gọn */}
+                  {b.status === "confirmed" ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-soft pt-3 text-xs text-ink-secondary tabular-nums">
+                      <span>
+                        {isEn
+                          ? `Recorded ${b.imported_rows} of ${b.total_rows} rows into ledger`
+                          : `Đã ghi sổ ${b.imported_rows}/${b.total_rows} dòng vào sổ giao dịch`}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {b.duplicate_rows > 0 && (
+                          <span className="border border-warning-border bg-warning-bg px-2 py-0.5 font-medium text-warning">
+                            {isEn ? "Duplicate" : "Trùng"} {b.duplicate_rows}
                           </span>
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="danger-subtle"
-                          size="sm"
-                          onClick={() =>
-                            setDeleteConfirmState({ mode: "single", batch: b })
-                          }
-                        >
-                          <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                          <span>{isEn ? "Delete history" : "Xóa lịch sử"}</span>
-                        </Button>
-                      )}
+                        )}
+                        {b.invalid_rows > 0 && (
+                          <span className="border border-danger-border bg-danger-bg px-2 py-0.5 font-medium text-danger">
+                            {isEn ? "Invalid" : "Lỗi"} {b.invalid_rows}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-none border border-border-soft bg-surface-subtle px-4 py-3.5">
+                      <BatchStepper status={b.status} isEn={isEn} />
 
-                  {/* Stepper trạng thái lô */}
-                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-shell px-4 py-3.5">
-                    <BatchStepper status={b.status} isEn={isEn} />
-
-                    <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-                      <span className="rounded-full bg-surface px-2.5 py-1 font-medium text-ink-primary">
-                        {isEn ? "Total" : "Tổng"} {b.total_rows}
-                      </span>
-                      <span className="rounded-full bg-income-bg px-2.5 py-1 font-semibold text-income">
-                        {isEn ? "Valid" : "Hợp lệ"} {b.valid_rows}
-                      </span>
-                      <span className="rounded-full bg-warning-bg px-2.5 py-1 font-medium text-warning">
-                        {isEn ? "Duplicate" : "Trùng"} {b.duplicate_rows}
-                      </span>
-                      <span className="rounded-full bg-danger-bg px-2.5 py-1 font-medium text-danger">
-                        {isEn ? "Invalid" : "Lỗi"} {b.invalid_rows}
-                      </span>
-                      {b.imported_rows > 0 && (
-                        <span className="rounded-full bg-brand-100 px-2.5 py-1 font-semibold text-brand-700">
-                          {isEn ? "Imported" : "Đã ghi"} {b.imported_rows}
+                      <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                        <span className="rounded-none border border-border-soft bg-shell px-2.5 py-1 font-medium text-ink-primary">
+                          {isEn ? "Total" : "Tổng"} {b.total_rows}
                         </span>
-                      )}
+                        <span className="rounded-none border border-income-border bg-income-bg px-2.5 py-1 font-semibold text-income">
+                          {isEn ? "Valid" : "Hợp lệ"} {b.valid_rows}
+                        </span>
+                        {b.duplicate_rows > 0 && (
+                          <span className="rounded-none border border-warning-border bg-warning-bg px-2.5 py-1 font-medium text-warning">
+                            {isEn ? "Duplicate" : "Trùng"} {b.duplicate_rows}
+                          </span>
+                        )}
+                        {b.invalid_rows > 0 && (
+                          <span className="rounded-none border border-danger-border bg-danger-bg px-2.5 py-1 font-medium text-danger">
+                            {isEn ? "Invalid" : "Lỗi"} {b.invalid_rows}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </Card>
               );
             })}
@@ -944,6 +971,6 @@ export default function ImportsPage() {
           }}
         />
       )}
-    </section>
+    </PageContainer>
   );
 }

@@ -2,20 +2,21 @@ import { useI18n } from "@/shared/i18n/i18nContext";
 
 const variants = {
   primary:
-    "border-transparent bg-brand-gradient text-white shadow-glow hover:bg-brand-gradient-hover hover:shadow-[0_12px_28px_-8px_rgb(108_92_231_/_0.65)] active:scale-[0.99]",
+    "border-transparent bg-brand text-[var(--color-brand-ink)] hover:bg-brand-hover active:scale-[0.98]",
   secondary:
-    "border-transparent bg-brand-50 text-brand-700 hover:bg-brand-100 active:bg-brand-200/70",
+    "border-border bg-surface-2 text-ink-primary hover:border-border-strong hover:bg-surface-hover active:scale-[0.98]",
   ghost:
-    "border-transparent bg-transparent text-ink-secondary hover:bg-brand-50 hover:text-ink-primary",
+    "border-transparent bg-transparent text-ink-secondary hover:bg-surface-hover hover:text-ink-primary active:scale-[0.98]",
   danger:
-    "border-transparent bg-danger text-white shadow-xs hover:bg-danger-hover active:scale-[0.99]",
+    "border-danger-border/50 bg-danger text-white shadow-xs hover:bg-danger-hover active:scale-[0.98]",
   "danger-subtle":
-    "border-transparent bg-danger-bg text-danger hover:bg-danger-border/70",
+    "border-danger-border bg-danger-bg text-danger hover:bg-danger-border/35 active:scale-[0.98]",
 };
 
 const sizes = {
   sm: "h-8 px-3.5 text-[13px] font-semibold gap-1.5",
-  md: "h-10 px-5 text-sm font-semibold gap-2",
+  md: "h-10 px-4.5 text-sm font-semibold gap-2",
+  lg: "h-12 px-6 text-sm font-semibold gap-2.5",
 };
 
 export default function Button({
@@ -32,10 +33,10 @@ export default function Button({
   const { lang } = useI18n();
   const loadingText = lang === "en" ? "Processing…" : "Đang xử lý…";
   const cls = [
-    "inline-flex cursor-pointer items-center justify-center rounded-full border whitespace-nowrap",
-    "transition-[background-color,box-shadow,color,transform] duration-200",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
-    "disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none",
+    "inline-flex cursor-pointer items-center justify-center rounded-[10px] border whitespace-nowrap",
+    "transition-[background-color,border-color,box-shadow,color,transform,filter] duration-150",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
+    "disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100",
     variants[variant] ?? variants.primary,
     sizes[size] ?? sizes.md,
     block && "w-full",

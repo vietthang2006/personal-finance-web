@@ -134,7 +134,7 @@ export default function TransfersTab({ accounts = [] }) {
                 type="date"
                 value={filters.from_date}
                 onChange={(e) => updateFilter({ from_date: e.target.value })}
-                className="h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary transition-colors hover:border-brand-200 focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+                className="h-9 rounded-none border border-border bg-shell px-3.5 text-xs text-ink-primary transition-colors hover:border-border-strong focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               />
             </div>
 
@@ -150,7 +150,7 @@ export default function TransfersTab({ accounts = [] }) {
                 type="date"
                 value={filters.to_date}
                 onChange={(e) => updateFilter({ to_date: e.target.value })}
-                className="h-9 rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary transition-colors hover:border-brand-200 focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+                className="h-9 rounded-none border border-border bg-shell px-3.5 text-xs text-ink-primary transition-colors hover:border-border-strong focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               />
             </div>
 

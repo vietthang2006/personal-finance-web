@@ -8,6 +8,7 @@ import {
   ErrorState,
   FormError,
   Modal,
+  MoneyInput,
   ProgressBar,
   SegmentedControl,
   Select,
@@ -97,7 +98,7 @@ function CategoryProgressRow({
   }
 
   return (
-    <div className="rounded-2xl bg-surface p-4">
+    <div className="rounded-none border border-border-soft bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-ink-primary">
@@ -174,21 +175,20 @@ function CategoryProgressRow({
       {editing && (
         <form
           onSubmit={handleSave}
-          className="mt-3.5 flex flex-wrap items-end gap-2.5 rounded-2xl bg-shell p-3"
+          className="mt-3.5 flex flex-wrap items-end gap-2.5 rounded-none border border-border-soft bg-shell p-3"
         >
-          <div className="min-w-40 flex-1">
-            <label className="block text-xs font-medium text-ink-secondary">
-              {isEn
-                ? `New limit (${originalCurrency})`
-                : `Hạn mức mới (${originalCurrency})`}
-            </label>
-            <input
-              type="number"
-              min="1"
-              step="any"
+          <div className="min-w-44 flex-1">
+            <MoneyInput
+              compact
+              label={
+                isEn
+                  ? `New limit (${originalCurrency})`
+                  : `Hạn mức mới (${originalCurrency})`
+              }
+              currency={originalCurrency}
+              containerClassName="mb-0"
               value={limitAmount}
               onChange={(e) => setLimitAmount(e.target.value)}
-              className="mt-1 h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3.5 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
             />
           </div>
           <div className="w-28">
@@ -201,7 +201,7 @@ function CategoryProgressRow({
               max="100"
               value={warnPercent}
               onChange={(e) => setWarnPercent(e.target.value)}
-              className="mt-1 h-9 w-full rounded-full border border-border-strong/70 bg-surface px-3.5 text-xs text-ink-primary focus:bg-shell focus:border-brand-600 focus:outline-none"
+              className="mt-1 h-9 w-full rounded-none border border-border bg-surface px-3.5 text-xs text-ink-primary focus:bg-shell focus:border-border-focus focus:outline-none"
             />
           </div>
           <Button type="submit" size="sm" loading={updateMutation.isPending}>
@@ -369,7 +369,7 @@ export default function BudgetDetailModal({
     >
       {progress && (
         <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl bg-kpi-lavender px-4 py-3.5">
+          <div className="rounded-none border border-border border-t-2 border-t-brand-500 bg-kpi-lavender px-4 py-3.5">
             <p className="text-xs font-medium text-ink-secondary">
               {isEn ? "Total period limit" : "Tổng hạn mức kỳ"}
             </p>
@@ -383,7 +383,7 @@ export default function BudgetDetailModal({
               </p>
             )}
           </div>
-          <div className="rounded-2xl bg-kpi-peach px-4 py-3.5">
+          <div className="rounded-none border border-border border-t-2 border-t-expense bg-kpi-peach px-4 py-3.5">
             <p className="text-xs font-medium text-ink-secondary">
               {isEn ? "Total spent" : "Tổng thực chi"}
             </p>
@@ -398,7 +398,7 @@ export default function BudgetDetailModal({
               </p>
             )}
           </div>
-          <div className="rounded-2xl bg-kpi-mint px-4 py-3.5">
+          <div className="rounded-none border border-border border-t-2 border-t-income bg-kpi-mint px-4 py-3.5">
             <p className="text-xs font-medium text-ink-secondary">
               {isEn ? "Remaining budget" : "Ngân sách còn lại"}
             </p>
@@ -455,7 +455,7 @@ export default function BudgetDetailModal({
               {availableCategories.length > 0 && (
                 <form
                   onSubmit={handleAddCategory}
-                  className="rounded-2xl bg-brand-50 p-4"
+                  className="rounded-none border border-brand-border bg-brand-50 p-4"
                 >
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-ink-primary">
@@ -503,19 +503,18 @@ export default function BudgetDetailModal({
                     </div>
 
                     <div className="sm:col-span-3">
-                      <label className="mb-1.5 block text-xs font-medium text-ink-secondary">
-                        {isEn
-                          ? `Limit (${originalCurrency})`
-                          : `Hạn mức (${originalCurrency})`}
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        step="any"
+                      <MoneyInput
+                        compact
+                        label={
+                          isEn
+                            ? `Limit (${originalCurrency})`
+                            : `Hạn mức (${originalCurrency})`
+                        }
+                        currency={originalCurrency}
+                        containerClassName="mb-0"
                         placeholder={isEn ? "e.g. 3000000" : "Ví dụ: 3000000"}
                         value={newLimit}
                         onChange={(e) => setNewLimit(e.target.value)}
-                        className="h-9 w-full rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary focus:border-brand-600 focus:outline-none"
                       />
                     </div>
 
@@ -529,7 +528,7 @@ export default function BudgetDetailModal({
                         max="100"
                         value={newWarn}
                         onChange={(e) => setNewWarn(e.target.value)}
-                        className="h-9 w-full rounded-full border border-border-strong/70 bg-shell px-3.5 text-xs text-ink-primary focus:border-brand-600 focus:outline-none"
+                        className="h-9 w-full rounded-none border border-border bg-shell px-3.5 text-xs text-ink-primary focus:border-border-focus focus:outline-none"
                       />
                     </div>
 
@@ -627,7 +626,7 @@ export default function BudgetDetailModal({
                       )}
                     </span>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-border-soft bg-surface px-4 py-3.5">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-ink-primary">

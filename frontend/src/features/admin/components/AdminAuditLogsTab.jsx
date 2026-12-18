@@ -7,7 +7,6 @@ import {
   Search,
 } from "lucide-react";
 import {
-  Badge,
   Button,
   Card,
   FormError,
@@ -15,6 +14,10 @@ import {
   Modal,
 } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
+import {
+  formatAuditActionLabel,
+  formatEntityTypeLabel,
+} from "@/shared/lib/auditLabels";
 import { formatDateTime } from "@/shared/lib/formatDate";
 import { getAdminErrorMessage } from "../errorMessages";
 import { useAdminAuditLogs } from "../hooks";
@@ -100,15 +103,15 @@ export default function AdminAuditLogsTab({ onForbidden }) {
         <form onSubmit={handleApply} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <Input
-              label={isEn ? "Keyword (q)" : "Từ khóa"}
+              label={isEn ? "Keyword" : "Từ khóa"}
               placeholder={isEn ? "Email, action, entity..." : "Email, hành động..."}
               value={formState.q}
               onChange={(e) => setFormState((s) => ({ ...s, q: e.target.value }))}
               containerClassName="mb-0"
             />
             <Input
-              label="Action"
-              placeholder="e.g. ADMIN_USER_LOCKED"
+              label={isEn ? "Action" : "Hành động"}
+              placeholder={isEn ? "Filter by action…" : "Lọc theo hành động…"}
               value={formState.action}
               onChange={(e) =>
                 setFormState((s) => ({ ...s, action: e.target.value }))
@@ -116,8 +119,8 @@ export default function AdminAuditLogsTab({ onForbidden }) {
               containerClassName="mb-0"
             />
             <Input
-              label="Entity type"
-              placeholder="e.g. user, category"
+              label={isEn ? "Entity type" : "Loại đối tượng"}
+              placeholder={isEn ? "User, category…" : "Người dùng, danh mục…"}
               value={formState.entityType}
               onChange={(e) =>
                 setFormState((s) => ({ ...s, entityType: e.target.value }))
@@ -162,7 +165,7 @@ export default function AdminAuditLogsTab({ onForbidden }) {
         {logsQuery.isLoading ? (
           <div className="space-y-3 p-5" aria-busy="true">
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-11 w-full rounded-xl skeleton-shimmer" />
+              <div key={i} className="h-11 w-full rounded-none skeleton-shimmer" />
             ))}
           </div>
         ) : logsQuery.isError ? (
@@ -191,11 +194,11 @@ export default function AdminAuditLogsTab({ onForbidden }) {
                 <tr className="border-b border-border-soft bg-surface/60 text-xs font-semibold uppercase tracking-wide text-ink-muted">
                   <th className="px-5 py-3.5">{isEn ? "Time" : "Thời gian"}</th>
                   <th className="px-4 py-3.5">{isEn ? "Actor" : "Người thực hiện"}</th>
-                  <th className="px-4 py-3.5">Action</th>
+                  <th className="px-4 py-3.5">{isEn ? "Action" : "Hành động"}</th>
                   <th className="px-4 py-3.5">{isEn ? "Entity" : "Đối tượng"}</th>
                   <th className="px-4 py-3.5">IP</th>
                   <th className="px-5 py-3.5 text-right">
-                    {isEn ? "Changes" : "Chi tiết"}
+                    {isEn ? "Details" : "Chi tiết"}
                   </th>
                 </tr>
               </thead>
@@ -207,7 +210,7 @@ export default function AdminAuditLogsTab({ onForbidden }) {
                     </td>
                     <td className="px-4 py-3">
                       <p className="truncate text-xs font-medium text-ink-primary">
-                        {log.actor_email || log.actor_username || "System"}
+                        {log.actor_email || log.actor_username || (isEn ? "System" : "Hệ thống")}
                       </p>
                       {log.actor_username && log.actor_email && (
                         <p className="truncate text-[11px] text-ink-muted">
@@ -216,15 +219,20 @@ export default function AdminAuditLogsTab({ onForbidden }) {
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <Badge variant="brand" size="sm" className="font-mono">
-                        {log.action}
-                      </Badge>
+                      <span
+                        title={log.action}
+                        className="text-[13px] font-medium text-ink-primary"
+                      >
+                        {formatAuditActionLabel(log.action, lang)}
+                      </span>
                     </td>
-                    <td className="px-4 py-3 text-xs text-ink-secondary">
-                      <span className="font-medium">{log.entity_type}</span>
+                    <td className="px-4 py-3 text-[13px] text-ink-secondary">
+                      <span title={log.entity_type} className="font-medium">
+                        {formatEntityTypeLabel(log.entity_type, lang)}
+                      </span>
                       {log.entity_id && (
-                        <span className="ml-1.5 font-mono text-[11px] text-ink-muted">
-                          #{String(log.entity_id).slice(0, 12)}
+                        <span className="ml-1.5 font-mono text-xs text-ink-muted">
+                          #{String(log.entity_id).slice(0, 8)}
                         </span>
                       )}
                     </td>
@@ -285,14 +293,17 @@ export default function AdminAuditLogsTab({ onForbidden }) {
 
       {selectedLog && (
         <Modal
-          title={selectedLog.action}
-          subtitle={`${selectedLog.entity_type}${selectedLog.entity_id ? ` · ${selectedLog.entity_id}` : ""} · ${formatDateTime(selectedLog.created_at)}`}
+          title={formatAuditActionLabel(selectedLog.action, lang)}
+          subtitle={`${formatEntityTypeLabel(selectedLog.entity_type, lang)}${selectedLog.entity_id ? ` · #${selectedLog.entity_id}` : ""} · ${formatDateTime(selectedLog.created_at)}`}
           titleId="admin-audit-log-json-title"
           size="md"
           onClose={() => setSelectedLog(null)}
         >
           <div className="space-y-4">
-            <pre className="max-h-[55vh] overflow-auto rounded-2xl bg-surface p-4 font-mono text-xs leading-relaxed text-ink-primary">
+            <p className="font-mono text-xs text-ink-muted">
+              {selectedLog.action}
+            </p>
+            <pre className="max-h-[55vh] overflow-auto rounded-[12px] border border-border-soft bg-surface-2 p-4 font-mono text-xs leading-relaxed text-ink-primary">
               {JSON.stringify(selectedLog.changes, null, 2)}
             </pre>
             <div className="flex justify-end">

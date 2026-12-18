@@ -1,100 +1,71 @@
+import { useId } from "react";
+import { formatPercent } from "@/shared/lib/formatMoney";
+
 const STATUS_PALETTE = {
   brand: {
-    activeStart: "#8B7BF2",
-    activeEnd: "#5B49D6",
-    inactive: "var(--color-brand-100)",
+    start: "#2FE3AC",
+    end: "#0E8A63",
+    track: "var(--color-brand-100)",
     valueClass: "text-ink-primary",
   },
   income: {
-    activeStart: "#10B981",
-    activeEnd: "#046C4E",
-    inactive: "var(--color-income-bg)",
+    start: "#2BE3A8",
+    end: "#056D4E",
+    track: "var(--color-income-bg)",
     valueClass: "text-income",
   },
   warning: {
-    activeStart: "#F59E0B",
-    activeEnd: "#B45309",
-    inactive: "var(--color-warning-bg)",
+    start: "#FBBF24",
+    end: "#B45309",
+    track: "var(--color-warning-bg)",
     valueClass: "text-warning",
   },
   danger: {
-    activeStart: "#EF4444",
-    activeEnd: "#B91C1C",
-    inactive: "var(--color-danger-bg)",
+    start: "#F87171",
+    end: "#B91C1C",
+    track: "var(--color-danger-bg)",
     valueClass: "text-danger",
+  },
+  neutral: {
+    start: "var(--color-ink-muted)",
+    end: "var(--color-ink-muted)",
+    track: "var(--color-border-soft)",
+    valueClass: "text-ink-muted",
   },
 };
 
-function interpolateHex(hexA, hexB, t) {
-  const a = [
-    parseInt(hexA.slice(1, 3), 16),
-    parseInt(hexA.slice(3, 5), 16),
-    parseInt(hexA.slice(5, 7), 16),
-  ];
-  const b = [
-    parseInt(hexB.slice(1, 3), 16),
-    parseInt(hexB.slice(3, 5), 16),
-    parseInt(hexB.slice(5, 7), 16),
-  ];
-  const mix = a.map((v, i) => Math.round(v + (b[i] - v) * t));
-  return `rgb(${mix[0]} ${mix[1]} ${mix[2]})`;
-}
-
+/**
+ * Vòng tiến độ nét liền (Solid SVG Progress Ring) dùng stroke-dasharray theo %.
+ * Đảm bảo phần trăm ở tâm luôn thoáng, không bị đè nét và không gây nhầm với spinner tải.
+ */
 export default function RadialGauge({
   value = 0,
   label = "",
   status = "brand",
-  size = 160,
-  segments = 36,
+  size = 148,
   className = "",
 }) {
+  const uid = useId().replace(/:/g, "");
   const numeric = Number.isFinite(Number(value)) ? Number(value) : 0;
   const clamped = Math.min(100, Math.max(0, numeric));
-  const filledCount = Math.round((clamped / 100) * segments);
   const palette = STATUS_PALETTE[status] ?? STATUS_PALETTE.brand;
 
-  const isCompact = size <= 116;
-  const cx = size / 2;
-  const cy = size / 2;
-  const tickLength = isCompact ? 11 : 15;
-  const tickWidth = isCompact ? 3.2 : 4;
-  const radius = size / 2 - tickLength - 4;
-
-  const ticks = [];
-  for (let i = 0; i < segments; i += 1) {
-    const angle = (i / segments) * 360;
-    const isFilled = i < filledCount;
-    const fill = isFilled
-      ? interpolateHex(
-          palette.activeStart,
-          palette.activeEnd,
-          filledCount > 1 ? i / (filledCount - 1) : 1
-        )
-      : palette.inactive;
-
-    ticks.push(
-      <rect
-        key={i}
-        x={cx - tickWidth / 2}
-        y={cy - radius - tickLength}
-        width={tickWidth}
-        height={tickLength}
-        rx={tickWidth / 2}
-        fill={fill}
-        transform={`rotate(${angle} ${cx} ${cy})`}
-      />
-    );
-  }
+  const isSmall = size <= 96;
+  const isCompact = size <= 120;
+  const strokeWidth = isSmall ? 7 : isCompact ? 9 : 11;
+  const radius = (size - strokeWidth) / 2 - 2;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - clamped / 100);
 
   const displayPercent =
     clamped >= 100 || Number.isInteger(numeric)
       ? `${Math.round(numeric)}%`
-      : `${numeric.toFixed(1)}%`;
+      : formatPercent(numeric, 1);
 
   return (
     <div
       role="img"
-      aria-label={`${label ? `${label}: ` : ""}${numeric.toFixed(1)}%`}
+      aria-label={`${label ? `${label}: ` : ""}${displayPercent}`}
       className={[
         "relative inline-flex shrink-0 items-center justify-center",
         className,
@@ -107,16 +78,46 @@ export default function RadialGauge({
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
+        className="-rotate-90"
         aria-hidden="true"
       >
-        {ticks}
+        <defs>
+          <linearGradient id={`ring-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={palette.start} />
+            <stop offset="100%" stopColor={palette.end} />
+          </linearGradient>
+        </defs>
+
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={palette.track}
+          strokeWidth={strokeWidth}
+        />
+
+        {clamped > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            fill="none"
+            stroke={`url(#ring-${uid})`}
+            strokeWidth={strokeWidth}
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+            strokeLinecap="butt"
+            className="transition-[stroke-dashoffset] duration-500 ease-out"
+          />
+        )}
       </svg>
 
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
         <span
           className={[
-            "font-semibold tracking-tight tabular-nums leading-none",
-            isCompact ? "text-xl" : "text-[30px]",
+            "font-bold tracking-tight tabular-nums leading-none",
+            isSmall ? "text-base" : isCompact ? "text-lg" : "text-2xl",
             palette.valueClass,
           ].join(" ")}
         >
@@ -125,8 +126,8 @@ export default function RadialGauge({
         {label && (
           <span
             className={[
-              "mt-1 font-medium text-ink-muted leading-tight",
-              isCompact ? "text-[11px]" : "text-xs",
+              "mt-1 font-medium text-ink-secondary leading-tight",
+              isSmall ? "text-[10px]" : "text-xs",
             ].join(" ")}
           >
             {label}

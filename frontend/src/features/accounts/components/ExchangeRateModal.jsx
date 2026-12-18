@@ -62,7 +62,7 @@ export default function ExchangeRateModal({ onClose }) {
       onClose={onClose}
       disableClose={syncMutation.isPending}
     >
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface p-4">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-none border border-border-soft bg-surface p-4">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-ink-primary">
             {t("accounts.fxSyncTitle")}
@@ -86,7 +86,7 @@ export default function ExchangeRateModal({ onClose }) {
       <FormError message={syncError} />
 
       {syncResult && (
-        <div className="mb-4 rounded-2xl bg-income-bg px-4 py-3 text-xs font-medium text-income">
+        <div className="mb-4 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-xs font-medium text-income">
           {syncResult.inserted > 0
             ? t("accounts.syncSuccess", { count: syncResult.inserted })
             : t("accounts.syncUpToDate")}
@@ -166,7 +166,7 @@ export default function ExchangeRateModal({ onClose }) {
           )}
 
           {!isLoading && !isError && rateData && (
-            <div className="rounded-2xl bg-surface p-5">
+            <div className="rounded-none border border-border-strong/50 border-t-2 border-t-brand-500 bg-surface p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <p className="text-xs font-medium text-ink-secondary">

@@ -20,8 +20,8 @@ const Select = forwardRef(function Select(
 
   const sizeClass =
     size === "sm"
-      ? "h-9 rounded-full pl-3.5 pr-9 text-[13px]"
-      : "h-11 rounded-[14px] pl-3.5 pr-10 text-sm";
+      ? "h-9 rounded-[10px] pl-3.5 pr-9 text-[13px]"
+      : "h-11 rounded-[12px] pl-3.5 pr-10 text-sm";
 
   return (
     <div className={[containerClassName, "flex flex-col gap-1.5"].filter(Boolean).join(" ")}>
@@ -42,14 +42,14 @@ const Select = forwardRef(function Select(
           ref={ref}
           id={selectId}
           className={[
-            "w-full appearance-none border bg-surface text-ink-primary",
-            "transition-[background-color,border-color,box-shadow] duration-200",
-            "focus:bg-shell focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15",
-            "disabled:cursor-not-allowed disabled:bg-brand-50/70 disabled:text-ink-muted",
+            "w-full appearance-none border bg-surface-2 text-ink-primary",
+            "transition-[background-color,border-color,box-shadow] duration-150",
+            "focus:bg-surface-1 focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand/20",
+            "disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-muted",
             sizeClass,
             error
-              ? "border-danger bg-danger-bg/30 focus:border-danger focus:ring-danger/15"
-              : "border-border-strong/70 hover:border-brand-200",
+              ? "border-danger bg-danger-bg/30 focus:border-danger focus:ring-danger/20"
+              : "border-border hover:border-border-strong",
             className,
           ]
             .filter(Boolean)

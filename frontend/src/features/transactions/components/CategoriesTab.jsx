@@ -75,14 +75,14 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
     return (
       <form
         onSubmit={handleSaveRename}
-        className="inline-flex items-center gap-1.5 rounded-full bg-shell px-2.5 py-1 shadow-xs ring-2 ring-brand-600/20"
+        className="inline-flex items-center gap-1.5 rounded-none border border-border-strong bg-shell px-2.5 py-1 shadow-xs"
       >
         <input
           type="text"
           value={draftName}
           onChange={(e) => setDraftName(e.target.value)}
           maxLength={80}
-          className="h-7 w-36 rounded-full bg-surface px-2.5 text-xs text-ink-primary focus:outline-none"
+          className="h-7 w-36 rounded-none border border-border bg-surface px-2.5 text-xs text-ink-primary focus:outline-none"
           aria-label="Tên danh mục con"
           autoFocus
         />
@@ -100,7 +100,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
             setIsEditing(false);
             setDraftName(subcategory.name);
           }}
-          className="cursor-pointer rounded-full px-2 py-1 text-xs font-medium text-ink-secondary hover:bg-brand-50 hover:text-ink-primary"
+          className="cursor-pointer rounded-[7px] px-2 py-1 text-xs font-medium text-ink-secondary hover:bg-brand-50 hover:text-ink-primary"
         >
           {isEn ? "Cancel" : "Hủy"}
         </button>
@@ -111,7 +111,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
   return (
     <div
       className={[
-        "inline-flex items-center gap-2 rounded-full bg-shell px-3.5 py-1.5 text-xs shadow-2xs",
+        "inline-flex items-center gap-2 rounded-none border border-border-soft bg-shell px-3.5 py-1.5 text-xs shadow-2xs",
         !subcategory.is_active ? "opacity-65" : "",
       ]
         .filter(Boolean)
@@ -290,7 +290,7 @@ function CategoryRow({ category, onEdit }) {
       </div>
 
       {expanded && (
-        <div className="mt-4 rounded-2xl bg-brand-50/70 p-4">
+        <div className="mt-4 rounded-none border border-border-soft bg-brand-50/70 p-4">
           {isLoading ? (
             <Spinner label={isEn ? "Loading subcategories…" : "Đang tải danh mục con…"} />
           ) : (
@@ -321,7 +321,7 @@ function CategoryRow({ category, onEdit }) {
                   onChange={(e) => setSubName(e.target.value)}
                   maxLength={80}
                   placeholder={isEn ? "New subcategory name…" : "Tên danh mục con mới…"}
-                  className="h-9 min-w-52 flex-1 rounded-full border border-border-strong/70 bg-shell px-4 text-xs text-ink-primary placeholder:text-ink-muted focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
+                  className="h-9 min-w-52 flex-1 rounded-none border border-border bg-shell px-4 text-xs text-ink-primary placeholder:text-ink-muted focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
                 <Button
                   type="submit"
@@ -538,7 +538,7 @@ export default function CategoriesTab() {
           onChange={setKindFilter}
         />
 
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-brand-50 px-3.5 py-2 text-xs font-medium text-ink-secondary select-none hover:text-ink-primary">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-[10px] border border-border bg-brand-50 px-3.5 py-2 text-xs font-semibold text-ink-secondary select-none hover:border-border-strong hover:text-ink-primary">
           <input
             type="checkbox"
             checked={includeInactive}

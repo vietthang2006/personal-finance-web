@@ -30,7 +30,7 @@ export default function NotificationBell({ variant = "icon", className = "" }) {
           onClick={() => setOpen(true)}
           aria-label={ariaLabel}
           className={[
-            "group flex w-full cursor-pointer items-center justify-between gap-3 rounded-full px-4 py-2.5 text-sm font-medium text-ink-secondary transition-colors duration-200 hover:bg-brand-50 hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+            "group flex w-full cursor-pointer items-center justify-between gap-3 rounded-[10px] border border-border bg-surface px-4 py-2.5 text-sm font-medium text-ink-secondary transition-colors duration-200 hover:border-border-strong hover:bg-brand-50 hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
             className,
           ].join(" ")}
         >
@@ -43,7 +43,7 @@ export default function NotificationBell({ variant = "icon", className = "" }) {
             <span>{isEn ? "Notifications" : "Thông báo"}</span>
           </span>
           {unreadCount > 0 && (
-            <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white tabular-nums">
+            <span className="inline-flex min-w-[20px] items-center justify-center rounded-none bg-danger px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white tabular-nums">
               {badgeText}
             </span>
           )}
@@ -54,15 +54,15 @@ export default function NotificationBell({ variant = "icon", className = "" }) {
           onClick={() => setOpen(true)}
           aria-label={ariaLabel}
           className={[
-            "relative inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-secondary transition-colors duration-200 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+            "relative inline-flex size-9 cursor-pointer items-center justify-center rounded-[10px] border border-border bg-surface text-ink-secondary transition-colors duration-200 hover:border-border-strong hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
             className,
           ].join(" ")}
         >
-          <Bell className="size-[19px]" strokeWidth={1.8} aria-hidden="true" />
+          <Bell className="size-[18px]" strokeWidth={1.85} aria-hidden="true" />
           {unreadCount > 0 && (
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 py-0.5 text-[10px] font-bold leading-none text-white ring-2 ring-shell tabular-nums"
+              className="absolute -right-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-danger px-1 py-0.5 text-[10px] font-bold leading-none text-white ring-2 ring-shell tabular-nums"
             >
               {badgeText}
             </span>

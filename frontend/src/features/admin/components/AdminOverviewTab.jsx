@@ -4,12 +4,9 @@ import {
   Lock,
   PieChart,
   RotateCcw,
-  Shield,
   ShieldAlert,
   Target,
-  UserCheck,
   UserPlus,
-  Users,
   Wallet,
 } from "lucide-react";
 import { Badge, Button, Card } from "@/shared/components";
@@ -30,19 +27,19 @@ function OverviewSkeleton() {
         {[0, 1, 2, 3].map((i) => (
           <Card key={i} padding="md" className="min-h-[132px]">
             <div className="space-y-3">
-              <div className="h-3.5 w-28 rounded-full skeleton-shimmer" />
-              <div className="h-8 w-20 rounded-xl skeleton-shimmer" />
-              <div className="h-3 w-36 rounded-full skeleton-shimmer" />
+              <div className="h-3.5 w-28 rounded-none skeleton-shimmer" />
+              <div className="h-8 w-20 rounded-none skeleton-shimmer" />
+              <div className="h-3 w-36 rounded-none skeleton-shimmer" />
             </div>
           </Card>
         ))}
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card padding="md" className="min-h-[200px] lg:col-span-7">
-          <div className="h-40 w-full rounded-2xl skeleton-shimmer" />
+          <div className="h-40 w-full rounded-none skeleton-shimmer" />
         </Card>
         <Card padding="md" className="min-h-[200px] lg:col-span-5">
-          <div className="h-40 w-full rounded-2xl skeleton-shimmer" />
+          <div className="h-40 w-full rounded-none skeleton-shimmer" />
         </Card>
       </div>
     </div>
@@ -123,28 +120,24 @@ export default function AdminOverviewTab({ onForbidden }) {
     },
   ];
 
-  const hasSecurityAlert =
-    Number(security.failed_logins ?? 0) > 0 ||
-    Number(security.temp_lockouts ?? 0) > 0;
+  const hasLockedUsers = Number(users.locked ?? 0) > 0;
+  const hasFailedLogins = Number(security.failed_logins ?? 0) > 0;
+  const hasTempLockouts = Number(security.temp_lockouts ?? 0) > 0;
+  const hasSecurityAlert = hasFailedLogins || hasTempLockouts;
 
   return (
     <div className="space-y-6">
-      {/* KPI Người dùng */}
+      {/* Uniform neutral KPI cards — highlight only real alerts when > 0 */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card tint="lavender" decorative padding="md">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] font-medium text-ink-secondary">
-              {isEn ? "Total users" : "Tổng người dùng"}
-            </p>
-            <span className="flex size-10 items-center justify-center rounded-full bg-shell/85 text-brand-700 shadow-2xs">
-              <Users className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-semibold tracking-tight text-ink-primary tabular-nums">
+        <Card padding="md">
+          <p className="text-[13px] font-medium text-ink-secondary">
+            {isEn ? "Total users" : "Tổng người dùng"}
+          </p>
+          <p className="mt-2.5 text-3xl font-semibold tracking-tight text-ink-primary tabular-nums">
             {formatNumber(users.total, lang)}
           </p>
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-secondary tabular-nums">
-            <UserPlus className="size-3.5 text-brand-700" aria-hidden="true" />
+          <p className="mt-2 flex items-center gap-1.5 text-[13px] text-ink-secondary tabular-nums">
+            <UserPlus className="size-3.5 text-ink-muted" aria-hidden="true" />
             <span>
               +{formatNumber(users.new_last_7_days, lang)}{" "}
               {isEn ? "in 7d" : "7 ngày"} · +
@@ -154,54 +147,53 @@ export default function AdminOverviewTab({ onForbidden }) {
           </p>
         </Card>
 
-        <Card tint="mint" decorative padding="md">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] font-medium text-ink-secondary">
-              {isEn ? "Active users" : "Đang hoạt động"}
-            </p>
-            <span className="flex size-10 items-center justify-center rounded-full bg-shell/85 text-income shadow-2xs">
-              <UserCheck className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-semibold tracking-tight text-income tabular-nums">
+        <Card padding="md">
+          <p className="text-[13px] font-medium text-ink-secondary">
+            {isEn ? "Active users" : "Đang hoạt động"}
+          </p>
+          <p className="mt-2.5 text-3xl font-semibold tracking-tight text-ink-primary tabular-nums">
             {formatNumber(users.active, lang)}
           </p>
-          <p className="mt-2 text-xs text-ink-secondary">
-            {isEn ? "Accounts with active status" : "Tài khoản trạng thái hoạt động"}
+          <p className="mt-2 text-[13px] text-ink-secondary">
+            {isEn ? "Accounts with active status" : "Tài khoản đang hoạt động"}
           </p>
         </Card>
 
-        <Card tint="peach" decorative padding="md">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] font-medium text-ink-secondary">
-              {isEn ? "Locked users" : "Tài khoản bị khóa"}
-            </p>
-            <span className="flex size-10 items-center justify-center rounded-full bg-shell/85 text-expense shadow-2xs">
-              <Lock className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-semibold tracking-tight text-expense tabular-nums">
+        <Card
+          tint={hasLockedUsers ? "peach" : "default"}
+          padding="md"
+        >
+          <p className="text-[13px] font-medium text-ink-secondary">
+            {isEn ? "Locked users" : "Tài khoản bị khóa"}
+          </p>
+          <p
+            className={[
+              "mt-2.5 text-3xl font-semibold tracking-tight tabular-nums",
+              hasLockedUsers ? "text-expense" : "text-ink-primary",
+            ].join(" ")}
+          >
             {formatNumber(users.locked, lang)}
           </p>
-          <p className="mt-2 text-xs text-ink-secondary">
-            {isEn ? "Suspended or locked accounts" : "Tài khoản đang bị tạm khóa"}
+          <p className="mt-2 text-[13px] text-ink-secondary">
+            {hasLockedUsers
+              ? isEn
+                ? "Suspended or locked accounts"
+                : "Tài khoản đang bị tạm khóa"
+              : isEn
+                ? "No accounts currently locked"
+                : "Không có tài khoản nào bị khóa"}
           </p>
         </Card>
 
-        <Card tint="violet" decorative padding="md">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] font-medium text-ink-secondary">
-              {isEn ? "Administrators" : "Quản trị viên"}
-            </p>
-            <span className="flex size-10 items-center justify-center rounded-full bg-shell/85 text-brand-700 shadow-2xs">
-              <Shield className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-semibold tracking-tight text-ink-primary tabular-nums">
+        <Card padding="md">
+          <p className="text-[13px] font-medium text-ink-secondary">
+            {isEn ? "Administrators" : "Quản trị viên"}
+          </p>
+          <p className="mt-2.5 text-3xl font-semibold tracking-tight text-ink-primary tabular-nums">
             {formatNumber(users.admins, lang)}
           </p>
-          <p className="mt-2 text-xs text-ink-secondary">
-            {isEn ? "Users with admin privileges" : "Tài khoản có quyền admin"}
+          <p className="mt-2 text-[13px] text-ink-secondary">
+            {isEn ? "Users with admin privileges" : "Tài khoản có quyền quản trị"}
           </p>
         </Card>
       </div>
@@ -226,11 +218,11 @@ export default function AdminOverviewTab({ onForbidden }) {
             {resourceItems.map(({ key, label, value, Icon, tone }) => (
               <div
                 key={key}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-shell px-4 py-3.5"
+                className="flex items-center justify-between gap-3 rounded-none border border-border-soft bg-shell px-4 py-3.5"
               >
                 <div className="flex items-center gap-3">
                   <span
-                    className={`flex size-9 shrink-0 items-center justify-center rounded-full ${tone}`}
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-none border border-border-soft ${tone}`}
                     aria-hidden="true"
                   >
                     <Icon className="size-4" strokeWidth={1.8} />
@@ -271,38 +263,60 @@ export default function AdminOverviewTab({ onForbidden }) {
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-shell px-4 py-4">
+            <div
+              title="LOGIN_FAILED"
+              className="flex items-center justify-between gap-3 rounded-[12px] border border-border-soft bg-surface-2 px-4 py-3.5"
+            >
               <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-warning-bg text-warning">
-                  <ShieldAlert className="size-[18px]" strokeWidth={1.8} aria-hidden="true" />
-                </span>
+                <ShieldAlert
+                  className={`size-4.5 shrink-0 ${hasFailedLogins ? "text-warning" : "text-ink-muted"}`}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
                 <div>
                   <p className="text-sm font-medium text-ink-primary">
                     {isEn ? "Failed logins" : "Đăng nhập thất bại"}
                   </p>
-                  <p className="font-mono text-[11px] text-ink-muted">LOGIN_FAILED</p>
+                  <p className="text-xs text-ink-muted">
+                    {isEn ? "Last 24 hours" : "Trong 24 giờ qua"}
+                  </p>
                 </div>
               </div>
-              <span className="text-2xl font-semibold text-warning tabular-nums">
+              <span
+                className={[
+                  "text-2xl font-semibold tabular-nums",
+                  hasFailedLogins ? "text-warning" : "text-ink-primary",
+                ].join(" ")}
+              >
                 {formatNumber(security.failed_logins, lang)}
               </span>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-shell px-4 py-4">
+            <div
+              title="ACCOUNT_TEMP_LOCKED"
+              className="flex items-center justify-between gap-3 rounded-[12px] border border-border-soft bg-surface-2 px-4 py-3.5"
+            >
               <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-danger-bg text-danger">
-                  <Lock className="size-[18px]" strokeWidth={1.8} aria-hidden="true" />
-                </span>
+                <Lock
+                  className={`size-4.5 shrink-0 ${hasTempLockouts ? "text-danger" : "text-ink-muted"}`}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
                 <div>
                   <p className="text-sm font-medium text-ink-primary">
                     {isEn ? "Temporary lockouts" : "Tạm khóa do sai mật khẩu"}
                   </p>
-                  <p className="font-mono text-[11px] text-ink-muted">
-                    ACCOUNT_TEMP_LOCKED
+                  <p className="text-xs text-ink-muted">
+                    {isEn ? "Repeated wrong passwords" : "Sai mật khẩu nhiều lần"}
                   </p>
                 </div>
               </div>
-              <span className="text-2xl font-semibold text-danger tabular-nums">
+              <span
+                className={[
+                  "text-2xl font-semibold tabular-nums",
+                  hasTempLockouts ? "text-danger" : "text-ink-primary",
+                ].join(" ")}
+              >
                 {formatNumber(security.temp_lockouts, lang)}
               </span>
             </div>

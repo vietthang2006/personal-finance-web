@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useBalancePrivacy } from "@/shared/context/BalancePrivacyContext";
 import {
   I18nContext,
   LANG_STORAGE_KEY,
@@ -8,6 +9,7 @@ import {
 
 export function I18nProvider({ children }) {
   const [lang, setLangState] = useState(getCurrentLang);
+  const { hidden: balanceHidden } = useBalancePrivacy();
 
   useEffect(() => {
     if (typeof document !== "undefined") {
@@ -32,8 +34,8 @@ export function I18nProvider({ children }) {
   const t = useCallback((key, vars) => translate(lang, key, vars), [lang]);
 
   const value = useMemo(
-    () => ({ lang, setLang, toggleLang, t }),
-    [lang, setLang, toggleLang, t]
+    () => ({ lang, setLang, toggleLang, t, balanceHidden }),
+    [lang, setLang, toggleLang, t, balanceHidden]
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

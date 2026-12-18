@@ -80,7 +80,7 @@ const UpcomingCashflowSection = memo(function UpcomingCashflowSection({
               return (
                 <li
                   key={card.account_id}
-                  className="space-y-2.5 rounded-2xl bg-shell px-4 py-3.5"
+                  className="space-y-2.5 rounded-none border border-border-soft bg-surface/55 px-4 py-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -119,7 +119,7 @@ const UpcomingCashflowSection = memo(function UpcomingCashflowSection({
                       </span>
                       <Link
                         to="/transactions?tab=transfers"
-                        className="inline-flex h-8 items-center rounded-full bg-brand-50 px-3 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                        className="inline-flex h-8 items-center rounded-[8px] border border-border bg-brand-50 px-3 text-xs font-semibold text-brand-700 transition-colors hover:border-border-strong hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
                       >
                         {isEn ? "Pay" : "Thanh toán"}
                       </Link>
@@ -150,7 +150,7 @@ const UpcomingCashflowSection = memo(function UpcomingCashflowSection({
           </ul>
         ) : null}
 
-        <div className="flex items-center gap-3 rounded-2xl bg-shell/75 px-4 py-3">
+        <div className="flex items-center gap-3 rounded-none border border-border-soft bg-surface/50 px-4 py-3">
           <Avatar
             icon={<CalendarClock strokeWidth={1.75} />}
             tone="neutral"
