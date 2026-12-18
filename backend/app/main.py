@@ -13,12 +13,8 @@ from app.core.errors import (
     integrity_error_handler,
 )
 
-# Cấu hình CORS
-origins = [
-    "http://localhost:5173",  # Cổng mặc định của Vite
-    "http://127.0.0.1:5173",
-    # Thêm domain production khi bạn deploy frontend, ví dụ: "https://yourdomain.com"
-]
+# Cấu hình CORS động từ Settings (CORS_ORIGINS)
+origins = settings.cors_origins
 
 SENSITIVE_NO_STORE_PREFIXES = ("/api/v1/auth", "/api/v1/users/me", "/api/v1/admin")
 
@@ -41,8 +37,15 @@ async def security_headers_middleware(
     return response
 
 
-def create_app(*, debug: bool | None = None) -> FastAPI:
+def create_app(
+    *,
+    debug: bool | None = None,
+    cors_origins: list[str] | None = None,
+) -> FastAPI:
     is_debug = settings.debug if debug is None else debug
+    allow_origins = settings.cors_origins if cors_origins is None else list(cors_origins)
+    if any(origin.strip() == "*" for origin in allow_origins):
+        raise ValueError("CORS_ORIGINS must not contain wildcard '*' when credentials are enabled")
     application = FastAPI(
         title=settings.app_name,
         debug=is_debug,
@@ -61,7 +64,7 @@ def create_app(*, debug: bool | None = None) -> FastAPI:
 
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=origins,
+        allow_origins=allow_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "Accept"],

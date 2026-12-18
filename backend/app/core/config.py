@@ -1,11 +1,12 @@
 from functools import lru_cache
+import json
 import logging
 from pathlib import Path
 import secrets
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 logger = logging.getLogger(__name__)
@@ -86,9 +87,60 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
     smtp_timeout_seconds: int = Field(default=10, gt=0)
     frontend_base_url: str = "http://localhost:5173"
+    cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
+    )
+
+    # MinIO S3 object storage for transaction attachments (false = local disk fallback)
+    minio_enabled: bool = False
+    minio_endpoint: str = "localhost:9000"
+    minio_access_key: str | None = None
+    minio_secret_key: SecretStr | None = None
+    minio_bucket: str = "attachments"
+    minio_secure: bool = False
 
     app_name: str = "Personal Finance API"
     debug: bool = False
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def parse_and_validate_cors_origins(cls, value: object) -> list[str]:
+        if value is None:
+            return ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+        items: list[object]
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                items = []
+            elif stripped.startswith("["):
+                try:
+                    parsed = json.loads(stripped)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        "CORS_ORIGINS must be a valid JSON array or comma-separated list"
+                    ) from exc
+                if not isinstance(parsed, list):
+                    raise ValueError("CORS_ORIGINS JSON value must be a list of origins")
+                items = parsed
+            else:
+                items = stripped.split(",")
+        elif isinstance(value, (list, tuple, set)):
+            items = list(value)
+        else:
+            raise ValueError("CORS_ORIGINS must be a list of strings or a comma-separated string")
+
+        cleaned: list[str] = []
+        for item in items:
+            origin = str(item).strip()
+            if not origin:
+                continue
+            if origin == "*":
+                raise ValueError(
+                    "CORS_ORIGINS must not contain wildcard '*' when credentials are enabled"
+                )
+            cleaned.append(origin)
+        return cleaned
 
     @field_validator("secret_key", mode="before")
     @classmethod

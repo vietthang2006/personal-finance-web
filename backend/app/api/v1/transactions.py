@@ -3,7 +3,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 
 from app.api.deps import (
     AttachmentServiceDep,
@@ -238,16 +238,36 @@ def download_transaction_attachment(
     attachment_id: UUID,
     user: CurrentUser,
     attachment_service: AttachmentServiceDep,
-) -> FileResponse:
+) -> Response:
     try:
-        attachment, file_path = attachment_service.get_attachment(
+        attachment, file_path, stream_obj = attachment_service.open_attachment_download(
             user.id, transaction_id, attachment_id
         )
-        return FileResponse(
-            path=str(file_path),
-            media_type=attachment.mime_type,
-            filename=attachment.file_name,
-        )
+        if file_path is not None:
+            return FileResponse(
+                path=str(file_path),
+                media_type=attachment.mime_type,
+                filename=attachment.file_name,
+            )
+        if stream_obj is not None:
+            def _iter_stream():
+                try:
+                    yield from stream_obj.stream(32 * 1024)
+                finally:
+                    try:
+                        stream_obj.close()
+                    finally:
+                        stream_obj.release_conn()
+
+            safe_filename = (
+                attachment.file_name.replace("\r", "").replace("\n", "").replace('"', "_")
+            )
+            return StreamingResponse(
+                _iter_stream(),
+                media_type=attachment.mime_type,
+                headers={"Content-Disposition": f'attachment; filename="{safe_filename}"'},
+            )
+        raise AttachmentNotFoundError("Attachment not found")
     except AttachmentNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except AttachmentValidationError as exc:

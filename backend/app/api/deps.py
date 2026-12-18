@@ -1,10 +1,12 @@
-from typing import Annotated
+from functools import lru_cache
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import InvalidTokenError, decode_token
 from app.models.user import User
@@ -285,6 +287,35 @@ def get_tag_service(
     )
 
 
+@lru_cache(maxsize=4)
+def _build_minio_client(endpoint: str, access_key: str, secret_key: str, secure: bool) -> Any:
+    from minio import Minio
+
+    return Minio(
+        endpoint=endpoint,
+        access_key=access_key,
+        secret_key=secret_key,
+        secure=secure,
+    )
+
+
+def _get_minio_client() -> Any | None:
+    if not settings.minio_enabled:
+        return None
+    access_key = settings.minio_access_key or ""
+    secret_key = (
+        settings.minio_secret_key.get_secret_value()
+        if settings.minio_secret_key is not None
+        else ""
+    )
+    return _build_minio_client(
+        settings.minio_endpoint,
+        access_key,
+        secret_key,
+        settings.minio_secure,
+    )
+
+
 def get_attachment_service(
     db: DbSession,
     attachment_repo: AttachmentRepositoryDep,
@@ -294,6 +325,8 @@ def get_attachment_service(
         db=db,
         attachment_repo=attachment_repo,
         transaction_repo=transaction_repo,
+        minio_client=_get_minio_client(),
+        minio_bucket=settings.minio_bucket,
     )
 
 
