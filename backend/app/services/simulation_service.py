@@ -61,6 +61,17 @@ def _max_drawdown_pct(values: list[float]) -> float:
     return round(max_dd, 2)
 
 
+def _resample_series_monthly(raw_series: list[tuple[date, float]]) -> list[tuple[date, float]]:
+    """Downsamples daily/mixed price points to 1 latest-day point per calendar month for monthly GBM/backtest."""
+    by_month: dict[tuple[int, int], tuple[date, float]] = {}
+    for dt, price in raw_series:
+        ym = (dt.year, dt.month)
+        prev = by_month.get(ym)
+        if prev is None or dt >= prev[0]:
+            by_month[ym] = (dt, price)
+    return [by_month[k] for k in sorted(by_month.keys())]
+
+
 def calibrate_mu_sigma_from_prices(prices: list[float]) -> tuple[float, float] | None:
     """Calibrates annualized drift (mu) and volatility (sigma) from monthly price series."""
     if len(prices) < 6:
@@ -432,8 +443,9 @@ class SimulationService:
         if cat is not None:
             if bucket == "savings" and cat.annual_rate is not None:
                 return float(cat.annual_rate) / 100.0, max(0.005, float(cat.volatility_annual)), "catalog_default", []
-            hist = self.investment_repo.get_price_history(cat.id, limit_months=36)
-            series = [(p.price_date, float(p.price)) for p in hist]
+            hist = self.investment_repo.get_price_history(cat.id, limit_months=None)
+            raw_series = [(p.price_date, float(p.price)) for p in hist]
+            series = _resample_series_monthly(raw_series)[-36:]
             if len(series) >= 6:
                 cal = calibrate_mu_sigma_from_prices([p for _, p in series])
                 if cal is not None:

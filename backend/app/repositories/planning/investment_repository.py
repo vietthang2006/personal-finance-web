@@ -37,15 +37,17 @@ class InvestmentRepository(BaseRepository[InvestmentHolding]):
         )
 
     def get_price_history(
-        self, catalog_id: UUID, limit_months: int | None = None
+        self,
+        catalog_id: UUID,
+        limit_months: int | None = None,
+        since_date: date | None = None,
     ) -> list[MarketPriceHistory]:
-        stmt = (
-            select(MarketPriceHistory)
-            .where(MarketPriceHistory.catalog_id == catalog_id)
-            .order_by(MarketPriceHistory.price_date.asc())
-        )
+        stmt = select(MarketPriceHistory).where(MarketPriceHistory.catalog_id == catalog_id)
+        if since_date is not None:
+            stmt = stmt.where(MarketPriceHistory.price_date >= since_date)
+        stmt = stmt.order_by(MarketPriceHistory.price_date.asc())
         rows = list(self.db.scalars(stmt).all())
-        if limit_months is not None and len(rows) > limit_months:
+        if since_date is None and limit_months is not None and len(rows) > limit_months:
             return rows[-limit_months:]
         return rows
 

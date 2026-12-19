@@ -389,7 +389,11 @@ def test_holding_and_portfolio_history_for_all_asset_types():
 
     inv_repo.get_catalog_by_id.side_effect = lambda cid: fpt_cat if cid == fpt_cat.id else None
     inv_repo.get_catalog_by_symbol.side_effect = lambda s: bank_cat if s.upper() == "TCB_12M" else fpt_cat
-    inv_repo.get_price_history.side_effect = lambda cid, limit_months=12: fpt_hist if cid == fpt_cat.id else []
+    inv_repo.get_price_history.side_effect = lambda cid, limit_months=12, since_date=None: (
+        [r for r in fpt_hist if since_date is None or r.price_date >= since_date]
+        if cid == fpt_cat.id
+        else []
+    )
     inv_repo.get_holding_by_id.side_effect = lambda hid, uid: fpt_holding if hid == fpt_holding.id else td_holding
     inv_repo.list_holdings.return_value = [fpt_holding, td_holding]
     inv_repo.list_market_catalog.return_value = [fpt_cat, bank_cat]
@@ -442,7 +446,7 @@ def test_custom_multi_asset_portfolio_simulation_and_estimated_units():
     }
 
     inv_repo.get_catalog_by_symbol.side_effect = lambda s: cats.get(s.upper())
-    inv_repo.get_price_history.side_effect = lambda cid, limit_months=36: hist_map.get(cid, [])
+    inv_repo.get_price_history.side_effect = lambda cid, limit_months=36, since_date=None: hist_map.get(cid, [])
     inv_svc.get_total_active_portfolio_value.return_value = Decimal("0.00")
     acc_repo.list_by_user.return_value = [_account(user.id, Decimal("50000000.00"))]
     loan_repo.list_active_by_user.return_value = []
@@ -475,6 +479,65 @@ def test_custom_multi_asset_portfolio_simulation_and_estimated_units():
     assert resp.weights.savings_pct == 20.0
     assert resp.final_p10 <= resp.final_p50 <= resp.final_p90
     assert resp.backtest is not None and resp.backtest.months_tested == 12
+
+
+def test_daily_series_and_since_purchase_date():
+    from app.models.investment import MarketPriceHistory
+    from app.services.market_sync_service import parse_vndirect_daily_series
+
+    # 4 daily trading points within recent 365d -> all 4 preserved
+    daily = parse_vndirect_daily_series(
+        {
+            "s": "ok",
+            "t": [1734307200, 1734393600, 1734480000, 1734566400],
+            "c": [128.0, 129.5, 131.0, 132.0],
+        },
+        daily_window_days=365,
+    )
+    assert len(daily) == 4
+    assert daily[-1][1] == Decimal("132000.00")
+
+    # Holding with explicit purchase date (trade_date)
+    db = MagicMock()
+    inv_repo = MagicMock()
+    acc_repo = MagicMock()
+    cat_repo = MagicMock()
+    tx_repo = MagicMock()
+    user = _user()
+    fpt_cat = _catalog("FPT", "stock", buy=Decimal("132000"), sell=Decimal("132000"))
+    inv_repo.get_catalog_by_symbol.return_value = fpt_cat
+    inv_repo.get_catalog_by_id.return_value = fpt_cat
+    inv_repo.sum_realized_pnl_by_holding.return_value = Decimal("0.00")
+
+    svc = InvestmentService(db, inv_repo, acc_repo, cat_repo, tx_repo)
+    created = svc.create_holding(
+        user,
+        HoldingCreate(
+            catalog_symbol="FPT",
+            asset_type="stock",
+            quantity=Decimal("100"),
+            unit_cost=Decimal("125000"),
+            trade_date=date(2026, 12, 10),
+        ),
+    )
+    assert created.start_date == date(2026, 12, 10)
+
+    # Daily history filtered since_purchase=True
+    saved_holding = inv_repo.create_holding.call_args[0][0]
+    daily_rows = [
+        MarketPriceHistory(catalog_id=fpt_cat.id, price_date=date(2026, 12, d), price=Decimal(str(120000 + d * 600)))
+        for d in range(1, 20)
+    ]
+    inv_repo.get_holding_by_id.return_value = saved_holding
+    inv_repo.get_price_history.side_effect = lambda cid, limit_months=None, since_date=None: [
+        r for r in daily_rows if since_date is None or r.price_date >= since_date
+    ]
+    h_daily = svc.get_holding_history(user, saved_holding.id, days=30, since_purchase=True)
+    assert h_daily.granularity == "daily"
+    assert h_daily.purchase_date == date(2026, 12, 10)
+    assert all(pt.as_of_date >= date(2026, 12, 10) for pt in h_daily.points)
+    assert len(h_daily.points) >= 10
+
 
 
 

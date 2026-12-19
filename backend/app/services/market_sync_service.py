@@ -84,10 +84,14 @@ def parse_sjc_gold_xml(content: bytes) -> dict[str, tuple[Decimal, Decimal]]:
     return quotes
 
 
-def parse_vndirect_monthly_series(payload: dict[str, Any]) -> list[tuple[date, Decimal]]:
+def parse_vndirect_daily_series(
+    payload: dict[str, Any], *, daily_window_days: int = 365
+) -> list[tuple[date, Decimal]]:
     """
-    Parses a VNDirect dchart UDF response into a deduplicated monthly EOD series
-    (keeping the latest trading day of each calendar month, scaled to VND).
+    Parses a VNDirect dchart UDF response into a hybrid series:
+    - Full daily trading EOD points within the most recent `daily_window_days` (for 7D/30D/90D/1Y daily charts).
+    - Month-end EOD points for older dates beyond `daily_window_days` (for 24-month backtest & calibration).
+    Values < 1000 are scaled by 1,000 (thousand VND -> VND).
     """
     if not isinstance(payload, dict) or payload.get("s") != "ok":
         return []
@@ -96,7 +100,7 @@ def parse_vndirect_monthly_series(payload: dict[str, Any]) -> list[tuple[date, D
     if not times or not closes:
         return []
 
-    by_month: dict[tuple[int, int], tuple[date, Decimal]] = {}
+    parsed_all: dict[date, Decimal] = {}
     for raw_t, raw_c in zip(times, closes):
         try:
             ts = int(raw_t)
@@ -107,12 +111,39 @@ def parse_vndirect_monthly_series(payload: dict[str, Any]) -> list[tuple[date, D
             continue
         price_vnd = _qm(close_val * Decimal("1000")) if close_val < Decimal("1000") else _qm(close_val)
         p_date = datetime.fromtimestamp(ts, tz=timezone.utc).date()
-        ym = (p_date.year, p_date.month)
-        prev = by_month.get(ym)
-        if prev is None or p_date >= prev[0]:
-            by_month[ym] = (p_date, price_vnd)
+        parsed_all[p_date] = price_vnd
 
-    return [by_month[k] for k in sorted(by_month.keys())]
+    if not parsed_all:
+        return []
+
+    latest_date = max(parsed_all.keys())
+    daily_cutoff = latest_date - timedelta(days=daily_window_days) if daily_window_days > 0 else None
+
+    kept: dict[date, Decimal] = {}
+    older_by_month: dict[tuple[int, int], tuple[date, Decimal]] = {}
+    for p_date in sorted(parsed_all.keys()):
+        price_vnd = parsed_all[p_date]
+        if daily_cutoff is not None and p_date >= daily_cutoff:
+            kept[p_date] = price_vnd
+        else:
+            ym = (p_date.year, p_date.month)
+            prev = older_by_month.get(ym)
+            if prev is None or p_date >= prev[0]:
+                older_by_month[ym] = (p_date, price_vnd)
+
+    for p_date, price_vnd in older_by_month.values():
+        kept[p_date] = price_vnd
+
+    return [(d, kept[d]) for d in sorted(kept.keys())]
+
+
+def parse_vndirect_monthly_series(payload: dict[str, Any]) -> list[tuple[date, Decimal]]:
+    """
+    Parses a VNDirect dchart UDF response into a deduplicated monthly EOD series
+    (keeping the latest trading day of each calendar month, scaled to VND).
+    """
+    daily = parse_vndirect_daily_series(payload, daily_window_days=0)
+    return daily
 
 
 def parse_vndirect_eod_json(payload: dict[str, Any]) -> tuple[date, Decimal] | None:
@@ -133,7 +164,7 @@ def _fetch_stock_history(
     client: httpx.Client, symbol: str, today: date, lookback_days: int = 730
 ) -> list[tuple[date, Decimal]]:
     to_ts = int(datetime(today.year, today.month, today.day, 23, 59, 59, tzinfo=timezone.utc).timestamp())
-    from_ts = to_ts - lookback_days * 86400  # 24-month window of split-adjusted VNDirect EOD history
+    from_ts = to_ts - lookback_days * 86400  # 24-month window: daily for recent 1Y + monthly for older 1Y
     resp = client.get(
         settings.market_stock_api_url,
         params={
@@ -144,7 +175,7 @@ def _fetch_stock_history(
         },
     )
     resp.raise_for_status()
-    return parse_vndirect_monthly_series(resp.json())
+    return parse_vndirect_daily_series(resp.json(), daily_window_days=365)
 
 
 def sync_vn_market_prices(*, force: bool = False) -> dict[str, Any]:

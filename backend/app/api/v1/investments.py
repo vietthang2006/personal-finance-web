@@ -44,10 +44,11 @@ def get_market_history(
     symbol: str,
     user: CurrentUser,
     service: InvestmentServiceDep,
-    months: int = Query(default=24, ge=3, le=60),
+    months: int = Query(default=24, ge=1, le=60),
+    days: int | None = Query(default=None, ge=7, le=730),
 ) -> MarketHistoryResponse:
     _ = user
-    return service.get_market_history(symbol, months=months)
+    return service.get_market_history(symbol, months=months, days=days)
 
 
 @router.post("/market/sync", response_model=MarketSyncResult)
@@ -86,9 +87,10 @@ def get_portfolio_summary(
 def get_portfolio_history(
     user: CurrentUser,
     service: InvestmentServiceDep,
-    months: int = Query(default=12, ge=3, le=36),
+    months: int = Query(default=12, ge=1, le=36),
+    days: int | None = Query(default=None, ge=7, le=730),
 ) -> PortfolioHistoryResponse:
-    return service.get_portfolio_history(user, months=months)
+    return service.get_portfolio_history(user, months=months, days=days)
 
 
 @router.get("/holdings", response_model=list[HoldingRead])
@@ -124,9 +126,13 @@ def get_holding_history(
     holding_id: UUID,
     user: CurrentUser,
     service: InvestmentServiceDep,
-    months: int = Query(default=12, ge=3, le=36),
+    months: int = Query(default=12, ge=1, le=36),
+    days: int | None = Query(default=None, ge=7, le=730),
+    since_purchase: bool = Query(default=False),
 ) -> HoldingHistoryResponse:
-    return service.get_holding_history(user, holding_id, months=months)
+    return service.get_holding_history(
+        user, holding_id, months=months, days=days, since_purchase=since_purchase
+    )
 
 
 @router.patch("/holdings/{holding_id}", response_model=HoldingRead)

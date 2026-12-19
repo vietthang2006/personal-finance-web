@@ -45,6 +45,7 @@ class MarketHistoryResponse(BaseModel):
     name: str
     asset_class: AssetClass
     unit: str
+    granularity: Literal["daily", "monthly"] = "daily"
     points: list[MarketPricePoint]
 
 
@@ -59,6 +60,8 @@ class PortfolioHistoryPoint(BaseModel):
 class PortfolioHistoryResponse(BaseModel):
     currency: str
     months: int
+    days: int | None = None
+    granularity: Literal["daily", "monthly"] = "monthly"
     points: list[PortfolioHistoryPoint]
 
 
@@ -77,6 +80,8 @@ class HoldingHistoryResponse(BaseModel):
     asset_type: AssetType
     unit: str
     currency_code: str
+    purchase_date: date | None = None
+    granularity: Literal["daily", "monthly"] = "daily"
     points: list[HoldingHistoryPoint]
 
 
