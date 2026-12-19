@@ -10,9 +10,12 @@ import {
   Select,
 } from "@/shared/components";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { useRecordLoanPayment } from "../hooks";
 
 export default function LoanPaymentModal({ loan, onClose }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const { data: accountsData } = useAccounts({ includeArchived: false });
   const eligibleAccounts = (accountsData?.accounts ?? []).filter(
     (a) => !a.is_archived && a.currency_code === loan.currency_code
@@ -63,29 +66,43 @@ export default function LoanPaymentModal({ loan, onClose }) {
     <Modal
       open
       onClose={onClose}
-      title={isBorrowing ? `Trả nợ: ${loan.name}` : `Thu nợ: ${loan.name}`}
+      title={
+        isBorrowing
+          ? isEn ? `Repay loan: ${loan.name}` : `Trả nợ: ${loan.name}`
+          : isEn ? `Collect lending: ${loan.name}` : `Thu nợ: ${loan.name}`
+      }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormError message={error} />
 
         <div className="rounded-[12px] border border-border-soft bg-surface-2 px-4 py-3 text-xs">
           <div className="flex justify-between">
-            <span className="text-ink-muted">Dư nợ gốc đang treo:</span>
+            <span className="text-ink-muted">
+              {isEn ? "Outstanding principal:" : "Dư nợ gốc đang treo:"}
+            </span>
             <strong className="font-technical text-ink-primary">
               {formatMoney(loan.outstanding_balance, loan.currency_code)}
             </strong>
           </div>
           <p className="mt-1 text-[11px] text-ink-muted">
-            Tiền gốc được tách khỏi Thu–Chi để không làm lệch Ngân sách. Chỉ phần tiền lãi được hạch toán vào Thu/Chi tài chính.
+            {isEn
+              ? "Principal is excluded from Income/Expenses so budgets stay accurate. Only interest hits financial cash flow."
+              : "Tiền gốc được tách khỏi Thu–Chi để không làm lệch Ngân sách. Chỉ phần tiền lãi được hạch toán vào Thu/Chi tài chính."}
           </p>
         </div>
 
         <Select
-          label={isBorrowing ? "Ví trích tiền trả nợ" : "Ví nhận tiền thu nợ"}
+          label={
+            isBorrowing
+              ? isEn ? "Pay from wallet" : "Ví trích tiền trả nợ"
+              : isEn ? "Receive into wallet" : "Ví nhận tiền thu nợ"
+          }
           value={accountId}
           onChange={(e) => setAccountId(e.target.value)}
         >
-          <option value="">-- Chọn ví ({loan.currency_code}) --</option>
+          <option value="">
+            {isEn ? `-- Select wallet (${loan.currency_code}) --` : `-- Chọn ví (${loan.currency_code}) --`}
+          </option>
           {eligibleAccounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name} — {formatMoney(a.current_balance, a.currency_code)}
@@ -96,7 +113,7 @@ export default function LoanPaymentModal({ loan, onClose }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <MoneyInput
-              label="Tiền gốc"
+              label={isEn ? "Principal" : "Tiền gốc"}
               value={principalAmount}
               onChange={(e) => setPrincipalAmount(e.target.value)}
               currency={loan.currency_code}
@@ -106,11 +123,15 @@ export default function LoanPaymentModal({ loan, onClose }) {
               onClick={() => setPrincipalAmount(String(loan.outstanding_balance))}
               className="mt-1 cursor-pointer text-[11px] font-semibold text-brand hover:underline"
             >
-              Điền toàn bộ gốc còn lại
+              {isEn ? "Fill full remaining principal" : "Điền toàn bộ gốc còn lại"}
             </button>
           </div>
           <MoneyInput
-            label={isBorrowing ? "Tiền lãi phải trả" : "Tiền lãi thu được"}
+            label={
+              isBorrowing
+                ? isEn ? "Interest paid" : "Tiền lãi phải trả"
+                : isEn ? "Interest received" : "Tiền lãi thu được"
+            }
             value={interestAmount}
             onChange={(e) => setInterestAmount(e.target.value)}
             currency={loan.currency_code}
@@ -119,27 +140,29 @@ export default function LoanPaymentModal({ loan, onClose }) {
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input
-            label="Ngày thanh toán"
+            label={isEn ? "Payment date" : "Ngày thanh toán"}
             type="date"
             value={paymentDate}
             onChange={(e) => setPaymentDate(e.target.value)}
             containerClassName=""
           />
           <Input
-            label="Ghi chú"
+            label={isEn ? "Note" : "Ghi chú"}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="VD: Trả kỳ tháng 12"
+            placeholder={isEn ? "e.g. December installment" : "VD: Trả kỳ tháng 12"}
             containerClassName=""
           />
         </div>
 
         <div className="flex justify-end gap-2 border-t border-border-soft pt-3">
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Hủy
+            {isEn ? "Cancel" : "Hủy"}
           </Button>
           <Button type="submit" loading={mutation.isPending}>
-            {isBorrowing ? "Xác nhận trả nợ" : "Xác nhận thu nợ"}
+            {isBorrowing
+              ? isEn ? "Confirm repayment" : "Xác nhận trả nợ"
+              : isEn ? "Confirm collection" : "Xác nhận thu nợ"}
           </Button>
         </div>
       </form>

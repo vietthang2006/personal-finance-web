@@ -11,9 +11,12 @@ import {
   Select,
 } from "@/shared/components";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { useRecordHoldingTrade } from "../hooks";
 
 export default function TradeModal({ holding, initialSide = "buy", onClose }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const isTermDeposit = holding.asset_type === "term_deposit";
   const { data: accountsData } = useAccounts({ includeArchived: false });
   const accounts = (accountsData?.accounts ?? []).filter(
@@ -57,7 +60,12 @@ export default function TradeModal({ holding, initialSide = "buy", onClose }) {
       });
       onClose();
     } catch (err) {
-      setError(err?.message || "Không thể ghi nhận giao dịch đầu tư.");
+      setError(
+        err?.message ||
+          (isEn
+            ? "Could not record investment trade."
+            : "Không thể ghi nhận giao dịch đầu tư."),
+      );
     }
   }
 
@@ -65,7 +73,11 @@ export default function TradeModal({ holding, initialSide = "buy", onClose }) {
     <Modal
       open
       onClose={onClose}
-      title={isTermDeposit ? `Tất toán sổ: ${holding.name}` : `Giao dịch: ${holding.name}`}
+      title={
+        isTermDeposit
+          ? isEn ? `Settle deposit: ${holding.name}` : `Tất toán sổ: ${holding.name}`
+          : isEn ? `Trade: ${holding.name}` : `Giao dịch: ${holding.name}`
+      }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormError message={error} />
@@ -73,28 +85,30 @@ export default function TradeModal({ holding, initialSide = "buy", onClose }) {
         {!isTermDeposit && (
           <SegmentedControl
             size="sm"
-            ariaLabel="Loại lệnh"
+            ariaLabel={isEn ? "Order side" : "Loại lệnh"}
             value={side}
             onChange={setSide}
             options={[
-              { value: "buy", label: "Mua thêm (tính lại WAC)" },
-              { value: "sell", label: "Bán (chốt lời/lỗ)" },
+              { value: "buy", label: isEn ? "Buy more (WAC)" : "Mua thêm (tính lại WAC)" },
+              { value: "sell", label: isEn ? "Sell (realize P&L)" : "Bán (chốt lời/lỗ)" },
             ]}
           />
         )}
 
         <div className="rounded-[10px] border border-border-soft bg-surface-2 px-3.5 py-2.5 text-xs text-ink-secondary">
-          Đang nắm giữ:{" "}
+          {isEn ? "Holding: " : "Đang nắm giữ: "}
           <strong className="font-technical text-ink-primary">
             {holding.quantity} {holding.unit}
           </strong>{" "}
-          · Giá vốn TB:{" "}
+          · {isEn ? "Avg. cost: " : "Giá vốn TB: "}
           <strong className="font-technical text-ink-primary">
             {formatMoney(holding.avg_cost, holding.currency_code)}
           </strong>
           {isTermDeposit && Number(holding.accrued_interest) > 0 && (
             <span className="block mt-1 text-income">
-              Lãi dự thu hiện tại: +{formatMoney(holding.accrued_interest, holding.currency_code)} (khi tất toán, gốc về ví và lãi tự hạch toán vào Thu nhập).
+              {isEn
+                ? `Accrued interest: +${formatMoney(holding.accrued_interest, holding.currency_code)} (on settlement, principal returns to wallet and interest is logged as Income).`
+                : `Lãi dự thu hiện tại: +${formatMoney(holding.accrued_interest, holding.currency_code)} (khi tất toán, gốc về ví và lãi tự hạch toán vào Thu nhập).`}
             </span>
           )}
         </div>
@@ -102,7 +116,7 @@ export default function TradeModal({ holding, initialSide = "buy", onClose }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {!isTermDeposit && (
             <Input
-              label={`Số lượng (${holding.unit})`}
+              label={isEn ? `Quantity (${holding.unit})` : `Số lượng (${holding.unit})`}
               type="number"
               step="any"
               min="0.0001"
@@ -113,7 +127,15 @@ export default function TradeModal({ holding, initialSide = "buy", onClose }) {
             />
           )}
           <MoneyInput
-            label={isTermDeposit ? "Tổng tiền thực nhận (gốc + lãi)" : "Giá thực hiện / đơn vị"}
+            label={
+              isTermDeposit
+                ? isEn
+                  ? "Total payout (principal + interest)"
+                  : "Tổng tiền thực nhận (gốc + lãi)"
+                : isEn
+                  ? "Execution price / unit"
+                  : "Giá thực hiện / đơn vị"
+            }
             value={unitPrice}
             onChange={(e) => setUnitPrice(e.target.value)}
             currency={holding.currency_code}
@@ -121,14 +143,14 @@ export default function TradeModal({ holding, initialSide = "buy", onClose }) {
           />
           {!isTermDeposit && (
             <MoneyInput
-              label="Phí giao dịch"
+              label={isEn ? "Fee" : "Phí giao dịch"}
               value={fee}
               onChange={(e) => setFee(e.target.value)}
               currency={holding.currency_code}
             />
           )}
           <Input
-            label="Ngày giao dịch"
+            label={isEn ? "Trade date" : "Ngày giao dịch"}
             type="date"
             value={tradeDate}
             onChange={(e) => setTradeDate(e.target.value)}
@@ -137,11 +159,19 @@ export default function TradeModal({ holding, initialSide = "buy", onClose }) {
         </div>
 
         <Select
-          label={side === "buy" ? "Ví trích tiền (tùy chọn)" : "Ví nhận tiền về (tùy chọn)"}
+          label={
+            side === "buy"
+              ? isEn
+                ? "Funding wallet (optional)"
+                : "Ví trích tiền (tùy chọn)"
+              : isEn
+                ? "Destination wallet (optional)"
+                : "Ví nhận tiền về (tùy chọn)"
+          }
           value={accountId}
           onChange={(e) => setAccountId(e.target.value)}
         >
-          <option value="">Không liên kết ví</option>
+          <option value="">{isEn ? "No linked wallet" : "Không liên kết ví"}</option>
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name} — {formatMoney(a.current_balance, a.currency_code)}
@@ -150,7 +180,7 @@ export default function TradeModal({ holding, initialSide = "buy", onClose }) {
         </Select>
 
         <Input
-          label="Ghi chú"
+          label={isEn ? "Note" : "Ghi chú"}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           containerClassName=""
@@ -158,10 +188,14 @@ export default function TradeModal({ holding, initialSide = "buy", onClose }) {
 
         <div className="flex justify-end gap-2 border-t border-border-soft pt-3">
           <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
-            Hủy
+            {isEn ? "Cancel" : "Hủy"}
           </Button>
           <Button type="submit" loading={mutation.isPending}>
-            {isTermDeposit ? "Xác nhận tất toán" : side === "buy" ? "Ghi nhận mua thêm" : "Ghi nhận bán"}
+            {isTermDeposit
+              ? isEn ? "Confirm settlement" : "Xác nhận tất toán"
+              : side === "buy"
+                ? isEn ? "Record buy" : "Ghi nhận mua thêm"
+                : isEn ? "Record sell" : "Ghi nhận bán"}
           </Button>
         </div>
       </form>

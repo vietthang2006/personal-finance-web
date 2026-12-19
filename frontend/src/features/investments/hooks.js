@@ -4,7 +4,9 @@ import * as api from "./api";
 export const investmentKeys = {
   all: ["investments"],
   catalog: (assetClass) => ["investments", "catalog", assetClass || "all"],
-  history: (symbol) => ["investments", "history", symbol],
+  history: (symbol, months) => ["investments", "history", symbol, months || 24],
+  portfolioHistory: (months) => ["investments", "portfolioHistory", months || 12],
+  holdingHistory: (id, months) => ["investments", "holdingHistory", id, months || 12],
   summary: () => ["investments", "summary"],
   holdings: (filters) => ["investments", "holdings", filters],
   detail: (id) => ["investments", "detail", id],
@@ -25,12 +27,29 @@ export function useMarketCatalog(assetClass) {
   });
 }
 
-export function useMarketHistory(symbol, enabled = true) {
+export function useMarketHistory(symbol, enabled = true, months = 24) {
   return useQuery({
-    queryKey: investmentKeys.history(symbol),
-    queryFn: () => api.getMarketHistory(symbol),
+    queryKey: investmentKeys.history(symbol, months),
+    queryFn: () => api.getMarketHistory(symbol, months),
     enabled: Boolean(symbol) && enabled,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function usePortfolioHistory(months = 12) {
+  return useQuery({
+    queryKey: investmentKeys.portfolioHistory(months),
+    queryFn: () => api.getPortfolioHistory(months),
+    staleTime: 2 * 60 * 1000,
+  });
+}
+
+export function useHoldingHistory(holdingId, months = 12, enabled = true) {
+  return useQuery({
+    queryKey: investmentKeys.holdingHistory(holdingId, months),
+    queryFn: () => api.getHoldingHistory(holdingId, months),
+    enabled: Boolean(holdingId) && enabled,
+    staleTime: 2 * 60 * 1000,
   });
 }
 

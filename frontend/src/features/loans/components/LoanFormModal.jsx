@@ -10,9 +10,12 @@ import {
   Select,
 } from "@/shared/components";
 import { todayISODate } from "@/features/transactions";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import { useCreateLoan, useUpdateLoan } from "../hooks";
 
 export default function LoanFormModal({ loan = null, defaultDirection = "borrowing", onClose }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const isEdit = Boolean(loan);
   const { data: accountsData } = useAccounts({ includeArchived: false });
   const accounts = (accountsData?.accounts ?? []).filter((a) => !a.is_archived);
@@ -144,7 +147,15 @@ export default function LoanFormModal({ loan = null, defaultDirection = "borrowi
     <Modal
       open
       onClose={onClose}
-      title={isEdit ? "Chỉnh sửa khoản vay / cho vay" : "Tạo khoản vay hoặc cho vay mới"}
+      title={
+        isEdit
+          ? isEn
+            ? "Edit loan / lending"
+            : "Chỉnh sửa khoản vay / cho vay"
+          : isEn
+            ? "New loan or lending record"
+            : "Tạo khoản vay hoặc cho vay mới"
+      }
       size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -152,32 +163,40 @@ export default function LoanFormModal({ loan = null, defaultDirection = "borrowi
 
         {!isEdit && (
           <SegmentedControl
-            ariaLabel="Chiều khoản vay"
+            ariaLabel={isEn ? "Loan direction" : "Chiều khoản vay"}
             value={form.direction}
             onChange={(val) => setForm((prev) => ({ ...prev, direction: val }))}
             options={[
-              { value: "borrowing", label: "Đi vay (Mình nợ)" },
-              { value: "lending", label: "Cho vay (Người khác nợ)" },
+              { value: "borrowing", label: isEn ? "Borrowing (I owe)" : "Đi vay (Mình nợ)" },
+              { value: "lending", label: isEn ? "Lending (Owed to me)" : "Cho vay (Người khác nợ)" },
             ]}
           />
         )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input
-            label="Tên khoản vay"
+            label={isEn ? "Loan name" : "Tên khoản vay"}
             name="name"
             value={form.name}
             onChange={onChange}
-            placeholder={form.direction === "borrowing" ? "VD: Vay mua xe" : "VD: Cho Minh mượn"}
+            placeholder={
+              form.direction === "borrowing"
+                ? isEn ? "e.g. Car loan" : "VD: Vay mua xe"
+                : isEn ? "e.g. Lent to Alex" : "VD: Cho Minh mượn"
+            }
             containerClassName=""
             required
           />
           <Input
-            label={form.direction === "borrowing" ? "Bên cho vay" : "Người vay"}
+            label={
+              form.direction === "borrowing"
+                ? isEn ? "Lender" : "Bên cho vay"
+                : isEn ? "Borrower" : "Người vay"
+            }
             name="counterparty_name"
             value={form.counterparty_name}
             onChange={onChange}
-            placeholder="VD: Vietcombank / Nguyễn Văn A"
+            placeholder="Vietcombank / Nguyen Van A"
             containerClassName=""
             required
           />
@@ -185,19 +204,19 @@ export default function LoanFormModal({ loan = null, defaultDirection = "borrowi
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Select
-            label="Loại đối tác"
+            label={isEn ? "Counterparty type" : "Loại đối tác"}
             name="counterparty_type"
             value={form.counterparty_type}
             onChange={onChange}
           >
-            <option value="person">Cá nhân / Người thân</option>
-            <option value="bank">Ngân hàng</option>
-            <option value="organization">Tổ chức tài chính</option>
+            <option value="person">{isEn ? "Person / Family" : "Cá nhân / Người thân"}</option>
+            <option value="bank">{isEn ? "Bank" : "Ngân hàng"}</option>
+            <option value="organization">{isEn ? "Organization" : "Tổ chức tài chính"}</option>
           </Select>
 
           {!isEdit && (
             <MoneyInput
-              label="Số tiền gốc"
+              label={isEn ? "Principal amount" : "Số tiền gốc"}
               name="principal"
               value={form.principal}
               onChange={(e) => setForm((prev) => ({ ...prev, principal: e.target.value }))}
@@ -322,10 +341,12 @@ export default function LoanFormModal({ loan = null, defaultDirection = "borrowi
 
         <div className="flex justify-end gap-2 border-t border-border-soft pt-3">
           <Button variant="secondary" onClick={onClose} disabled={isPending}>
-            Hủy
+            {isEn ? "Cancel" : "Hủy"}
           </Button>
           <Button type="submit" loading={isPending}>
-            {isEdit ? "Lưu thay đổi" : "Tạo khoản ghi sổ"}
+            {isEdit
+              ? isEn ? "Save changes" : "Lưu thay đổi"
+              : isEn ? "Create record" : "Tạo khoản ghi sổ"}
           </Button>
         </div>
       </form>

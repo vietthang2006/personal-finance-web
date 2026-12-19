@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RefreshCw, TrendingUp } from "lucide-react";
+import { FlaskConical, Plus, RefreshCw, TrendingUp } from "lucide-react";
 import {
   Badge,
   Button,
@@ -10,84 +10,58 @@ import {
 } from "@/shared/components";
 import { formatDateTime } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import {
   useMarketCatalog,
   useMarketHistory,
   useSyncMarketPrices,
 } from "../hooks";
+import { ValueVsCostLineChart } from "./PortfolioCharts";
 
 const CLASS_LABEL = {
-  gold: "Vàng",
-  stock: "Cổ phiếu",
-  fund: "Quỹ / ETF",
-  bank_rate: "Lãi suất NH",
+  gold: { vi: "Vàng", en: "Gold" },
+  stock: { vi: "Cổ phiếu", en: "Stock" },
+  fund: { vi: "Quỹ / ETF", en: "Fund / ETF" },
+  bank_rate: { vi: "Lãi suất NH", en: "Bank rate" },
 };
 
-function PriceHistoryChart({ points = [] }) {
-  if (points.length < 2) {
-    return (
-      <p className="py-8 text-center text-xs text-ink-muted">
-        Chưa đủ dữ liệu lịch sử để vẽ biểu đồ.
-      </p>
-    );
-  }
-  const vals = points.map((p) => Number(p.price));
-  const min = Math.min(...vals);
-  const max = Math.max(...vals);
-  const range = Math.max(1, max - min);
-  const w = 520;
-  const h = 180;
-  const padX = 16;
-  const padY = 18;
-  const d = points
-    .map((p, i) => {
-      const x = padX + (i / (points.length - 1)) * (w - padX * 2);
-      const y = padY + (1 - (Number(p.price) - min) / range) * (h - padY * 2);
-      return `${i === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
-    .join(" ");
-
-  return (
-    <div className="space-y-2">
-      <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full">
-        <path
-          d={d}
-          fill="none"
-          stroke="var(--color-brand)"
-          strokeWidth={2.2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <div className="flex justify-between font-technical text-[11px] text-ink-muted">
-        <span>{points[0].price_date} ({formatMoney(points[0].price, "VND")})</span>
-        <span>
-          {points[points.length - 1].price_date} (
-          {formatMoney(points[points.length - 1].price, "VND")})
-        </span>
-      </div>
-    </div>
-  );
-}
-
-export default function MarketCatalogTab() {
+export default function MarketCatalogTab({
+  onAddToSimulator,
+  onAddToPortfolio,
+}) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [filter, setFilter] = useState("all");
-  const [selectedSymbol, setSelectedSymbol] = useState(null);
+  const [selectedItem, setSelectedItem] = useState(null);
   const [syncMsg, setSyncMsg] = useState("");
 
   const { data: catalog = [], isLoading } = useMarketCatalog(
-    filter === "all" ? undefined : filter
+    filter === "all" ? undefined : filter,
   );
-  const historyQuery = useMarketHistory(selectedSymbol, Boolean(selectedSymbol));
+  const historyQuery = useMarketHistory(
+    selectedItem?.symbol,
+    Boolean(selectedItem?.symbol),
+    24,
+  );
   const syncMutation = useSyncMarketPrices();
 
   async function handleSync() {
     setSyncMsg("");
     try {
       const res = await syncMutation.mutateAsync({ force: false });
-      setSyncMsg(res?.message || `Đã đồng bộ ${res?.updated_count ?? 0} mã thị trường.`);
+      setSyncMsg(
+        res?.message ||
+          (isEn
+            ? `Synced ${res?.updated_count ?? 0} market symbols.`
+            : `Đã đồng bộ ${res?.updated_count ?? 0} mã thị trường.`),
+      );
     } catch (err) {
-      setSyncMsg(err?.message || "Không thể đồng bộ giá thị trường lúc này.");
+      setSyncMsg(
+        err?.message ||
+          (isEn
+            ? "Could not sync market prices right now."
+            : "Không thể đồng bộ giá thị trường lúc này."),
+      );
     }
   }
 
@@ -96,15 +70,19 @@ export default function MarketCatalogTab() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
           size="sm"
-          ariaLabel="Lọc nhóm tài sản thị trường"
+          ariaLabel={
+            isEn
+              ? "Filter market asset class"
+              : "Lọc nhóm tài sản thị trường"
+          }
           value={filter}
           onChange={setFilter}
           options={[
-            { value: "all", label: "Tất cả (26 mã)" },
-            { value: "gold", label: "Vàng" },
-            { value: "stock", label: "Cổ phiếu" },
-            { value: "fund", label: "Quỹ / ETF" },
-            { value: "bank_rate", label: "Lãi suất NH" },
+            { value: "all", label: isEn ? "All (26)" : "Tất cả (26 mã)" },
+            { value: "gold", label: isEn ? "Gold" : "Vàng" },
+            { value: "stock", label: isEn ? "Stocks" : "Cổ phiếu" },
+            { value: "fund", label: isEn ? "Funds / ETF" : "Quỹ / ETF" },
+            { value: "bank_rate", label: isEn ? "Bank rates" : "Lãi suất NH" },
           ]}
         />
 
@@ -115,7 +93,7 @@ export default function MarketCatalogTab() {
           onClick={handleSync}
         >
           <RefreshCw className="size-3.5" />
-          <span>Đồng bộ giá VN</span>
+          <span>{isEn ? "Sync VN prices" : "Đồng bộ giá VN"}</span>
         </Button>
       </div>
 
@@ -126,83 +104,177 @@ export default function MarketCatalogTab() {
       )}
 
       {isLoading ? (
-        <Spinner label="Đang tải bảng giá tham chiếu thị trường VN…" />
+        <Spinner
+          label={
+            isEn
+              ? "Loading Vietnam market catalog…"
+              : "Đang tải bảng giá tham chiếu thị trường VN…"
+          }
+        />
       ) : (
         <Card padding="none">
+          <div className="flex items-center justify-between border-b border-border-soft px-4 py-2.5 text-[11px] text-ink-muted">
+            <span>
+              {isEn
+                ? "Click any row (including bank rates) to view the 24-month history chart."
+                : "Bấm vào bất kỳ dòng nào (kể cả Lãi suất NH) để xem đồ thị đường 24 tháng."}
+            </span>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-border-soft bg-surface-2 text-[11px] text-ink-muted">
                 <tr>
-                  <th className="px-4 py-2.5">Mã</th>
-                  <th className="px-4 py-2.5">Tên tài sản</th>
-                  <th className="px-4 py-2.5">Nhóm</th>
-                  <th className="px-4 py-2.5 text-right">Giá mua / Lãi suất</th>
-                  <th className="px-4 py-2.5 text-right">Giá bán</th>
-                  <th className="hidden px-4 py-2.5 text-right md:table-cell">Cập nhật</th>
-                  <th className="px-4 py-2.5 text-right">Lịch sử</th>
+                  <th className="px-4 py-2.5">{isEn ? "Symbol" : "Mã"}</th>
+                  <th className="px-4 py-2.5">{isEn ? "Name" : "Tên tài sản"}</th>
+                  <th className="px-4 py-2.5">{isEn ? "Class" : "Nhóm"}</th>
+                  <th className="px-4 py-2.5 text-right">
+                    {isEn ? "Buy / Rate" : "Giá mua / Lãi suất"}
+                  </th>
+                  <th className="px-4 py-2.5 text-right">
+                    {isEn ? "Sell price" : "Giá bán"}
+                  </th>
+                  <th className="hidden px-4 py-2.5 text-right lg:table-cell">
+                    {isEn ? "Updated" : "Cập nhật"}
+                  </th>
+                  <th className="px-4 py-2.5 text-right">
+                    {isEn ? "Quick actions" : "Thao tác nhanh"}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-soft tabular-nums">
-                {catalog.map((item) => (
-                  <tr key={item.id} className="hover:bg-surface-2/60">
-                    <td className="px-4 py-2.5 font-technical font-semibold text-ink-primary">
-                      {item.symbol}
-                    </td>
-                    <td className="px-4 py-2.5 font-medium text-ink-primary">
-                      {item.name}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Badge variant="neutral" size="sm">
-                        {CLASS_LABEL[item.asset_class] ?? item.asset_class}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-semibold text-ink-primary">
-                      {item.asset_class === "bank_rate"
-                        ? `${item.annual_rate ?? 0}%/năm`
-                        : item.buy_price
-                          ? formatMoney(item.buy_price, item.currency_code)
+                {catalog.map((item) => {
+                  const classMeta = CLASS_LABEL[item.asset_class];
+                  return (
+                    <tr
+                      key={item.id}
+                      onClick={() => setSelectedItem(item)}
+                      className="cursor-pointer transition-colors hover:bg-surface-2/70"
+                    >
+                      <td className="px-4 py-2.5 font-technical font-semibold text-ink-primary">
+                        {item.symbol}
+                      </td>
+                      <td className="px-4 py-2.5 font-medium text-ink-primary">
+                        {item.name}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <Badge variant="neutral" size="sm">
+                          {classMeta
+                            ? isEn
+                              ? classMeta.en
+                              : classMeta.vi
+                            : item.asset_class}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-semibold text-ink-primary">
+                        {item.asset_class === "bank_rate"
+                          ? `${item.annual_rate ?? 0}%/${isEn ? "yr" : "năm"}`
+                          : item.buy_price
+                            ? formatMoney(item.buy_price, item.currency_code)
+                            : "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-right text-ink-secondary">
+                        {item.sell_price
+                          ? formatMoney(item.sell_price, item.currency_code)
                           : "—"}
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-ink-secondary">
-                      {item.sell_price
-                        ? formatMoney(item.sell_price, item.currency_code)
-                        : "—"}
-                    </td>
-                    <td className="hidden px-4 py-2.5 text-right font-technical text-[11px] text-ink-muted md:table-cell">
-                      {formatDateTime(item.updated_at)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      {item.asset_class !== "bank_rate" && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setSelectedSymbol(item.symbol)}
-                        >
-                          <TrendingUp className="size-3.5 text-brand" />
-                          <span>24T</span>
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="hidden px-4 py-2.5 text-right font-technical text-[11px] text-ink-muted lg:table-cell">
+                        {formatDateTime(item.updated_at)}
+                      </td>
+                      <td
+                        className="px-4 py-2.5 text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            title={
+                              isEn
+                                ? "View 24-month chart"
+                                : "Xem biểu đồ 24 tháng"
+                            }
+                            onClick={() => setSelectedItem(item)}
+                          >
+                            <TrendingUp className="size-3.5 text-brand" />
+                          </Button>
+                          {onAddToSimulator && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => onAddToSimulator(item)}
+                            >
+                              <FlaskConical className="size-3" />
+                              <span className="hidden sm:inline">
+                                {isEn ? "Simulate" : "Mô phỏng"}
+                              </span>
+                            </Button>
+                          )}
+                          {onAddToPortfolio && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => onAddToPortfolio(item)}
+                            >
+                              <Plus className="size-3" />
+                              <span className="hidden sm:inline">
+                                {isEn ? "Add" : "Danh mục"}
+                              </span>
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         </Card>
       )}
 
-      {selectedSymbol && (
+      {selectedItem && (
         <Modal
           open
-          onClose={() => setSelectedSymbol(null)}
-          title={`Lịch sử giá 24 tháng: ${selectedSymbol}`}
+          onClose={() => setSelectedItem(null)}
+          title={
+            selectedItem.asset_class === "bank_rate"
+              ? isEn
+                ? `24-month growth reference (100M VND): ${selectedItem.symbol}`
+                : `Đường tăng trưởng tham chiếu 100 triệu (24T): ${selectedItem.symbol}`
+              : isEn
+                ? `24-month price history: ${selectedItem.symbol}`
+                : `Lịch sử giá 24 tháng: ${selectedItem.symbol}`
+          }
           size="lg"
         >
-          {historyQuery.isLoading ? (
-            <Spinner label="Đang tải chuỗi giá…" />
-          ) : (
-            <PriceHistoryChart points={historyQuery.data?.points ?? []} />
-          )}
+          <div className="space-y-4">
+            {selectedItem.asset_class === "bank_rate" && (
+              <p className="text-xs text-ink-muted">
+                {isEn
+                  ? `Reference compound growth curve of 100,000,000 VND at ${selectedItem.annual_rate ?? 0}%/year.`
+                  : `Đường tăng trưởng lãi kép tham chiếu cho mốc gốc 100.000.000 ₫ với lãi suất ${selectedItem.annual_rate ?? 0}%/năm.`}
+              </p>
+            )}
+            {historyQuery.isLoading ? (
+              <Spinner
+                label={
+                  isEn ? "Loading price history…" : "Đang tải chuỗi giá…"
+                }
+              />
+            ) : (
+              <ValueVsCostLineChart
+                points={(historyQuery.data?.points ?? []).map((p) => ({
+                  ...p,
+                  as_of_date: p.price_date || p.as_of_date,
+                  total_value: p.price ?? p.total_value,
+                }))}
+                currency={selectedItem.currency_code || "VND"}
+                isEn={isEn}
+                height={230}
+                showCostLine={false}
+              />
+            )}
+          </div>
         </Modal>
       )}
     </div>

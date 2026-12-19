@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, HandCoins, Plus } from "lucide-react";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import {
   Badge,
   Button,
@@ -22,14 +23,16 @@ import LoanPaymentModal from "../components/LoanPaymentModal";
 import { useLoans, useLoanSummary } from "../hooks";
 
 const DUE_META = {
-  overdue: { label: "Quá hạn", variant: "danger" },
-  due_soon: { label: "Sắp đến hạn", variant: "warning" },
-  upcoming: { label: "Còn hạn", variant: "brand" },
-  flexible: { label: "Linh hoạt", variant: "neutral" },
-  settled: { label: "Đã tất toán", variant: "income" },
+  overdue: { vi: "Quá hạn", en: "Overdue", variant: "danger" },
+  due_soon: { vi: "Sắp đến hạn", en: "Due soon", variant: "warning" },
+  upcoming: { vi: "Còn hạn", en: "Upcoming", variant: "brand" },
+  flexible: { vi: "Linh hoạt", en: "Flexible", variant: "neutral" },
+  settled: { vi: "Đã tất toán", en: "Settled", variant: "income" },
 };
 
 export default function LoansPage() {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [tab, setTab] = useState("all"); // all | borrowing | lending | statements
   const [statusFilter, setStatusFilter] = useState("active");
   const [createOpen, setCreateOpen] = useState(false);
@@ -50,12 +53,16 @@ export default function LoansPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Vay & Cho vay"
-        subtitle="Theo dõi 2 chiều khoản đi vay và cho vay theo cơ chế gốc treo — không làm lệch Ngân sách chi tiêu tháng."
+        title={isEn ? "Loans & Lending" : "Vay & Cho vay"}
+        subtitle={
+          isEn
+            ? "Track borrowing and lending with suspended principal — keeping monthly budgets accurate."
+            : "Theo dõi 2 chiều khoản đi vay và cho vay theo cơ chế gốc treo — không làm lệch Ngân sách chi tiêu tháng."
+        }
         actions={
           <Button size="sm" onClick={() => setCreateOpen(true)}>
             <Plus className="size-4" strokeWidth={2.1} />
-            <span>Thêm khoản vay / cho vay</span>
+            <span>{isEn ? "Add loan / lending" : "Thêm khoản vay / cho vay"}</span>
           </Button>
         }
       />
@@ -63,34 +70,50 @@ export default function LoansPage() {
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile
-          label="Tổng đi vay đang treo"
+          label={isEn ? "Total borrowing outstanding" : "Tổng đi vay đang treo"}
           value={formatMoney(summary?.total_borrowing_outstanding ?? "0", currency)}
           valueClassName="text-expense"
-          sub={`${summary?.active_borrowing_count ?? 0} khoản đang mở`}
+          sub={
+            isEn
+              ? `${summary?.active_borrowing_count ?? 0} active loan(s)`
+              : `${summary?.active_borrowing_count ?? 0} khoản đang mở`
+          }
         />
         <StatTile
-          label="Tổng cho vay đang treo"
+          label={isEn ? "Total lending receivable" : "Tổng cho vay đang treo"}
           value={formatMoney(summary?.total_lending_outstanding ?? "0", currency)}
           valueClassName="text-income"
-          sub={`${summary?.active_lending_count ?? 0} khoản phải thu`}
+          sub={
+            isEn
+              ? `${summary?.active_lending_count ?? 0} receivable(s)`
+              : `${summary?.active_lending_count ?? 0} khoản phải thu`
+          }
         />
         <StatTile
-          label="Vị thế nợ ròng"
+          label={isEn ? "Net loan position" : "Vị thế nợ ròng"}
           value={formatMoney(summary?.net_loan_position ?? "0", currency)}
           valueClassName={
             Number(summary?.net_loan_position ?? 0) >= 0
               ? "text-income"
               : "text-expense"
           }
-          sub="Cho vay − Đi vay"
+          sub={isEn ? "Lending − Borrowing" : "Cho vay − Đi vay"}
         />
         <StatTile
-          label="Cần chú ý hạn trả"
-          value={`${(summary?.overdue_count ?? 0) + (summary?.due_soon_count ?? 0)} khoản`}
+          label={isEn ? "Due attention" : "Cần chú ý hạn trả"}
+          value={
+            isEn
+              ? `${(summary?.overdue_count ?? 0) + (summary?.due_soon_count ?? 0)} item(s)`
+              : `${(summary?.overdue_count ?? 0) + (summary?.due_soon_count ?? 0)} khoản`
+          }
           valueClassName={
             (summary?.overdue_count ?? 0) > 0 ? "text-danger" : "text-ink-primary"
           }
-          sub={`${summary?.overdue_count ?? 0} quá hạn · ${summary?.due_soon_count ?? 0} sắp hạn 7 ngày`}
+          sub={
+            isEn
+              ? `${summary?.overdue_count ?? 0} overdue · ${summary?.due_soon_count ?? 0} due in 7d`
+              : `${summary?.overdue_count ?? 0} quá hạn · ${summary?.due_soon_count ?? 0} sắp hạn 7 ngày`
+          }
         />
       </div>
 
@@ -98,28 +121,28 @@ export default function LoansPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
           size="sm"
-          ariaLabel="Phân loại sổ vay"
+          ariaLabel={isEn ? "Loan ledger view" : "Phân loại sổ vay"}
           value={tab}
           onChange={setTab}
           options={[
-            { value: "all", label: "Tất cả" },
-            { value: "borrowing", label: "Đi vay (Mình nợ)" },
-            { value: "lending", label: "Cho vay (Phải thu)" },
-            { value: "statements", label: "Sao kê thẻ tín dụng" },
+            { value: "all", label: isEn ? "All" : "Tất cả" },
+            { value: "borrowing", label: isEn ? "Borrowing (Owed)" : "Đi vay (Mình nợ)" },
+            { value: "lending", label: isEn ? "Lending (Receivable)" : "Cho vay (Phải thu)" },
+            { value: "statements", label: isEn ? "Card Statements" : "Sao kê thẻ tín dụng" },
           ]}
         />
 
         {tab !== "statements" && (
           <SegmentedControl
             size="sm"
-            ariaLabel="Trạng thái khoản vay"
+            ariaLabel={isEn ? "Loan status" : "Trạng thái khoản vay"}
             value={statusFilter}
             onChange={setStatusFilter}
             options={[
-              { value: "active", label: "Đang mở" },
-              { value: "paid", label: "Đã tất toán" },
-              { value: "defaulted", label: "Khó đòi" },
-              { value: "all", label: "Tất cả" },
+              { value: "active", label: isEn ? "Active" : "Đang mở" },
+              { value: "paid", label: isEn ? "Paid" : "Đã tất toán" },
+              { value: "defaulted", label: isEn ? "Defaulted" : "Khó đòi" },
+              { value: "all", label: isEn ? "All" : "Tất cả" },
             ]}
           />
         )}
@@ -128,21 +151,34 @@ export default function LoansPage() {
       {tab === "statements" ? (
         <CreditCardStatementsTab />
       ) : loansQuery.isLoading ? (
-        <Spinner label="Đang tải danh sách khoản vay…" />
+        <Spinner label={isEn ? "Loading loans…" : "Đang tải danh sách khoản vay…"} />
       ) : loansQuery.isError ? (
         <ErrorState
-          message={loansQuery.error?.message || "Không thể tải dữ liệu vay & cho vay."}
+          message={
+            loansQuery.error?.message ||
+            (isEn
+              ? "Could not load loans & lending data."
+              : "Không thể tải dữ liệu vay & cho vay.")
+          }
           onRetry={() => loansQuery.refetch()}
         />
       ) : loans.length === 0 ? (
         <EmptyState
           icon={<HandCoins className="size-6" />}
-          title="Chưa có khoản vay hoặc cho vay nào"
-          description="Ghi nhận khoản đi vay hoặc cho bạn bè/người thân mượn để theo dõi gốc treo và lịch trả góp minh bạch."
+          title={
+            isEn
+              ? "No loans or lending records yet"
+              : "Chưa có khoản vay hoặc cho vay nào"
+          }
+          description={
+            isEn
+              ? "Record borrowing or money lent to friends/family to track suspended principal and repayment schedules."
+              : "Ghi nhận khoản đi vay hoặc cho bạn bè/người thân mượn để theo dõi gốc treo và lịch trả góp minh bạch."
+          }
           action={
             <Button size="sm" onClick={() => setCreateOpen(true)}>
               <Plus className="size-4" />
-              <span>Tạo khoản đầu tiên</span>
+              <span>{isEn ? "Add first record" : "Tạo khoản đầu tiên"}</span>
             </Button>
           }
         />
@@ -180,19 +216,28 @@ export default function LoansPage() {
                         {loan.name}
                       </p>
                       <p className="truncate text-xs text-ink-muted">
-                        {isBorrow ? "Nợ" : "Cho vay"} · {loan.counterparty_name}
+                        {isBorrow
+                          ? isEn
+                            ? "Borrowing"
+                            : "Nợ"
+                          : isEn
+                            ? "Lending"
+                            : "Cho vay"}{" "}
+                        · {loan.counterparty_name}
                       </p>
                     </div>
                   </div>
 
                   <Badge variant={due.variant} size="sm">
-                    {due.label}
+                    {isEn ? due.en : due.vi}
                   </Badge>
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs text-ink-muted">Còn lại</span>
+                    <span className="text-xs text-ink-muted">
+                      {isEn ? "Remaining" : "Còn lại"}
+                    </span>
                     <span
                       className={[
                         "text-financial-value text-base",
@@ -205,10 +250,18 @@ export default function LoansPage() {
                   <ProgressBar value={Number(loan.progress_percent || 0)} />
                   <div className="flex justify-between text-[11px] text-ink-muted tabular-nums">
                     <span>
-                      Gốc: {formatMoney(loan.principal, loan.currency_code)} ({Number(loan.progress_percent || 0).toFixed(0)}%)
+                      {isEn ? "Principal" : "Gốc"}:{" "}
+                      {formatMoney(loan.principal, loan.currency_code)} (
+                      {Number(loan.progress_percent || 0).toFixed(0)}%)
                     </span>
                     <span>
-                      {loan.due_date ? `Hạn ${formatDate(loan.due_date)}` : "Không kỳ hạn"}
+                      {loan.due_date
+                        ? isEn
+                          ? `Due ${formatDate(loan.due_date)}`
+                          : `Hạn ${formatDate(loan.due_date)}`
+                        : isEn
+                          ? "Flexible"
+                          : "Không kỳ hạn"}
                     </span>
                   </div>
                 </div>
@@ -223,7 +276,13 @@ export default function LoansPage() {
                       variant="secondary"
                       onClick={() => setPayLoan(loan)}
                     >
-                      {isBorrow ? "Trả nợ" : "Thu nợ"}
+                      {isBorrow
+                        ? isEn
+                          ? "Record repayment"
+                          : "Trả nợ"
+                        : isEn
+                          ? "Collect payment"
+                          : "Thu nợ"}
                     </Button>
                   )}
                   <Button
@@ -231,7 +290,7 @@ export default function LoansPage() {
                     variant="ghost"
                     onClick={() => setDetailLoanId(loan.id)}
                   >
-                    Chi tiết
+                    {isEn ? "Details" : "Chi tiết"}
                   </Button>
                 </div>
               </Card>

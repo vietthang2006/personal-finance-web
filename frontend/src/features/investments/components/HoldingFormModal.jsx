@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useAccounts } from "@/features/accounts";
 import { todayISODate } from "@/features/transactions";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import {
   Button,
   FormError,
@@ -12,7 +13,9 @@ import {
 } from "@/shared/components";
 import { useCreateHolding, useMarketCatalog } from "../hooks";
 
-export default function HoldingFormModal({ onClose }) {
+export default function HoldingFormModal({ onClose, initialCatalogItem = null }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const { data: accountsData } = useAccounts({ includeArchived: false });
   const accounts = (accountsData?.accounts ?? []).filter(
     (a) => !a.is_archived && a.kind !== "credit_card"
@@ -20,15 +23,35 @@ export default function HoldingFormModal({ onClose }) {
   const { data: catalog = [] } = useMarketCatalog();
   const createMutation = useCreateHolding();
 
-  const [assetType, setAssetType] = useState("gold");
-  const [catalogSymbol, setCatalogSymbol] = useState("");
-  const [name, setName] = useState("");
+  const initialAssetType = initialCatalogItem
+    ? initialCatalogItem.asset_class === "bank_rate"
+      ? "term_deposit"
+      : initialCatalogItem.asset_class
+    : "gold";
+
+  const [assetType, setAssetType] = useState(initialAssetType);
+  const [catalogSymbol, setCatalogSymbol] = useState(initialCatalogItem?.symbol || "");
+  const [name, setName] = useState(initialCatalogItem?.name || "");
   const [quantity, setQuantity] = useState("1");
-  const [unitCost, setUnitCost] = useState("");
+  const [unitCost, setUnitCost] = useState(
+    initialCatalogItem && initialCatalogItem.asset_class !== "bank_rate"
+      ? String(initialCatalogItem.sell_price ?? initialCatalogItem.buy_price ?? "")
+      : ""
+  );
   const [fee, setFee] = useState("0");
-  const [interestRate, setInterestRate] = useState("5.0");
-  const [termMonths, setTermMonths] = useState("12");
-  const [bankName, setBankName] = useState("");
+  const [interestRate, setInterestRate] = useState(
+    initialCatalogItem?.asset_class === "bank_rate"
+      ? String(initialCatalogItem.annual_rate ?? "5.0")
+      : "5.0"
+  );
+  const [termMonths, setTermMonths] = useState(
+    initialCatalogItem?.asset_class === "bank_rate"
+      ? String(initialCatalogItem.term_months ?? "12")
+      : "12"
+  );
+  const [bankName, setBankName] = useState(
+    initialCatalogItem?.asset_class === "bank_rate" ? initialCatalogItem.name : ""
+  );
   const [startDate, setStartDate] = useState(todayISODate());
   const [deductFromAccount, setDeductFromAccount] = useState(false);
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
@@ -60,15 +83,27 @@ export default function HoldingFormModal({ onClose }) {
 
     const qty = assetType === "term_deposit" ? "1" : String(quantity || "0");
     if (Number(qty) <= 0 || Number(unitCost) <= 0) {
-      setError("Vui lòng nhập số lượng và đơn giá/số tiền gốc lớn hơn 0.");
+      setError(
+        isEn
+          ? "Please enter quantity and unit cost/principal greater than 0."
+          : "Vui lòng nhập số lượng và đơn giá/số tiền gốc lớn hơn 0."
+      );
       return;
     }
     if (!catalogSymbol && !name.trim()) {
-      setError("Vui lòng chọn mã tham chiếu hoặc nhập tên tài sản.");
+      setError(
+        isEn
+          ? "Please select a market symbol or enter an asset name."
+          : "Vui lòng chọn mã tham chiếu hoặc nhập tên tài sản."
+      );
       return;
     }
     if (deductFromAccount && !accountId) {
-      setError("Vui lòng chọn ví trích tiền mua.");
+      setError(
+        isEn
+          ? "Please select a funding wallet."
+          : "Vui lòng chọn ví trích tiền mua."
+      );
       return;
     }
 
@@ -92,18 +127,28 @@ export default function HoldingFormModal({ onClose }) {
       });
       onClose();
     } catch (err) {
-      setError(err?.message || "Không thể thêm tài sản đầu tư.");
+      setError(
+        err?.message ||
+          (isEn
+            ? "Could not add investment asset."
+            : "Không thể thêm tài sản đầu tư.")
+      );
     }
   }
 
   return (
-    <Modal open onClose={onClose} title="Thêm tài sản & khoản đầu tư" size="lg">
+    <Modal
+      open
+      onClose={onClose}
+      title={isEn ? "Add asset & investment" : "Thêm tài sản & khoản đầu tư"}
+      size="lg"
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <FormError message={error} />
 
         <SegmentedControl
           size="sm"
-          ariaLabel="Loại tài sản"
+          ariaLabel={isEn ? "Asset type" : "Loại tài sản"}
           value={assetType}
           onChange={(next) => {
             setAssetType(next);
@@ -112,20 +157,20 @@ export default function HoldingFormModal({ onClose }) {
             setUnitCost("");
           }}
           options={[
-            { value: "gold", label: "Vàng" },
-            { value: "stock", label: "Cổ phiếu" },
-            { value: "fund", label: "Quỹ / ETF" },
-            { value: "term_deposit", label: "Sổ tiết kiệm" },
+            { value: "gold", label: isEn ? "Gold" : "Vàng" },
+            { value: "stock", label: isEn ? "Stock" : "Cổ phiếu" },
+            { value: "fund", label: isEn ? "Fund / ETF" : "Quỹ / ETF" },
+            { value: "term_deposit", label: isEn ? "Term deposit" : "Sổ tiết kiệm" },
           ]}
         />
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Select
-            label="Chọn mã thị trường VN (tùy chọn)"
+            label={isEn ? "VN Market symbol (optional)" : "Chọn mã thị trường VN (tùy chọn)"}
             value={catalogSymbol}
             onChange={(e) => handleSelectCatalog(e.target.value)}
           >
-            <option value="">-- Nhập thủ công --</option>
+            <option value="">{isEn ? "-- Manual entry --" : "-- Nhập thủ công --"}</option>
             {matchingCatalog.map((item) => (
               <option key={item.symbol} value={item.symbol}>
                 {item.symbol} — {item.name}
@@ -134,13 +179,13 @@ export default function HoldingFormModal({ onClose }) {
           </Select>
 
           <Input
-            label="Tên tài sản"
+            label={isEn ? "Asset name" : "Tên tài sản"}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={
               assetType === "term_deposit"
-                ? "VD: Sổ tiết kiệm TCB 12 tháng"
-                : "VD: Vàng nhẫn 9999 / Cổ phiếu FPT"
+                ? isEn ? "e.g. TCB 12M Deposit" : "VD: Sổ tiết kiệm TCB 12 tháng"
+                : isEn ? "e.g. 9999 Gold / FPT" : "VD: Vàng nhẫn 9999 / Cổ phiếu FPT"
             }
             containerClassName=""
           />
@@ -149,7 +194,11 @@ export default function HoldingFormModal({ onClose }) {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {assetType !== "term_deposit" && (
             <Input
-              label={assetType === "gold" ? "Số lượng (chỉ)" : "Số lượng (CP / CCQ)"}
+              label={
+                assetType === "gold"
+                  ? isEn ? "Quantity (chỉ)" : "Số lượng (chỉ)"
+                  : isEn ? "Quantity (shares/units)" : "Số lượng (CP / CCQ)"
+              }
               type="number"
               step="any"
               min="0.0001"
@@ -160,7 +209,11 @@ export default function HoldingFormModal({ onClose }) {
             />
           )}
           <MoneyInput
-            label={assetType === "term_deposit" ? "Số tiền gửi gốc (VND)" : "Giá mua / đơn vị (VND)"}
+            label={
+              assetType === "term_deposit"
+                ? isEn ? "Principal amount (VND)" : "Số tiền gửi gốc (VND)"
+                : isEn ? "Unit cost (VND)" : "Giá mua / đơn vị (VND)"
+            }
             value={unitCost}
             onChange={(e) => setUnitCost(e.target.value)}
             currency="VND"
@@ -168,14 +221,14 @@ export default function HoldingFormModal({ onClose }) {
           />
           {assetType !== "term_deposit" ? (
             <MoneyInput
-              label="Phí giao dịch (VND)"
+              label={isEn ? "Fee (VND)" : "Phí giao dịch (VND)"}
               value={fee}
               onChange={(e) => setFee(e.target.value)}
               currency="VND"
             />
           ) : (
             <Input
-              label="Lãi suất (%/năm)"
+              label={isEn ? "Interest rate (%/yr)" : "Lãi suất (%/năm)"}
               type="number"
               step="0.1"
               min="0"
@@ -189,7 +242,7 @@ export default function HoldingFormModal({ onClose }) {
         {assetType === "term_deposit" && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Input
-              label="Kỳ hạn (tháng)"
+              label={isEn ? "Term (months)" : "Kỳ hạn (tháng)"}
               type="number"
               min="1"
               value={termMonths}
@@ -197,17 +250,17 @@ export default function HoldingFormModal({ onClose }) {
               containerClassName=""
             />
             <Input
-              label="Ngày gửi"
+              label={isEn ? "Start date" : "Ngày gửi"}
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               containerClassName=""
             />
             <Input
-              label="Ngân hàng"
+              label={isEn ? "Bank" : "Ngân hàng"}
               value={bankName}
               onChange={(e) => setBankName(e.target.value)}
-              placeholder="VD: Techcombank"
+              placeholder={isEn ? "e.g. Techcombank" : "VD: Techcombank"}
               containerClassName=""
             />
           </div>
@@ -223,17 +276,21 @@ export default function HoldingFormModal({ onClose }) {
             />
             <span>
               <strong className="block text-[13px] font-semibold text-ink-primary">
-                Trích tiền trực tiếp từ ví hiện tại (không trừ Ngân sách chi tiêu)
+                {isEn
+                  ? "Deduct directly from wallet (excluded from spending budget)"
+                  : "Trích tiền trực tiếp từ ví hiện tại (không trừ Ngân sách chi tiêu)"}
               </strong>
               <span className="text-ink-muted">
-                Bỏ chọn nếu đây là tài sản bạn đã sở hữu từ trước khi dùng FINP.
+                {isEn
+                  ? "Uncheck if you already owned this asset before using FINP."
+                  : "Bỏ chọn nếu đây là tài sản bạn đã sở hữu từ trước khi dùng FINP."}
               </span>
             </span>
           </label>
 
           {deductFromAccount && (
             <Select
-              label="Ví trích tiền"
+              label={isEn ? "Funding wallet" : "Ví trích tiền"}
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
             >
@@ -247,19 +304,19 @@ export default function HoldingFormModal({ onClose }) {
         </div>
 
         <Input
-          label="Ghi chú"
+          label={isEn ? "Note" : "Ghi chú"}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Ghi chú tùy chọn…"
+          placeholder={isEn ? "Optional note…" : "Ghi chú tùy chọn…"}
           containerClassName=""
         />
 
         <div className="flex justify-end gap-2 border-t border-border-soft pt-3">
           <Button variant="secondary" onClick={onClose} disabled={createMutation.isPending}>
-            Hủy
+            {isEn ? "Cancel" : "Hủy"}
           </Button>
           <Button type="submit" loading={createMutation.isPending}>
-            Lưu tài sản
+            {isEn ? "Save asset" : "Lưu tài sản"}
           </Button>
         </div>
       </form>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CheckCircle2, CreditCard, Plus } from "lucide-react";
 import { useAccounts } from "@/features/accounts";
 import { todayISODate } from "@/features/transactions";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import {
   Badge,
   Button,
@@ -23,6 +24,8 @@ import {
 } from "../hooks";
 
 export default function CreditCardStatementsTab() {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const { data: accountsData } = useAccounts({ includeArchived: false });
   const allAccounts = (accountsData?.accounts ?? []).filter((a) => !a.is_archived);
   const creditCards = allAccounts.filter((a) => a.kind === "credit_card");
@@ -85,13 +88,15 @@ export default function CreditCardStatementsTab() {
     }
   }
 
-  if (isLoading) return <Spinner label="Đang tải sao kê thẻ tín dụng…" />;
+  if (isLoading) return <Spinner label={isEn ? "Loading credit card statements…" : "Đang tải sao kê thẻ tín dụng…"} />;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-ink-muted">
-          Theo dõi kỳ sao kê, số tiền tối thiểu và hạn thanh toán cho các thẻ tín dụng của bạn.
+          {isEn
+            ? "Track statement periods, minimum due, and due dates for your credit cards."
+            : "Theo dõi kỳ sao kê, số tiền tối thiểu và hạn thanh toán cho các thẻ tín dụng của bạn."}
         </p>
         <Button
           size="sm"
@@ -103,18 +108,22 @@ export default function CreditCardStatementsTab() {
           disabled={creditCards.length === 0}
         >
           <Plus className="size-3.5" />
-          <span>Thêm kỳ sao kê</span>
+          <span>{isEn ? "Add statement" : "Thêm kỳ sao kê"}</span>
         </Button>
       </div>
 
       {statements.length === 0 ? (
         <EmptyState
           icon={<CreditCard className="size-6" />}
-          title="Chưa có kỳ sao kê thẻ tín dụng"
+          title={isEn ? "No credit card statements yet" : "Chưa có kỳ sao kê thẻ tín dụng"}
           description={
             creditCards.length === 0
-              ? "Hãy tạo một ví loại Thẻ tín dụng ở mục Ví & thẻ trước."
-              : "Ghi nhận kỳ sao kê để nhận nhắc hạn và thanh toán nhanh."
+              ? isEn
+                ? "Create a Credit Card wallet in Accounts first."
+                : "Hãy tạo một ví loại Thẻ tín dụng ở mục Ví & thẻ trước."
+              : isEn
+                ? "Record statement cycles to track due dates and settle balances quickly."
+                : "Ghi nhận kỳ sao kê để nhận nhắc hạn và thanh toán nhanh."
           }
         />
       ) : (
@@ -124,24 +133,32 @@ export default function CreditCardStatementsTab() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-sm font-semibold text-ink-primary">
-                    {st.account_name || "Thẻ tín dụng"}
+                    {st.account_name || (isEn ? "Credit Card" : "Thẻ tín dụng")}
                   </p>
                   <p className="font-technical text-[11px] text-ink-muted">
-                    Kỳ: {formatDate(st.period_start)} → {formatDate(st.period_end)}
+                    {isEn ? "Period" : "Kỳ"}: {formatDate(st.period_start)} → {formatDate(st.period_end)}
                   </p>
                 </div>
                 <Badge variant={st.is_paid ? "income" : "warning"} size="sm">
-                  {st.is_paid ? "Đã thanh toán" : `Hạn ${formatDate(st.due_date)}`}
+                  {st.is_paid
+                    ? isEn
+                      ? "Paid"
+                      : "Đã thanh toán"
+                    : isEn
+                      ? `Due ${formatDate(st.due_date)}`
+                      : `Hạn ${formatDate(st.due_date)}`}
                 </Badge>
               </div>
               <div className="flex items-end justify-between border-t border-border-soft pt-2.5">
                 <div>
-                  <p className="text-[11px] text-ink-muted">Tổng phải trả</p>
+                  <p className="text-[11px] text-ink-muted">
+                    {isEn ? "Total due" : "Tổng phải trả"}
+                  </p>
                   <p className="text-financial-value text-base text-expense">
                     {formatMoney(st.total_due, st.currency_code)}
                   </p>
                   <p className="text-[11px] text-ink-muted">
-                    Tối thiểu: {formatMoney(st.minimum_due, st.currency_code)}
+                    {isEn ? "Minimum" : "Tối thiểu"}: {formatMoney(st.minimum_due, st.currency_code)}
                   </p>
                 </div>
                 {!st.is_paid && (
@@ -155,7 +172,7 @@ export default function CreditCardStatementsTab() {
                     }}
                   >
                     <CheckCircle2 className="size-3.5 text-brand" />
-                    <span>Thanh toán</span>
+                    <span>{isEn ? "Pay" : "Thanh toán"}</span>
                   </Button>
                 )}
               </div>

@@ -6,8 +6,10 @@ export function listMarketCatalog({ assetClass } = {}) {
   });
 }
 
-export function getMarketHistory(symbol) {
-  return api.get(`/investments/market/${encodeURIComponent(symbol)}/history`);
+export function getMarketHistory(symbol, months = 24) {
+  return api.get(`/investments/market/${encodeURIComponent(symbol)}/history`, {
+    params: { months },
+  });
 }
 
 export function syncMarketPrices({ force = false } = {}) {
@@ -22,6 +24,18 @@ export function updateMarketCatalogAdmin(symbol, data) {
 
 export function getPortfolioSummary() {
   return api.get("/investments/summary");
+}
+
+export function getPortfolioHistory(months = 12) {
+  return api.get("/investments/history", {
+    params: { months },
+  });
+}
+
+export function getHoldingHistory(holdingId, months = 12) {
+  return api.get(`/investments/holdings/${holdingId}/history`, {
+    params: { months },
+  });
 }
 
 export function listHoldings({ status, assetType } = {}) {

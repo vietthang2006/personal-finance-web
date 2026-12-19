@@ -11,6 +11,7 @@ import {
 } from "@/shared/components";
 import { formatDate, formatDateTime } from "@/shared/lib/formatDate";
 import { formatMoney } from "@/shared/lib/formatMoney";
+import { useI18n } from "@/shared/i18n/i18nContext";
 import {
   useDeleteLoan,
   useLoanDetail,
@@ -19,14 +20,16 @@ import {
 } from "../hooks";
 
 const DUE_BADGE = {
-  overdue: { label: "Quá hạn", variant: "danger" },
-  due_soon: { label: "Sắp đến hạn", variant: "warning" },
-  upcoming: { label: "Còn hạn", variant: "brand" },
-  flexible: { label: "Linh hoạt", variant: "neutral" },
-  settled: { label: "Đã tất toán", variant: "income" },
+  overdue: { vi: "Quá hạn", en: "Overdue", variant: "danger" },
+  due_soon: { vi: "Sắp đến hạn", en: "Due soon", variant: "warning" },
+  upcoming: { vi: "Còn hạn", en: "Upcoming", variant: "brand" },
+  flexible: { vi: "Linh hoạt", en: "Flexible", variant: "neutral" },
+  settled: { vi: "Đã tất toán", en: "Settled", variant: "income" },
 };
 
 export default function LoanDetailDrawer({ loanId, onClose, onEdit, onPay }) {
+  const { lang } = useI18n();
+  const isEn = lang === "en";
   const [innerTab, setInnerTab] = useState("payments");
   const [confirmAction, setConfirmAction] = useState(null); // "delete" | "default"
 
@@ -70,13 +73,17 @@ export default function LoanDetailDrawer({ loanId, onClose, onEdit, onPay }) {
                   variant={loan.direction === "borrowing" ? "expense" : "income"}
                   size="sm"
                 >
-                  {loan.direction === "borrowing" ? "Đi vay (Nợ phải trả)" : "Cho vay (Phải thu)"}
+                  {loan.direction === "borrowing"
+                    ? isEn ? "Borrowing (Liability)" : "Đi vay (Nợ phải trả)"
+                    : isEn ? "Lending (Receivable)" : "Cho vay (Phải thu)"}
                 </Badge>
                 <Badge
                   variant={(DUE_BADGE[loan.due_status] ?? DUE_BADGE.flexible).variant}
                   size="sm"
                 >
-                  {(DUE_BADGE[loan.due_status] ?? DUE_BADGE.flexible).label}
+                  {isEn
+                    ? (DUE_BADGE[loan.due_status] ?? DUE_BADGE.flexible).en
+                    : (DUE_BADGE[loan.due_status] ?? DUE_BADGE.flexible).vi}
                 </Badge>
                 {loan.status === "defaulted" && (
                   <Badge variant="danger" size="sm">
@@ -292,16 +299,28 @@ export default function LoanDetailDrawer({ loanId, onClose, onEdit, onPay }) {
           loading={deleteMutation.isPending || defaultMutation.isPending}
           title={
             confirmAction === "delete"
-              ? "Xóa khoản vay / cho vay?"
-              : "Đánh dấu nợ khó đòi?"
+              ? isEn
+                ? "Delete loan / lending record?"
+                : "Xóa khoản vay / cho vay?"
+              : isEn
+                ? "Mark as defaulted?"
+                : "Đánh dấu nợ khó đòi?"
           }
           description={
             confirmAction === "delete"
-              ? "Thao tác này chỉ khả dụng khi chưa có lịch sử thanh toán."
-              : "Khoản treo sẽ chuyển sang trạng thái nợ khó đòi và không làm thay đổi số dư các ví hiện tại."
+              ? isEn
+                ? "If this record was disbursed via a wallet, the system will automatically refund the wallet balance and remove the corresponding disbursement transaction."
+                : "Nếu khoản này đã giải ngân qua ví, hệ thống sẽ tự động hoàn lại số dư ví và xóa giao dịch giải ngân tương ứng."
+              : isEn
+                ? "This balance will be marked as defaulted without changing current wallet balances."
+                : "Khoản treo sẽ chuyển sang trạng thái nợ khó đòi và không làm thay đổi số dư các ví hiện tại."
           }
-          cancelLabel="Hủy"
-          confirmLabel={confirmAction === "delete" ? "Xóa ngay" : "Xác nhận"}
+          cancelLabel={isEn ? "Cancel" : "Hủy"}
+          confirmLabel={
+            confirmAction === "delete"
+              ? isEn ? "Delete now" : "Xóa ngay"
+              : isEn ? "Confirm" : "Xác nhận"
+          }
           danger
         />
       )}
