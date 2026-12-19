@@ -4,9 +4,9 @@ import * as api from "./api";
 export const investmentKeys = {
   all: ["investments"],
   catalog: (assetClass) => ["investments", "catalog", assetClass || "all"],
-  history: (symbol, months) => ["investments", "history", symbol, months || 24],
-  portfolioHistory: (months) => ["investments", "portfolioHistory", months || 12],
-  holdingHistory: (id, months) => ["investments", "holdingHistory", id, months || 12],
+  history: (symbol, opts) => ["investments", "history", symbol, opts],
+  portfolioHistory: (opts) => ["investments", "portfolioHistory", opts],
+  holdingHistory: (id, opts) => ["investments", "holdingHistory", id, opts],
   summary: () => ["investments", "summary"],
   holdings: (filters) => ["investments", "holdings", filters],
   detail: (id) => ["investments", "detail", id],
@@ -27,27 +27,30 @@ export function useMarketCatalog(assetClass) {
   });
 }
 
-export function useMarketHistory(symbol, enabled = true, months = 24) {
+export function useMarketHistory(symbol, enabled = true, opts = { months: 24 }) {
+  const normalized = typeof opts === "number" ? { months: opts } : opts;
   return useQuery({
-    queryKey: investmentKeys.history(symbol, months),
-    queryFn: () => api.getMarketHistory(symbol, months),
+    queryKey: investmentKeys.history(symbol, normalized),
+    queryFn: () => api.getMarketHistory(symbol, normalized),
     enabled: Boolean(symbol) && enabled,
     staleTime: 5 * 60 * 1000,
   });
 }
 
-export function usePortfolioHistory(months = 12) {
+export function usePortfolioHistory(opts = { months: 12 }) {
+  const normalized = typeof opts === "number" ? { months: opts } : opts;
   return useQuery({
-    queryKey: investmentKeys.portfolioHistory(months),
-    queryFn: () => api.getPortfolioHistory(months),
+    queryKey: investmentKeys.portfolioHistory(normalized),
+    queryFn: () => api.getPortfolioHistory(normalized),
     staleTime: 2 * 60 * 1000,
   });
 }
 
-export function useHoldingHistory(holdingId, months = 12, enabled = true) {
+export function useHoldingHistory(holdingId, opts = { months: 12 }, enabled = true) {
+  const normalized = typeof opts === "number" ? { months: opts } : opts;
   return useQuery({
-    queryKey: investmentKeys.holdingHistory(holdingId, months),
-    queryFn: () => api.getHoldingHistory(holdingId, months),
+    queryKey: investmentKeys.holdingHistory(holdingId, normalized),
+    queryFn: () => api.getHoldingHistory(holdingId, normalized),
     enabled: Boolean(holdingId) && enabled,
     staleTime: 2 * 60 * 1000,
   });

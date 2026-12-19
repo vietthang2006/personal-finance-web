@@ -39,11 +39,19 @@ const ASSET_LABELS = {
   fund: { vi: "Quỹ / ETF", en: "Fund / ETF" },
 };
 
+const PORTFOLIO_RANGES = {
+  "7d": { days: 7 },
+  "30d": { days: 30 },
+  "90d": { days: 90 },
+  "6m": { months: 6 },
+  "1y": { months: 12 },
+};
+
 export default function InvestmentsPage() {
   const { lang } = useI18n();
   const isEn = lang === "en";
   const [tab, setTab] = useState("portfolio"); // portfolio | simulator | market
-  const [historyMonths, setHistoryMonths] = useState("12");
+  const [historyRange, setHistoryRange] = useState("90d");
   const [createOpen, setCreateOpen] = useState(false);
   const [prefillCatalogItem, setPrefillCatalogItem] = useState(null);
   const [pendingSimSymbol, setPendingSimSymbol] = useState(null);
@@ -52,7 +60,9 @@ export default function InvestmentsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const summaryQuery = usePortfolioSummary();
-  const historyQuery = usePortfolioHistory(Number(historyMonths));
+  const historyQuery = usePortfolioHistory(
+    PORTFOLIO_RANGES[historyRange] ?? { days: 90 },
+  );
   const holdingsQuery = useHoldings({ status: "active" });
   const syncMutation = useSyncMarketPrices();
   const deleteMutation = useDeleteHolding();
@@ -178,7 +188,7 @@ export default function InvestmentsPage() {
                       unrealizedNum >= 0 ? "text-income" : "text-expense",
                     ].join(" ")}
                   >
-                    {unrealizedNum >= 0 ? "+" : ""}
+                    {unrealizedNum > 0 ? "+" : ""}
                     {formatMoney(summary?.total_unrealized_pnl ?? "0", currency)}
                   </p>
                   <p
@@ -187,7 +197,7 @@ export default function InvestmentsPage() {
                       unrealizedNum >= 0 ? "text-income" : "text-expense",
                     ].join(" ")}
                   >
-                    ({unrealizedNum >= 0 ? "+" : ""}
+                    ({unrealizedNum > 0 ? "+" : ""}
                     {Number(summary?.total_unrealized_pnl_pct ?? 0).toFixed(2)}%)
                   </p>
                 </div>
@@ -202,7 +212,7 @@ export default function InvestmentsPage() {
                       realizedNum >= 0 ? "text-income" : "text-expense",
                     ].join(" ")}
                   >
-                    {realizedNum >= 0 ? "+" : ""}
+                    {realizedNum > 0 ? "+" : ""}
                     {formatMoney(summary?.total_realized_pnl ?? "0", currency)}
                   </p>
                   <p className="text-[11px] text-ink-muted">
@@ -227,13 +237,14 @@ export default function InvestmentsPage() {
                 <SegmentedControl
                   size="sm"
                   ariaLabel={isEn ? "Chart period" : "Kỳ biểu đồ"}
-                  value={historyMonths}
-                  onChange={setHistoryMonths}
+                  value={historyRange}
+                  onChange={setHistoryRange}
                   options={[
-                    { value: "3", label: isEn ? "3M" : "3T" },
-                    { value: "6", label: isEn ? "6M" : "6T" },
-                    { value: "12", label: isEn ? "1Y" : "1N" },
-                    { value: "24", label: isEn ? "2Y" : "2N" },
+                    { value: "7d", label: isEn ? "7D" : "7N" },
+                    { value: "30d", label: isEn ? "1M" : "1T" },
+                    { value: "90d", label: isEn ? "3M" : "3T" },
+                    { value: "6m", label: isEn ? "6M" : "6T" },
+                    { value: "1y", label: isEn ? "1Y" : "1N" },
                   ]}
                 />
               </div>

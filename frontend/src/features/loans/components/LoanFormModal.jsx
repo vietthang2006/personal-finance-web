@@ -51,7 +51,7 @@ export default function LoanFormModal({ loan = null, defaultDirection = "borrowi
           principal: "",
           outstanding_balance: "",
           currency_code: defaultCurrency,
-          disburse_via_account: true,
+          disburse_via_account: false,
           account_id: accounts[0]?.id ?? "",
           interest_rate: "0",
           interest_type: "none",
@@ -228,23 +228,55 @@ export default function LoanFormModal({ loan = null, defaultDirection = "borrowi
 
         {!isEdit && (
           <div className="rounded-[12px] border border-border bg-surface-2 p-3.5 space-y-3">
-            <label className="flex cursor-pointer items-start gap-2.5 text-xs">
-              <input
-                type="checkbox"
-                name="disburse_via_account"
-                checked={form.disburse_via_account}
-                onChange={onChange}
-                className="mt-0.5 size-4 rounded border-border accent-brand"
-              />
-              <span>
-                <strong className="block text-[13px] font-semibold text-ink-primary">
-                  Giải ngân trực tiếp qua ví (không cộng/trừ vào Ngân sách tháng)
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((prev) => ({ ...prev, disburse_via_account: false }))
+                }
+                className={[
+                  "cursor-pointer rounded-[10px] border p-3 text-left transition-colors",
+                  !form.disburse_via_account
+                    ? "border-brand bg-brand-soft/60"
+                    : "border-border bg-surface hover:bg-surface-2",
+                ].join(" ")}
+              >
+                <strong className="block text-xs font-semibold text-ink-primary">
+                  {isEn
+                    ? "Record pending debt (no wallet change)"
+                    : "Ghi nợ treo (không cộng ví)"}
                 </strong>
-                <span className="text-ink-muted">
-                  Bỏ chọn nếu đây là khoản nợ cũ từ trước khi dùng FINP (chỉ ghi sổ theo dõi, không thay đổi số dư ví).
+                <span className="mt-0.5 block text-[11px] leading-snug text-ink-muted">
+                  {isEn
+                    ? "Installments / Paid by friend / Existing debt"
+                    : "Mua trả góp / Bạn trả hộ / Nợ cũ — chỉ ghi sổ theo dõi"}
                 </span>
-              </span>
-            </label>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((prev) => ({ ...prev, disburse_via_account: true }))
+                }
+                className={[
+                  "cursor-pointer rounded-[10px] border p-3 text-left transition-colors",
+                  form.disburse_via_account
+                    ? "border-brand bg-brand-soft/60"
+                    : "border-border bg-surface hover:bg-surface-2",
+                ].join(" ")}
+              >
+                <strong className="block text-xs font-semibold text-ink-primary">
+                  {isEn
+                    ? "Disburse cash via wallet"
+                    : "Giải ngân tiền mặt vào ví"}
+                </strong>
+                <span className="mt-0.5 block text-[11px] leading-snug text-ink-muted">
+                  {isEn
+                    ? "Adjusts wallet balance (excluded from monthly budget)"
+                    : "Tự cộng/trừ số dư ví hiện tại (không lệch Ngân sách)"}
+                </span>
+              </button>
+            </div>
 
             {form.disburse_via_account ? (
               <Select

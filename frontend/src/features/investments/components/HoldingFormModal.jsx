@@ -239,7 +239,7 @@ export default function HoldingFormModal({ onClose, initialCatalogItem = null })
           )}
         </div>
 
-        {assetType === "term_deposit" && (
+        {assetType === "term_deposit" ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Input
               label={isEn ? "Term (months)" : "Kỳ hạn (tháng)"}
@@ -250,11 +250,13 @@ export default function HoldingFormModal({ onClose, initialCatalogItem = null })
               containerClassName=""
             />
             <Input
-              label={isEn ? "Start date" : "Ngày gửi"}
+              label={isEn ? "Deposit date" : "Ngày gửi"}
               type="date"
+              max={todayISODate()}
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               containerClassName=""
+              required
             />
             <Input
               label={isEn ? "Bank" : "Ngân hàng"}
@@ -262,6 +264,18 @@ export default function HoldingFormModal({ onClose, initialCatalogItem = null })
               onChange={(e) => setBankName(e.target.value)}
               placeholder={isEn ? "e.g. Techcombank" : "VD: Techcombank"}
               containerClassName=""
+            />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Input
+              label={isEn ? "Purchase date" : "Ngày mua"}
+              type="date"
+              max={todayISODate()}
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              containerClassName=""
+              required
             />
           </div>
         )}

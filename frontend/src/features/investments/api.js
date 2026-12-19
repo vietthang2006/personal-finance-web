@@ -6,9 +6,12 @@ export function listMarketCatalog({ assetClass } = {}) {
   });
 }
 
-export function getMarketHistory(symbol, months = 24) {
+export function getMarketHistory(symbol, { days, months } = {}) {
   return api.get(`/investments/market/${encodeURIComponent(symbol)}/history`, {
-    params: { months },
+    params: {
+      days: days || undefined,
+      months: days ? undefined : months || 24,
+    },
   });
 }
 
@@ -26,15 +29,22 @@ export function getPortfolioSummary() {
   return api.get("/investments/summary");
 }
 
-export function getPortfolioHistory(months = 12) {
+export function getPortfolioHistory({ days, months } = {}) {
   return api.get("/investments/history", {
-    params: { months },
+    params: {
+      days: days || undefined,
+      months: days ? undefined : months || 12,
+    },
   });
 }
 
-export function getHoldingHistory(holdingId, months = 12) {
+export function getHoldingHistory(holdingId, { days, months, sincePurchase } = {}) {
   return api.get(`/investments/holdings/${holdingId}/history`, {
-    params: { months },
+    params: {
+      days: days || undefined,
+      months: days ? undefined : months || 12,
+      since_purchase: sincePurchase ? true : undefined,
+    },
   });
 }
 

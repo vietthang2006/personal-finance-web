@@ -9,9 +9,13 @@ function getSourceLabel(source, isEn) {
     manual: isEn ? "Manual entry" : "Nhập thủ công",
     import: isEn ? "Bank statement import" : "Nhập từ sao kê",
     goal: isEn ? "Savings Goal contribution" : "Trích quỹ Mục tiêu",
-    loan: isEn ? "Loan transaction" : "Giao dịch Khoản vay",
+    loan: isEn ? "Loan transaction" : "Giao dịch Vay & Cho vay",
+    loan_principal: isEn ? "Loan principal" : "Gốc vay / cho vay",
+    loan_interest: isEn ? "Loan interest" : "Lãi vay / cho vay",
+    investment_capital: isEn ? "Investment capital" : "Vốn đầu tư",
+    investment_yield: isEn ? "Investment return" : "Lợi nhuận đầu tư",
   };
-  return map[source] ?? source;
+  return map[source] ?? (isEn ? "Manual entry" : "Nhập thủ công");
 }
 
 export default function TransactionDetailDrawer({

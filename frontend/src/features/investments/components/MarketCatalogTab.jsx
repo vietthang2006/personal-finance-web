@@ -25,6 +25,14 @@ const CLASS_LABEL = {
   bank_rate: { vi: "Lãi suất NH", en: "Bank rate" },
 };
 
+const MARKET_RANGES = {
+  "7d": { days: 7 },
+  "30d": { days: 30 },
+  "90d": { days: 90 },
+  "365d": { days: 365 },
+  "24m": { months: 24 },
+};
+
 export default function MarketCatalogTab({
   onAddToSimulator,
   onAddToPortfolio,
@@ -33,6 +41,7 @@ export default function MarketCatalogTab({
   const isEn = lang === "en";
   const [filter, setFilter] = useState("all");
   const [selectedItem, setSelectedItem] = useState(null);
+  const [historyRange, setHistoryRange] = useState("90d");
   const [syncMsg, setSyncMsg] = useState("");
 
   const { data: catalog = [], isLoading } = useMarketCatalog(
@@ -41,7 +50,7 @@ export default function MarketCatalogTab({
   const historyQuery = useMarketHistory(
     selectedItem?.symbol,
     Boolean(selectedItem?.symbol),
-    24,
+    MARKET_RANGES[historyRange] ?? { days: 90 },
   );
   const syncMutation = useSyncMarketPrices();
 
@@ -239,22 +248,41 @@ export default function MarketCatalogTab({
           title={
             selectedItem.asset_class === "bank_rate"
               ? isEn
-                ? `24-month growth reference (100M VND): ${selectedItem.symbol}`
-                : `Đường tăng trưởng tham chiếu 100 triệu (24T): ${selectedItem.symbol}`
+                ? `Growth reference (100M VND): ${selectedItem.symbol}`
+                : `Đường tăng trưởng tham chiếu 100 triệu: ${selectedItem.symbol}`
               : isEn
-                ? `24-month price history: ${selectedItem.symbol}`
-                : `Lịch sử giá 24 tháng: ${selectedItem.symbol}`
+                ? `Price history: ${selectedItem.symbol}`
+                : `Lịch sử giá: ${selectedItem.symbol}`
           }
           size="lg"
         >
           <div className="space-y-4">
-            {selectedItem.asset_class === "bank_rate" && (
-              <p className="text-xs text-ink-muted">
-                {isEn
-                  ? `Reference compound growth curve of 100,000,000 VND at ${selectedItem.annual_rate ?? 0}%/year.`
-                  : `Đường tăng trưởng lãi kép tham chiếu cho mốc gốc 100.000.000 ₫ với lãi suất ${selectedItem.annual_rate ?? 0}%/năm.`}
-              </p>
-            )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {selectedItem.asset_class === "bank_rate" ? (
+                <p className="text-xs text-ink-muted">
+                  {isEn
+                    ? `Reference compound growth curve of 100,000,000 VND at ${selectedItem.annual_rate ?? 0}%/year.`
+                    : `Đường tăng trưởng lãi kép tham chiếu cho mốc gốc 100.000.000 ₫ với lãi suất ${selectedItem.annual_rate ?? 0}%/năm.`}
+                </p>
+              ) : (
+                <p className="text-xs text-ink-muted">
+                  {selectedItem.name}
+                </p>
+              )}
+              <SegmentedControl
+                size="sm"
+                ariaLabel={isEn ? "Market history period" : "Khung thời gian"}
+                value={historyRange}
+                onChange={setHistoryRange}
+                options={[
+                  { value: "7d", label: isEn ? "7D" : "7N" },
+                  { value: "30d", label: isEn ? "1M" : "1T" },
+                  { value: "90d", label: isEn ? "3M" : "3T" },
+                  { value: "365d", label: isEn ? "1Y" : "1N" },
+                  { value: "24m", label: isEn ? "2Y" : "2N" },
+                ]}
+              />
+            </div>
             {historyQuery.isLoading ? (
               <Spinner
                 label={

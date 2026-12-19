@@ -19,6 +19,27 @@ const ASSET_LABELS = {
   fund: { vi: "Quỹ / ETF", en: "Fund / ETF" },
 };
 
+function parseIsoParts(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+  return { y: match[1], m: match[2], d: match[3] };
+}
+
+function formatTickDate(raw, multiYear) {
+  const parts = parseIsoParts(raw);
+  if (!parts) return raw || "";
+  return multiYear
+    ? `${parts.d}/${parts.m}/${parts.y.slice(2)}`
+    : `${parts.d}/${parts.m}`;
+}
+
+function formatFullDate(raw) {
+  const parts = parseIsoParts(raw);
+  if (!parts) return raw || "";
+  return `${parts.d}/${parts.m}/${parts.y}`;
+}
+
 /**
  * Interactive SVG line chart comparing Total Value (solid) vs Cost Basis (dashed).
  * Used for both Portfolio History and single Holding History.
@@ -47,11 +68,26 @@ export function ValueVsCostLineChart({
 
   const width = 640;
   const padL = 56;
-  const padR = 16;
+  const padR = 18;
   const padT = 18;
-  const padB = 28;
+  const padB = 34;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
+
+  const firstParts = parseIsoParts(points[0].as_of_date || points[0].price_date);
+  const lastParts = parseIsoParts(
+    points[points.length - 1].as_of_date || points[points.length - 1].price_date,
+  );
+  const multiYear = Boolean(firstParts && lastParts && firstParts.y !== lastParts.y);
+
+  // Pick 5–6 evenly spaced tick indices along the X-axis
+  const tickCount = Math.min(points.length, 6);
+  const tickIndices =
+    points.length <= 6
+      ? points.map((_, i) => i)
+      : Array.from({ length: tickCount }, (_, k) =>
+          Math.round((k / (tickCount - 1)) * (points.length - 1)),
+        );
 
   const vals = points.flatMap((p) => {
     const v = Number(p[valueKey] ?? 0);
@@ -225,27 +261,61 @@ export function ValueVsCostLineChart({
             </g>
           )}
 
-          {/* Start / End date ticks */}
-          <text
-            x={padL}
-            y={height - 6}
-            fill="var(--color-ink-muted)"
-            className="font-technical text-[10px]"
-          >
-            {points[0].as_of_date || points[0].price_date}
-          </text>
-          {points.length > 1 && (
-            <text
-              x={width - padR}
-              y={height - 6}
-              textAnchor="end"
-              fill="var(--color-ink-muted)"
-              className="font-technical text-[10px]"
-            >
-              {points[points.length - 1].as_of_date ||
-                points[points.length - 1].price_date}
-            </text>
-          )}
+          {/* X-axis baseline */}
+          <line
+            x1={padL}
+            x2={width - padR}
+            y1={padT + plotH}
+            y2={padT + plotH}
+            stroke="var(--color-border-strong)"
+            strokeWidth={1}
+          />
+
+          {/* Evenly spaced date ticks & subtle vertical dashed gridlines */}
+          {tickIndices.map((idx, pos) => {
+            const tx = toX(idx);
+            const rawDate = points[idx].as_of_date || points[idx].price_date;
+            const anchor =
+              points.length === 1
+                ? "middle"
+                : pos === 0
+                  ? "start"
+                  : pos === tickIndices.length - 1
+                    ? "end"
+                    : "middle";
+            return (
+              <g key={`${idx}-${rawDate}`}>
+                {pos > 0 && pos < tickIndices.length - 1 && (
+                  <line
+                    x1={tx}
+                    x2={tx}
+                    y1={padT}
+                    y2={padT + plotH}
+                    stroke="var(--color-border-soft)"
+                    strokeDasharray="2 4"
+                    opacity="0.7"
+                  />
+                )}
+                <line
+                  x1={tx}
+                  x2={tx}
+                  y1={padT + plotH}
+                  y2={padT + plotH + 4}
+                  stroke="var(--color-border-strong)"
+                  strokeWidth={1}
+                />
+                <text
+                  x={tx}
+                  y={height - 10}
+                  textAnchor={anchor}
+                  fill="var(--color-ink-muted)"
+                  className="font-technical text-[10px]"
+                >
+                  {formatTickDate(rawDate, multiYear)}
+                </text>
+              </g>
+            );
+          })}
         </svg>
 
         {activePoint && (
@@ -257,7 +327,7 @@ export function ValueVsCostLineChart({
             }}
           >
             <p className="mb-1 font-technical font-semibold text-ink-primary">
-              {activePoint.as_of_date || activePoint.price_date}
+              {formatFullDate(activePoint.as_of_date || activePoint.price_date)}
             </p>
             <div className="flex items-center justify-between gap-3">
               <span className="text-ink-muted">

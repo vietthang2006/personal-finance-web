@@ -57,9 +57,13 @@ function getSourceLabel(source, isEn) {
   const map = {
     import: isEn ? "Statement" : "Sao kê",
     goal: isEn ? "Goal" : "Mục tiêu",
-    loan: isEn ? "Loan" : "Khoản vay",
+    loan: isEn ? "Loan" : "Vay & Cho vay",
+    loan_principal: isEn ? "Loan principal" : "Gốc vay / cho vay",
+    loan_interest: isEn ? "Loan interest" : "Lãi vay / cho vay",
+    investment_capital: isEn ? "Investment capital" : "Vốn đầu tư",
+    investment_yield: isEn ? "Investment return" : "Lợi nhuận đầu tư",
   };
-  return map[source] ?? source;
+  return map[source] ?? "";
 }
 
 const PAGE_SIZE = 20;
@@ -752,7 +756,7 @@ export default function TransactionsPage() {
                                   <span className="sm:hidden text-ink-muted tabular-nums">
                                     · {formatDate(tx.transaction_date)}
                                   </span>
-                                  {tx.source !== "manual" && (
+                                  {tx.source !== "manual" && getSourceLabel(tx.source, isEn) && (
                                     isLockedSource ? (
                                       <Link
                                         to="/goals"

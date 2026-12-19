@@ -141,7 +141,28 @@ export default function LoanDetailDrawer({ loanId, onClose, onEdit, onPay }) {
                   Đáo hạn: {loan.due_date ? formatDate(loan.due_date) : "Linh hoạt"}
                 </span>
                 <span>
-                  Lãi suất: {loan.interest_rate}%/năm ({loan.interest_type})
+                  {isEn ? "Interest rate" : "Lãi suất"}: {loan.interest_rate}%/
+                  {isEn ? "yr" : "năm"} (
+                  {loan.interest_type === "reducing_balance"
+                    ? isEn
+                      ? "Reducing balance"
+                      : "Dư nợ giảm dần"
+                    : loan.interest_type === "flat" || loan.interest_type === "flat_rate"
+                      ? isEn
+                        ? "Flat rate"
+                        : "Lãi phẳng"
+                      : loan.interest_type === "simple"
+                        ? isEn
+                          ? "Simple interest"
+                          : "Lãi đơn"
+                        : loan.interest_type === "compound"
+                          ? isEn
+                            ? "Compound"
+                            : "Lãi kép"
+                          : isEn
+                            ? "Fixed"
+                            : "Cố định"}
+                  )
                 </span>
               </div>
             </div>

@@ -26,6 +26,13 @@ const ASSET_LABELS = {
   fund: { vi: "Quỹ / ETF", en: "Fund / ETF" },
 };
 
+const RANGE_PARAMS = {
+  "7d": { days: 7 },
+  "30d": { days: 30 },
+  "90d": { days: 90 },
+  "365d": { days: 365 },
+};
+
 export default function HoldingDetailDrawer({
   holdingId,
   onClose,
@@ -34,7 +41,8 @@ export default function HoldingDetailDrawer({
 }) {
   const { lang } = useI18n();
   const isEn = lang === "en";
-  const [months, setMonths] = useState("12");
+  const [rangeKey, setRangeKey] = useState("90d");
+  const [sincePurchase, setSincePurchase] = useState(false);
   const [editingPrice, setEditingPrice] = useState(false);
   const [newPrice, setNewPrice] = useState("");
   const [priceError, setPriceError] = useState("");
@@ -43,7 +51,7 @@ export default function HoldingDetailDrawer({
   const detailQuery = useHoldingDetail(holdingId, Boolean(holdingId));
   const historyQuery = useHoldingHistory(
     holdingId,
-    Number(months),
+    { ...(RANGE_PARAMS[rangeKey] ?? { days: 90 }), sincePurchase },
     Boolean(holdingId),
   );
   const updateMutation = useUpdateHolding();
@@ -53,6 +61,7 @@ export default function HoldingDetailDrawer({
   const pnl = Number(holding?.unrealized_pnl ?? 0);
   const typeMeta = holding ? ASSET_LABELS[holding.asset_type] : null;
   const isTermDeposit = holding?.asset_type === "term_deposit";
+  const purchaseDate = holding?.start_date || historyQuery.data?.purchase_date || null;
 
   function handleStartEditPrice() {
     setPriceError("");
@@ -76,7 +85,7 @@ export default function HoldingDetailDrawer({
     try {
       await updateMutation.mutateAsync({
         id: holding.id,
-        data: { current_unit_price: String(newPrice) },
+        data: { manual_price: String(newPrice) },
       });
       setEditingPrice(false);
       setPriceSaved(true);
@@ -106,9 +115,16 @@ export default function HoldingDetailDrawer({
         <div className="space-y-5">
           {/* Header Badges & KPI Summary */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge variant="neutral" size="sm">
-              {typeMeta ? (isEn ? typeMeta.en : typeMeta.vi) : holding.asset_type}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="neutral" size="sm">
+                {typeMeta ? (isEn ? typeMeta.en : typeMeta.vi) : holding.asset_type}
+              </Badge>
+              {purchaseDate && (
+                <Badge variant="neutral" size="sm">
+                  {isEn ? "Purchased" : "Ngày mua"}: {formatDate(purchaseDate)}
+                </Badge>
+              )}
+            </div>
             {isTermDeposit && holding.interest_rate && (
               <Badge variant="brand" size="sm">
                 {holding.interest_rate}%/{isEn ? "yr" : "năm"}
@@ -172,15 +188,32 @@ export default function HoldingDetailDrawer({
               <SegmentedControl
                 size="sm"
                 ariaLabel={isEn ? "History period" : "Kỳ lịch sử"}
-                value={months}
-                onChange={setMonths}
+                value={rangeKey}
+                onChange={setRangeKey}
                 options={[
-                  { value: "3", label: isEn ? "3M" : "3T" },
-                  { value: "6", label: isEn ? "6M" : "6T" },
-                  { value: "12", label: isEn ? "1Y" : "1N" },
+                  { value: "7d", label: isEn ? "7D" : "7N" },
+                  { value: "30d", label: isEn ? "1M" : "1T" },
+                  { value: "90d", label: isEn ? "3M" : "3T" },
+                  { value: "365d", label: isEn ? "1Y" : "1N" },
                 ]}
               />
             </div>
+
+            {purchaseDate && (
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-secondary">
+                <input
+                  type="checkbox"
+                  checked={sincePurchase}
+                  onChange={(e) => setSincePurchase(e.target.checked)}
+                  className="size-3.5 accent-brand"
+                />
+                <span>
+                  {isEn
+                    ? `Only since purchase date (${formatDate(purchaseDate)})`
+                    : `Chỉ từ ngày mua (${formatDate(purchaseDate)})`}
+                </span>
+              </label>
+            )}
 
             {historyQuery.isLoading ? (
               <Spinner

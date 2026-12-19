@@ -118,19 +118,38 @@ export default function LoanPaymentModal({ loan, onClose }) {
               onChange={(e) => setPrincipalAmount(e.target.value)}
               currency={loan.currency_code}
             />
-            <button
-              type="button"
-              onClick={() => setPrincipalAmount(String(loan.outstanding_balance))}
-              className="mt-1 cursor-pointer text-[11px] font-semibold text-brand hover:underline"
-            >
-              {isEn ? "Fill full remaining principal" : "Điền toàn bộ gốc còn lại"}
-            </button>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <button
+                type="button"
+                onClick={() => setPrincipalAmount(String(loan.outstanding_balance))}
+                className="cursor-pointer text-[11px] font-semibold text-brand hover:underline"
+              >
+                {isEn ? "Fill full remaining" : "Điền toàn bộ gốc còn lại"}
+              </button>
+              {Number(loan.monthly_installment_principal) > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPrincipalAmount(String(loan.monthly_installment_principal))
+                  }
+                  className="cursor-pointer text-[11px] font-semibold text-brand hover:underline"
+                >
+                  {isEn
+                    ? `Fill 1 installment (${formatMoney(loan.monthly_installment_principal, loan.currency_code)})`
+                    : `Điền 1 kỳ trả góp (${formatMoney(loan.monthly_installment_principal, loan.currency_code)})`}
+                </button>
+              )}
+            </div>
           </div>
           <MoneyInput
             label={
               isBorrowing
-                ? isEn ? "Interest paid" : "Tiền lãi phải trả"
-                : isEn ? "Interest received" : "Tiền lãi thu được"
+                ? isEn
+                  ? "Interest / Fee / Extra"
+                  : "Tiền lãi / Phí / Tặng thêm"
+                : isEn
+                  ? "Interest / Bonus received"
+                  : "Tiền lãi / Tặng thêm thu được"
             }
             value={interestAmount}
             onChange={(e) => setInterestAmount(e.target.value)}

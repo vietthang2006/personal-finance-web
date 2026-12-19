@@ -353,8 +353,12 @@ export default function StrategySimulatorTab({
   }
 
   function handleRemoveSymbol(sym) {
-    if (customAllocations.length <= 1) return;
     setCustomAllocations((prev) => prev.filter((a) => a.symbol !== sym));
+  }
+
+  function handleClearAllSymbols() {
+    setCustomAllocations([]);
+    setError("");
   }
 
   function handleUpdateWeight(sym, val) {
@@ -549,76 +553,83 @@ export default function StrategySimulatorTab({
 
             {/* Allocation Rows */}
             <div className="max-h-72 space-y-2.5 overflow-y-auto pr-0.5">
-              {customAllocations.map((row) => {
-                const info = catalogBySymbol[row.symbol];
-                const allocatedVnd =
-                  (initialCapNum * (Number(row.weight_pct) || 0)) / 100;
-                return (
-                  <div
-                    key={row.symbol}
-                    className="space-y-1.5 rounded-[10px] border border-border-soft bg-surface p-2.5 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="font-technical font-semibold text-ink-primary">
-                          {row.symbol}
-                        </span>
-                        {info && (
-                          <span className="ml-1.5 truncate text-[11px] text-ink-muted">
-                            {info.name}
+              {customAllocations.length === 0 ? (
+                <div className="rounded-[10px] border border-dashed border-border bg-surface px-3 py-5 text-center text-xs text-ink-muted">
+                  {isEn
+                    ? "No tickers selected. Pick a VN symbol above and click Add."
+                    : "Chưa có mã nào trong danh mục. Hãy chọn mã ở trên và bấm Thêm."}
+                </div>
+              ) : (
+                customAllocations.map((row) => {
+                  const info = catalogBySymbol[row.symbol];
+                  const allocatedVnd =
+                    (initialCapNum * (Number(row.weight_pct) || 0)) / 100;
+                  return (
+                    <div
+                      key={row.symbol}
+                      className="space-y-1.5 rounded-[10px] border border-border-soft bg-surface p-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="font-technical font-semibold text-ink-primary">
+                            {row.symbol}
                           </span>
-                        )}
+                          {info && (
+                            <span className="ml-1.5 truncate text-[11px] text-ink-muted">
+                              {info.name}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSymbol(row.symbol)}
+                          className="cursor-pointer rounded p-1 text-ink-muted hover:bg-surface-2 hover:text-danger"
+                          aria-label={isEn ? "Remove symbol" : "Xóa mã"}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSymbol(row.symbol)}
-                        disabled={customAllocations.length <= 1}
-                        className="rounded p-1 text-ink-muted hover:bg-surface-2 hover:text-danger disabled:opacity-30"
-                        aria-label={isEn ? "Remove symbol" : "Xóa mã"}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    </div>
 
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="1"
-                        value={row.weight_pct}
-                        onChange={(e) =>
-                          handleUpdateWeight(row.symbol, e.target.value)
-                        }
-                        className="h-1.5 flex-1 cursor-pointer accent-brand"
-                      />
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-2">
                         <input
-                          type="number"
+                          type="range"
                           min="0"
                           max="100"
-                          step="0.5"
+                          step="1"
                           value={row.weight_pct}
                           onChange={(e) =>
                             handleUpdateWeight(row.symbol, e.target.value)
                           }
-                          className="h-7 w-14 rounded-[7px] border border-border bg-surface-2 px-1.5 text-right font-technical text-xs text-ink-primary"
+                          className="h-1.5 flex-1 cursor-pointer accent-brand"
                         />
-                        <span className="text-[11px] text-ink-muted">%</span>
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="0.5"
+                            value={row.weight_pct}
+                            onChange={(e) =>
+                              handleUpdateWeight(row.symbol, e.target.value)
+                            }
+                            className="h-7 w-14 rounded-[7px] border border-border bg-surface-2 px-1.5 text-right font-technical text-xs text-ink-primary"
+                          />
+                          <span className="text-[11px] text-ink-muted">%</span>
+                        </div>
                       </div>
-                    </div>
 
-                    <p className="text-right font-technical text-[10.5px] text-ink-muted">
-                      ≈ {formatMoney(allocatedVnd, "VND")}
-                    </p>
-                  </div>
-                );
-              })}
+                      <p className="text-right font-technical text-[10.5px] text-ink-muted">
+                        ≈ {formatMoney(allocatedVnd, "VND")}
+                      </p>
+                    </div>
+                  );
+                })
+              )}
             </div>
 
-            {/* Total Weight Bar + Equal Split */}
+            {/* Total Weight Bar + Equal Split / Clear All */}
             <div className="space-y-1.5 border-t border-border-soft pt-2.5">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span
                   className={[
                     "font-semibold tabular-nums",
@@ -628,14 +639,26 @@ export default function StrategySimulatorTab({
                   {isEn ? "Total" : "Tổng tỷ trọng"}: {totalWeight.toFixed(1)}% /
                   100%
                 </span>
-                <button
-                  type="button"
-                  onClick={handleEqualSplit}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-[7px] border border-border bg-surface px-2 py-1 text-[11px] font-medium text-ink-primary hover:bg-surface-2"
-                >
-                  <Equal className="size-3" />
-                  <span>{isEn ? "Equal split" : "Chia đều"}</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleClearAllSymbols}
+                    disabled={customAllocations.length === 0}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-[7px] border border-border bg-surface px-2 py-1 text-[11px] font-medium text-ink-muted hover:bg-surface-2 hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Trash2 className="size-3" />
+                    <span>{isEn ? "Clear all" : "Xóa tất cả"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleEqualSplit}
+                    disabled={customAllocations.length === 0}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-[7px] border border-border bg-surface px-2 py-1 text-[11px] font-medium text-ink-primary hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Equal className="size-3" />
+                    <span>{isEn ? "Equal split" : "Chia đều"}</span>
+                  </button>
+                </div>
               </div>
               <ProgressBar value={Math.min(100, totalWeight)} />
             </div>
@@ -742,6 +765,14 @@ export default function StrategySimulatorTab({
                   <p className="font-technical text-[11px] text-ink-muted">
                     {isEn ? "Starting Net Worth: " : "Net Worth khởi điểm: "}
                     {formatMoney(res.starting_net_worth, currency)}
+                    {Number(res.monthly_dca) > 0 && (
+                      <>
+                        {" · "}
+                        {isEn
+                          ? `Includes DCA +${formatMoney(res.monthly_dca, currency)}/mo`
+                          : `Gồm góp thêm DCA +${formatMoney(res.monthly_dca, currency)}/tháng`}
+                      </>
+                    )}
                   </p>
                 </div>
                 <SegmentedControl
@@ -767,58 +798,82 @@ export default function StrategySimulatorTab({
                 currency={currency}
                 isEn={isEn}
               />
+              {Number(res.monthly_dca) > 0 && (
+                <p className="border-t border-border-soft pt-2.5 text-[11px] leading-relaxed text-ink-muted">
+                  {isEn
+                    ? "Chart includes monthly DCA contributions; compare the solid line (P50) against the dashed line (Cash only) to see actual investment gain/loss."
+                    : "Biểu đồ bao gồm cả tiền nạp đều hàng tháng (DCA); so đường nét liền (P50) với đường nét đứt (Giữ tiền mặt) để thấy mức lời/lỗ thực."}
+                </p>
+              )}
             </Card>
 
             {/* 2. 4 Summary KPIs */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <StatTile
-                label={
-                  isEn
-                    ? `P50 Net Gain (${res.years} yrs)`
-                    : `Lợi ròng P50 (${res.years} năm)`
-                }
-                value={`+${formatMoney(res.total_return_p50_amount, currency)}`}
-                valueClassName="text-income"
-                sub={`${res.total_return_p50_pct.toFixed(1)}% · ${formatCompactNumber(res.final_p50)}`}
-              />
-              <StatTile
-                label={isEn ? "CAGR (P50)" : "CAGR (%/năm)"}
-                value={`${res.cagr_p50_pct.toFixed(2)}%${isEn ? "/yr" : "/năm"}`}
-                sub={`P10: ${formatCompactNumber(res.final_p10)} · P90: ${formatCompactNumber(res.final_p90)}`}
-              />
-              <StatTile
-                label={isEn ? "Max Drawdown" : "Sụt giảm tối đa"}
-                value={`−${res.median_max_drawdown_pct.toFixed(1)}%`}
-                valueClassName="text-expense"
-                sub={isEn ? "Median peak-to-trough" : "Mức sụt giảm trung vị"}
-              />
-              <StatTile
-                label={
-                  isEn ? "Win vs Savings" : "Xác suất thắng tiết kiệm"
-                }
-                value={`${res.win_rate_vs_savings_pct.toFixed(1)}%`}
-                valueClassName="text-brand-700"
-                sub={
-                  res.milestone?.strategy_p50_date
-                    ? isEn
-                      ? `Target: ${res.milestone.strategy_p50_date}`
-                      : `Đạt mốc: ${res.milestone.strategy_p50_date}`
-                    : isEn
-                      ? "1,000 scenarios"
-                      : "Trên 1.000 kịch bản"
-                }
-              />
-            </div>
+            {(() => {
+              const p50Gain = Number(res.total_return_p50_amount ?? 0);
+              const p50Pct = Number(res.total_return_p50_pct ?? 0);
+              const cagrPct = Number(res.cagr_p50_pct ?? 0);
+              const maxDd = Math.abs(Number(res.median_max_drawdown_pct ?? 0));
+              return (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <StatTile
+                    label={
+                      isEn
+                        ? `P50 Net Gain (${res.years} yrs)`
+                        : `Lợi ròng P50 (${res.years} năm)`
+                    }
+                    value={`${p50Gain > 0 ? "+" : ""}${formatMoney(p50Gain, currency)}`}
+                    valueClassName={p50Gain >= 0 ? "text-income" : "text-expense"}
+                    sub={`${p50Pct > 0 ? "+" : ""}${p50Pct.toFixed(1)}% · ${isEn ? "End" : "Cuối kỳ"}: ${formatCompactNumber(res.final_p50)}`}
+                  />
+                  <StatTile
+                    label={isEn ? "CAGR (P50)" : "CAGR (%/năm)"}
+                    value={`${cagrPct > 0 ? "+" : ""}${cagrPct.toFixed(2)}%${isEn ? "/yr" : "/năm"}`}
+                    valueClassName={cagrPct >= 0 ? "text-income" : "text-expense"}
+                    sub={`P10: ${formatCompactNumber(res.final_p10)} · P90: ${formatCompactNumber(res.final_p90)}`}
+                  />
+                  <StatTile
+                    label={isEn ? "Max Drawdown" : "Sụt giảm tối đa"}
+                    value={maxDd > 0 ? `−${maxDd.toFixed(1)}%` : "0.0%"}
+                    valueClassName="text-expense"
+                    sub={isEn ? "Median peak-to-trough" : "Mức sụt giảm trung vị"}
+                  />
+                  <StatTile
+                    label={
+                      isEn ? "Win vs Savings" : "Xác suất thắng tiết kiệm"
+                    }
+                    value={`${Number(res.win_rate_vs_savings_pct ?? 0).toFixed(1)}%`}
+                    valueClassName="text-brand-700"
+                    sub={
+                      res.milestone?.strategy_p50_date
+                        ? isEn
+                          ? `Target: ${res.milestone.strategy_p50_date}`
+                          : `Đạt mốc: ${res.milestone.strategy_p50_date}`
+                        : isEn
+                          ? "1,000 scenarios"
+                          : "Trên 1.000 kịch bản"
+                    }
+                  />
+                </div>
+              );
+            })()}
 
             {/* 3. Detailed Allocation & Estimated Units Table */}
             {Array.isArray(res.assumptions) && res.assumptions.length > 0 && (
               <Card padding="none">
-                <div className="border-b border-border-soft px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-soft px-4 py-3">
                   <h3 className="text-sm font-semibold text-ink-primary">
                     {isEn
                       ? "Estimated Asset Breakdown & Model Assumptions"
                       : "Phân bổ chi tiết & Số cổ phiếu/chỉ ước tính"}
                   </h3>
+                  {res.initial_investment_base != null && (
+                    <span className="text-[11px] text-ink-muted tabular-nums">
+                      {isEn ? "Base capital: " : "Tổng vốn phân bổ: "}
+                      <strong className="text-ink-secondary">
+                        {formatMoney(res.initial_investment_base, currency)}
+                      </strong>
+                    </span>
+                  )}
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -871,19 +926,22 @@ export default function StrategySimulatorTab({
                                 )} ${a.unit || ""}`
                               : "—"}
                           </td>
-                          <td className="px-4 py-2.5 text-right text-income">
-                            {a.annual_return_pct != null
-                              ? `${Number(a.annual_return_pct).toFixed(1)}%`
-                              : a.mu != null
-                                ? `${(Number(a.mu) * 100).toFixed(1)}%`
-                                : "—"}
+                          <td
+                            className={[
+                              "px-4 py-2.5 text-right font-medium",
+                              Number(a.expected_return_annual_pct ?? 0) >= 0
+                                ? "text-income"
+                                : "text-expense",
+                            ].join(" ")}
+                          >
+                            {a.expected_return_annual_pct != null
+                              ? `${Number(a.expected_return_annual_pct) > 0 ? "+" : ""}${Number(a.expected_return_annual_pct).toFixed(1)}%`
+                              : "—"}
                           </td>
                           <td className="px-4 py-2.5 text-right text-ink-muted">
-                            {a.annual_volatility_pct != null
-                              ? `${Number(a.annual_volatility_pct).toFixed(1)}%`
-                              : a.sigma != null
-                                ? `${(Number(a.sigma) * 100).toFixed(1)}%`
-                                : "—"}
+                            {a.volatility_annual_pct != null
+                              ? `${Number(a.volatility_annual_pct).toFixed(1)}%`
+                              : "—"}
                           </td>
                         </tr>
                       ))}
@@ -895,55 +953,73 @@ export default function StrategySimulatorTab({
 
             {/* 4. Historical Backtest & Milestone Progress */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {res.backtest && (
-                <Card padding="md" tint="raised" className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-ink-primary">
-                      {isEn
-                        ? `Historical Backtest (${res.backtest.months_tested}M)`
-                        : `Đối chứng Backtest (${res.backtest.months_tested} tháng)`}
-                    </h3>
-                    <span className="font-technical text-[11px] text-ink-muted">
-                      {res.backtest.start_date} → {res.backtest.end_date}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <span className="text-ink-muted">
-                        {isEn ? "Contributed" : "Tổng vốn góp"}
+              {res.backtest && (() => {
+                const btReturn = Number(res.backtest.total_return_pct ?? 0);
+                const btCagr = Number(res.backtest.cagr_pct ?? 0);
+                const btDd = Math.abs(Number(res.backtest.max_drawdown_pct ?? 0));
+                const btFinal = Number(res.backtest.final_value ?? 0);
+                const btCap = Number(res.backtest.contributed_capital ?? 0);
+                return (
+                  <Card padding="md" tint="raised" className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-ink-primary">
+                        {isEn
+                          ? `Historical Backtest (${res.backtest.months_tested}M)`
+                          : `Đối chứng Backtest (${res.backtest.months_tested} tháng)`}
+                      </h3>
+                      <span className="font-technical text-[11px] text-ink-muted">
+                        {res.backtest.start_date} → {res.backtest.end_date}
                       </span>
-                      <p className="font-semibold text-ink-primary tabular-nums">
-                        {formatMoney(res.backtest.contributed_capital, currency)}
-                      </p>
                     </div>
-                    <div>
-                      <span className="text-ink-muted">
-                        {isEn ? "Ending value" : "Giá trị cuối kỳ"}
-                      </span>
-                      <p className="font-semibold text-income tabular-nums">
-                        {formatMoney(res.backtest.final_value, currency)}
-                      </p>
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <span className="text-ink-muted">
+                          {isEn ? "Contributed" : "Tổng vốn góp"}
+                        </span>
+                        <p className="font-semibold text-ink-primary tabular-nums">
+                          {formatMoney(res.backtest.contributed_capital, currency)}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-ink-muted">
+                          {isEn ? "Ending value" : "Giá trị cuối kỳ"}
+                        </span>
+                        <p
+                          className={[
+                            "font-semibold tabular-nums",
+                            btFinal >= btCap ? "text-income" : "text-expense",
+                          ].join(" ")}
+                        >
+                          {formatMoney(res.backtest.final_value, currency)}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-ink-muted">
+                          {isEn ? "Actual return" : "Lợi nhuận thực tế"}
+                        </span>
+                        <p
+                          className={[
+                            "font-semibold tabular-nums",
+                            btReturn >= 0 ? "text-income" : "text-expense",
+                          ].join(" ")}
+                        >
+                          {btReturn > 0 ? "+" : ""}
+                          {btReturn.toFixed(1)}% ({btCagr > 0 ? "+" : ""}
+                          {btCagr.toFixed(1)}%{isEn ? "/yr" : "/năm"})
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-ink-muted">
+                          {isEn ? "Max drawdown" : "Sụt giảm tối đa"}
+                        </span>
+                        <p className="font-semibold text-expense tabular-nums">
+                          {btDd > 0 ? `−${btDd.toFixed(1)}%` : "0.0%"}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <span className="text-ink-muted">
-                        {isEn ? "Actual return" : "Lợi nhuận thực tế"}
-                      </span>
-                      <p className="font-semibold text-income tabular-nums">
-                        +{res.backtest.total_return_pct.toFixed(1)}% (
-                        {res.backtest.cagr_pct.toFixed(1)}%{isEn ? "/yr" : "/năm"})
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-ink-muted">
-                        {isEn ? "Max drawdown" : "Sụt giảm tối đa"}
-                      </span>
-                      <p className="font-semibold text-expense tabular-nums">
-                        −{res.backtest.max_drawdown_pct.toFixed(1)}%
-                      </p>
-                    </div>
-                  </div>
-                </Card>
-              )}
+                  </Card>
+                );
+              })()}
 
               {res.milestone && (
                 <Card padding="md" className="space-y-3">
