@@ -13,6 +13,8 @@ from app.repositories.identity.user_repository import UserRepository
 from app.repositories.identity.user_session_repository import UserSessionRepository
 from app.repositories.planning.budget_repository import BudgetRepository
 from app.repositories.planning.goal_repository import GoalRepository
+from app.repositories.planning.investment_repository import InvestmentRepository
+from app.repositories.planning.loan_repository import LoanRepository
 from app.repositories.system.audit_log_repository import AuditLogRepository
 from app.repositories.system.notification_repository import NotificationRepository
 from app.repositories.transactions.attachment_repository import AttachmentRepository
@@ -34,6 +36,8 @@ __all__ = [
     "DashboardRepository",
     "GoalRepository",
     "ImportRepository",
+    "InvestmentRepository",
+    "LoanRepository",
     "NotificationRepository",
     "OAuthAccountRepository",
     "PasswordResetTokenRepository",

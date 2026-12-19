@@ -4,6 +4,12 @@ from app.models.budget import Budget, BudgetAlertEvent, BudgetCategory
 from app.models.currency import Currency, ExchangeRate
 from app.models.goal import GoalContribution, SavingsGoal
 from app.models.import_batch import ImportBatch, ImportRow
+from app.models.investment import (
+    InvestmentHolding,
+    InvestmentTrade,
+    MarketCatalog,
+    MarketPriceHistory,
+)
 from app.models.loan import CreditCardStatement, Loan, LoanPayment
 from app.models.recurring import RecurringTransaction
 from app.models.system import AuditLog, Notification, SupportTicket, TicketReply
@@ -22,7 +28,8 @@ __all__ = [
     "Base", "User", "UserOAuthAccount", "Role", "UserRole", "UserSession", "PasswordResetToken", "Currency", "ExchangeRate",
     "Account", "AccountBalanceHistory", "TransactionCategory", "TransactionSubcategory",
     "Tag", "Transaction", "TransactionTag", "TransactionAttachment", "Transfer",
-    "ImportBatch", "ImportRow", "Budget", "BudgetCategory", "BudgetAlertEvent",
+    "ImportBatch", "ImportRow", "MarketCatalog", "MarketPriceHistory",
+    "InvestmentHolding", "InvestmentTrade", "Budget", "BudgetCategory", "BudgetAlertEvent",
     "RecurringTransaction", "SavingsGoal", "GoalContribution", "Loan", "LoanPayment",
     "CreditCardStatement", "Notification", "SupportTicket", "TicketReply", "AuditLog",
 ]
