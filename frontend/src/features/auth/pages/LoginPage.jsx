@@ -6,6 +6,7 @@ import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { useAuth } from "../authContext";
 import GoogleSignInButton from "../components/GoogleSignInButton";
+import PasswordField from "../components/PasswordField";
 import { googleLoginErrorMessage, loginErrorMessage } from "../errorMessages";
 
 export default function LoginPage() {
@@ -46,13 +47,13 @@ export default function LoginPage() {
       </div>
 
       {location.state?.resetDone && (
-        <p className="mb-4 flex items-center gap-2 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-xs font-medium text-income">
+        <p className="mb-4 flex items-center gap-2 rounded-[12px] border border-income-border bg-income-bg px-4 py-3 text-xs font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span>{t("auth.resetDoneNotice")}</span>
         </p>
       )}
       {location.state?.passwordChanged && (
-        <p className="mb-4 flex items-center gap-2 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-xs font-medium text-income">
+        <p className="mb-4 flex items-center gap-2 rounded-[12px] border border-income-border bg-income-bg px-4 py-3 text-xs font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span>{t("auth.passwordChangedNotice")}</span>
         </p>
@@ -72,10 +73,9 @@ export default function LoginPage() {
         onChange={onChange}
         required
       />
-      <Input
+      <PasswordField
         label={t("auth.password")}
         name="password"
-        type="password"
         maxLength={72}
         autoComplete="current-password"
         value={form.password}

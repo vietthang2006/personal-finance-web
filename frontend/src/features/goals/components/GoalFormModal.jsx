@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Button, FormError, Input, Modal, MoneyInput } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
@@ -213,7 +213,7 @@ export default function GoalFormModal({
                 ? "Notes on purpose or saving plan…"
                 : "Ghi chú mục đích hoặc kế hoạch tích lũy…"
             }
-            className="rounded-none border border-border bg-surface px-3.5 py-2.5 text-sm text-ink-primary transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-ink-muted hover:border-border-strong focus:bg-shell focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className="rounded-[10px] border border-border bg-surface px-3.5 py-2.5 text-sm text-ink-primary transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-ink-muted hover:border-border-strong focus:bg-shell focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
         </div>
 

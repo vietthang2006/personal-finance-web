@@ -21,7 +21,7 @@ const Input = forwardRef(function Input(
         ref={ref}
         id={inputId}
         className={[
-          "h-11 w-full rounded-[12px] border bg-surface-2 px-3.5 py-2 text-sm text-ink-primary",
+          "h-10 w-full rounded-[10px] border bg-surface-2 px-3 py-2 text-[13.5px] text-ink-primary",
           "transition-[background-color,border-color,box-shadow] duration-150",
           "placeholder:text-ink-muted",
           "focus:bg-surface-1 focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand/20",

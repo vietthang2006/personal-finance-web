@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+﻿import { ArrowRight } from "lucide-react";
 import { Button, ErrorState, Modal, Spinner } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDate, formatDateTime } from "@/shared/lib/formatDate";
@@ -59,7 +59,7 @@ export default function TransferDetailModal({
       {!isLoading && !isError && transfer && (
         <div className="space-y-4 text-sm">
           {/* Thẻ tóm tắt lộ trình nền Brunswick Green sắc cạnh */}
-          <div className="bg-fluted-brunswick rounded-none border border-[#2FE3AC]/40 p-5 text-white shadow-glow">
+          <div className="bg-fluted-brunswick rounded-[10px] border border-[#278A70]/40 p-5 text-white shadow-glow">
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
               <div className="min-w-0">
                 <p className="text-xs text-white/75">
@@ -74,7 +74,7 @@ export default function TransferDetailModal({
               </div>
 
               <span
-                className="flex size-9 items-center justify-center rounded-none border border-[#2FE3AC]/40 bg-[#0C4137] text-[#4FF2BF]"
+                className="flex size-9 items-center justify-center rounded-[10px] border border-[#278A70]/40 bg-[#0C4137] text-[#4FF2BF]"
                 aria-hidden="true"
               >
                 <ArrowRight className="size-4" strokeWidth={2} />
@@ -94,7 +94,7 @@ export default function TransferDetailModal({
             </div>
           </div>
 
-          <dl className="divide-y divide-border-soft rounded-none border border-border-soft bg-surface px-4 text-[13px]">
+          <dl className="divide-y divide-border-soft rounded-[10px] border border-border-soft bg-surface px-4 text-[13px]">
             <div className="flex items-center justify-between py-3">
               <dt className="text-ink-secondary">
                 {isEn ? "Transfer date" : "Ngày chuyển khoản"}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -93,7 +93,7 @@ export default function TransactionInfoModal({
       <FormError message={downloadError} />
 
       {/* Tóm tắt số tiền & loại giao dịch */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-none border border-border-soft bg-surface p-5">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-border-soft bg-surface p-5">
         <div className="flex min-w-0 items-center gap-3.5">
           <Avatar
             icon={<TypeIcon strokeWidth={1.85} />}
@@ -145,7 +145,7 @@ export default function TransactionInfoModal({
       </div>
 
       {/* Bảng thông tin chi tiết */}
-      <dl className="mb-5 grid grid-cols-1 gap-3 rounded-none border border-border-soft bg-shell p-5 text-[13px] sm:grid-cols-2">
+      <dl className="mb-5 grid grid-cols-1 gap-3 rounded-[10px] border border-border-soft bg-shell p-5 text-[13px] sm:grid-cols-2">
         <div>
           <dt className="text-xs text-ink-muted">
             {isEn ? "Category" : "Danh mục"}
@@ -216,7 +216,7 @@ export default function TransactionInfoModal({
           <dt className="text-xs text-ink-muted">
             {isEn ? "Notes / Description" : "Ghi chú / Nội dung chi tiết"}
           </dt>
-          <dd className="mt-1 whitespace-pre-wrap break-words rounded-none border border-border-soft bg-surface px-3.5 py-2.5 text-[13px] leading-relaxed text-ink-primary">
+          <dd className="mt-1 whitespace-pre-wrap break-words rounded-[10px] border border-border-soft bg-surface px-3.5 py-2.5 text-[13px] leading-relaxed text-ink-primary">
             {descriptionText || (
               <span className="text-ink-muted">
                 {isEn ? "No notes" : "Không có ghi chú"}
@@ -227,7 +227,7 @@ export default function TransactionInfoModal({
       </dl>
 
       {/* Hóa đơn tải lên */}
-      <div className="rounded-none border border-border-soft bg-surface p-5">
+      <div className="rounded-[10px] border border-border-soft bg-surface p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-ink-primary">
             {isEn
@@ -270,11 +270,11 @@ export default function TransactionInfoModal({
               return (
                 <li
                   key={att.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-border-soft bg-shell px-4 py-3 shadow-2xs"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-border-soft bg-shell px-4 py-3 shadow-2xs"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span
-                      className="flex size-9 shrink-0 items-center justify-center rounded-none border border-brand-border bg-brand-100 text-brand-700"
+                      className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-brand-border bg-brand-100 text-brand-700"
                       aria-hidden="true"
                     >
                       <FileIcon className="size-4" strokeWidth={1.75} />

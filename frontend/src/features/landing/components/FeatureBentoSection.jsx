@@ -17,16 +17,15 @@ export default function FeatureBentoSection() {
   const [activeGroup, setActiveGroup] = useState("all");
 
   const groups = [
-    { id: "all", label: isEn ? "All Modules (6)" : "Tất cả tiện ích (6)" },
-    { id: "cashflow", label: isEn ? "Wallets & Transactions" : "Đa Ví & Sổ Thu Chi" },
-    { id: "planning", label: isEn ? "Budgets & Savings" : "Ngân sách & Tích lũy" },
+    { id: "all", label: isEn ? "All Modules (6)" : "Tất cả (6)" },
+    { id: "cashflow", label: isEn ? "Wallets & Transactions" : "Ví & Giao dịch" },
+    { id: "planning", label: isEn ? "Budgets & Goals" : "Ngân sách & Mục tiêu" },
     { id: "privacy", label: isEn ? "Statements & Experience" : "Sao kê & Trải nghiệm" },
   ];
 
   const features = [
     {
       group: "cashflow",
-      code: "MOD · 01",
       icon: ArrowLeftRight,
       title: isEn ? "Multi-Wallet & 2-Way VCB FX" : "Đa ví & Tỷ giá VCB 2 chiều",
       points: isEn
@@ -41,7 +40,6 @@ export default function FeatureBentoSection() {
     },
     {
       group: "privacy",
-      code: "MOD · 02",
       icon: FileSpreadsheet,
       title: isEn ? "Multi-Bank Statement Import" : "Nhập sao kê đa ngân hàng",
       points: isEn
@@ -51,12 +49,11 @@ export default function FeatureBentoSection() {
           ]
         : [
             "Hỗ trợ CSV/XLSX từ Vietcombank, Techcombank, BIDV, VietinBank và mẫu chuẩn.",
-            "File gốc lọc định danh tại trình duyệt; chỉ lưu nháp dòng sạch trong 24h để đối soát.",
+            "File gốc lọc định danh tại trình duyệt; chỉ lưu nháp dòng sạch 24h để đối soát.",
           ],
     },
     {
       group: "planning",
-      code: "MOD · 03",
       icon: PieChart,
       title: isEn ? "Smart Budgets & Early Alerts" : "Ngân sách & Cảnh báo sớm",
       points: isEn
@@ -66,14 +63,13 @@ export default function FeatureBentoSection() {
           ]
         : [
             "Thiết lập hạn mức theo tháng, quý, năm hoặc kỳ tùy chỉnh.",
-            "Đồng hồ tiến độ tự cảnh báo khi chạm ngưỡng 80% hoặc vượt trần.",
+            "Tiến độ tự cảnh báo khi chạm ngưỡng 80% hoặc vượt hạn mức.",
           ],
     },
     {
       group: "planning",
-      code: "MOD · 04",
       icon: Target,
-      title: isEn ? "Atomic Savings Goals" : "Mục tiêu tiết kiệm nguyên tử",
+      title: isEn ? "Atomic Savings Goals" : "Mục tiêu tiết kiệm",
       points: isEn
         ? [
             "Auto-calculates monthly target contribution & remaining balance.",
@@ -86,7 +82,6 @@ export default function FeatureBentoSection() {
     },
     {
       group: "cashflow",
-      code: "MOD · 05",
       icon: ReceiptText,
       title: isEn ? "Transactions, Tags & Receipts" : "Giao dịch, Nhãn & Hóa đơn",
       points: isEn
@@ -101,17 +96,16 @@ export default function FeatureBentoSection() {
     },
     {
       group: "privacy",
-      code: "MOD · 06",
       icon: Globe,
-      title: isEn ? "Dark/Light & Bilingual VI/EN" : "Sáng/Tối & Song ngữ VI/EN",
+      title: isEn ? "Light/Dark & Bilingual VI/EN" : "Sáng/Tối & Song ngữ VI/EN",
       points: isEn
         ? [
-            "Switch seamlessly between Brunswick Obsidian Dark and Mint-Ivory Light.",
+            "Switch seamlessly between calm Light Mode and Deep Slate Dark Mode.",
             "Full Vietnamese and English localization across desktop & mobile.",
           ]
         : [
-            "Chuyển đổi tức thì giữa chế độ Tối Brunswick và Sáng dịu mắt.",
-            "Hỗ trợ trọn vẹn Tiếng Việt & Tiếng Anh trên cả máy tính và di động.",
+            "Chuyển đổi mượt mà giữa giao diện Sáng dịu mắt và chế độ Tối.",
+            "Hỗ trợ trọn vẹn Tiếng Việt & Tiếng Anh trên máy tính và di động.",
           ],
     },
   ];
@@ -126,17 +120,16 @@ export default function FeatureBentoSection() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold tracking-[0.18em] text-brand-700 uppercase">
-              {isEn ? "ECOSYSTEM EXPLORER" : "KHÁM PHÁ HỆ SINH THÁI TÍNH NĂNG"}
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-700">
+              {isEn ? "CORE CAPABILITIES" : "TÍNH NĂNG CỐT LÕI"}
             </p>
-            <h2 className="font-display mt-2 text-3xl font-bold tracking-[-0.01em] text-ink-primary sm:text-5xl">
+            <h2 className="font-editorial mt-2 text-3xl font-semibold tracking-[-0.02em] text-ink-primary sm:text-4xl">
               {isEn
-                ? "Every Financial Tool in One Sharp Workspace"
-                : "Mọi Tiện Ích Quản Lý Tiền Trong Một Chạm"}
+                ? "Everything you need to manage money with confidence"
+                : "Mọi công cụ quản lý tài chính trong một trải nghiệm thống nhất"}
             </h2>
           </div>
 
-          {/* Bộ nút lọc phân khu tương tác kiểu Super-App MoMo */}
           <div
             role="tablist"
             aria-label={isEn ? "Filter feature modules" : "Lọc nhóm tính năng"}
@@ -152,10 +145,10 @@ export default function FeatureBentoSection() {
                   aria-selected={active}
                   onClick={() => setActiveGroup(grp.id)}
                   className={[
-                    "cursor-pointer rounded-[10px] border px-3.5 py-2 text-xs font-semibold transition-all duration-200",
+                    "cursor-pointer rounded-[10px] border px-3.5 py-2 text-xs font-semibold transition-colors duration-150",
                     active
-                      ? "border-[#2FE3AC]/45 bg-brand-gradient text-white shadow-glow"
-                      : "border-border bg-surface text-ink-secondary hover:border-border-strong hover:text-ink-primary",
+                      ? "border-brand bg-brand text-[var(--color-brand-ink)]"
+                      : "border-border bg-surface-1 text-ink-secondary hover:border-border-strong hover:text-ink-primary",
                   ].join(" ")}
                 >
                   {grp.label}
@@ -165,43 +158,31 @@ export default function FeatureBentoSection() {
           </div>
         </div>
 
-        {/* Lưới Thẻ 2 Tầng Vuông 0px sắc cạnh */}
         <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visibleFeatures.map((item) => {
             const Icon = item.icon;
             return (
               <article
                 key={item.title}
-                className="animate-slab-in group flex flex-col justify-between rounded-none border border-border bg-shell shadow-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-border-strong hover:shadow-card-hover"
+                className="animate-slab-in group flex flex-col justify-between rounded-[16px] border border-border bg-surface-1 p-6 shadow-card transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-card-hover"
               >
                 <div>
-                  {/* Header Band màu Brunswick Green (#0C4137) */}
-                  <div className="card-tier-header flex items-center justify-between gap-3 px-5 py-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className="inline-flex size-8 items-center justify-center rounded-none border border-[#2FE3AC]/35 bg-[#072620] text-[#4FF2BF]"
-                        aria-hidden="true"
-                      >
-                        <Icon className="size-4" strokeWidth={1.9} />
-                      </span>
-                      <h3 className="text-[15px] font-bold text-white">
-                        {item.title}
-                      </h3>
-                    </div>
-                    <span className="font-mono text-[10px] font-semibold tracking-wider text-[#8CCBB7]">
-                      {item.code}
-                    </span>
-                  </div>
+                  <span
+                    className="inline-flex size-10 items-center justify-center rounded-[12px] border border-brand-border bg-brand-soft text-brand"
+                    aria-hidden="true"
+                  >
+                    <Icon className="size-5" strokeWidth={1.85} />
+                  </span>
 
-                  {/* Nội dung thân thẻ */}
-                  <ul className="space-y-2.5 p-5 text-xs leading-relaxed text-ink-secondary sm:text-[13px]">
+                  <h3 className="mt-4 text-base font-semibold text-ink-primary">
+                    {item.title}
+                  </h3>
+
+                  <ul className="mt-3 space-y-2 text-[13px] leading-relaxed text-ink-secondary">
                     {item.points.map((pt) => (
                       <li key={pt} className="flex items-start gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="font-mono font-bold text-brand-700"
-                        >
-                          →
+                        <span aria-hidden="true" className="font-bold text-brand">
+                          •
                         </span>
                         <span>{pt}</span>
                       </li>
@@ -209,12 +190,12 @@ export default function FeatureBentoSection() {
                   </ul>
                 </div>
 
-                <div className="border-t border-border-soft px-5 py-3">
+                <div className="mt-5 border-t border-border-soft pt-3.5">
                   <Link
                     to="/register"
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 transition-colors group-hover:underline"
                   >
-                    <span>{isEn ? "Experience now" : "Trải nghiệm tính năng"}</span>
+                    <span>{isEn ? "Try this feature" : "Trải nghiệm ngay"}</span>
                     <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
                   </Link>
                 </div>

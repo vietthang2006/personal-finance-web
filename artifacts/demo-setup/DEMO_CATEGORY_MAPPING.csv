@@ -1,0 +1,85 @@
+﻿row_number,transaction_date,kind,amount,merchant,suggested_category
+1,2026-09-01,expense,7200000.00,Chung cư Sunrise,Nhà ở
+2,2026-09-02,expense,185000.00,WinMart+,Ăn uống
+3,2026-09-03,expense,65000.00,Highlands Coffee,Ăn uống
+4,2026-09-04,expense,120000.00,Petrolimex,Di chuyển
+5,2026-09-05,income,26500000.00,Công ty TNHH Sao Việt,Lương
+6,2026-09-06,expense,320000.00,FPT Telecom,Tiện ích & Đăng ký
+7,2026-09-07,expense,410000.00,Co.opmart,Ăn uống
+8,2026-09-09,expense,89000.00,Spotify,Tiện ích & Đăng ký
+9,2026-09-10,expense,890000.00,EVN Hà Nội,Tiện ích & Đăng ký
+10,2026-09-12,expense,540000.00,Pizza 4P's,Ăn uống
+11,2026-09-14,expense,245000.00,GrabCar,Di chuyển
+12,2026-09-15,income,4200000.00,Dự án Thiết kế UX,Thu nhập phụ
+13,2026-09-17,expense,650000.00,Uniqlo,Mua sắm
+14,2026-09-19,expense,180000.00,CGV Cinemas,Giải trí
+15,2026-09-20,expense,380000.00,Nhà thuốc Long Châu,Sức khỏe
+16,2026-09-22,expense,450000.00,Coursera,Giáo dục
+17,2026-09-24,expense,360000.00,Bách Hóa Xanh,Ăn uống
+18,2026-09-26,expense,130000.00,Petrolimex,Di chuyển
+19,2026-09-28,expense,1500000.00,Biếu gia đình,Cá nhân & Gia đình
+20,2026-09-30,income,185000.00,Ngân hàng Vietcombank,Lãi & Hoàn tiền
+21,2026-09-30,expense,95000.00,The Coffee House,Ăn uống
+22,2026-10-01,expense,7200000.00,Chung cư Sunrise,Nhà ở
+23,2026-10-02,expense,420000.00,WinMart+,Ăn uống
+24,2026-10-03,expense,135000.00,PVOIL,Di chuyển
+25,2026-10-05,income,26500000.00,Công ty TNHH Sao Việt,Lương
+26,2026-10-06,expense,320000.00,FPT Telecom,Tiện ích & Đăng ký
+27,2026-10-08,expense,780000.00,EVN Hà Nội,Tiện ích & Đăng ký
+28,2026-10-10,expense,1200000.00,Shopee Mall,Mua sắm
+29,2026-10-12,expense,78000.00,Phúc Long,Ăn uống
+30,2026-10-14,expense,195000.00,GrabBike,Di chuyển
+31,2026-10-15,expense,650000.00,California Fitness,Sức khỏe
+32,2026-10-17,income,5500000.00,Dự án Landing Page,Thu nhập phụ
+33,2026-10-18,expense,620000.00,Lẩu Haidilao,Ăn uống
+34,2026-10-20,expense,290000.00,Fahasa,Giáo dục
+35,2026-10-22,expense,490000.00,Co.opmart,Ăn uống
+36,2026-10-24,expense,260000.00,Netflix,Giải trí
+37,2026-10-25,expense,145000.00,Petrolimex,Di chuyển
+38,2026-10-27,expense,1500000.00,Biếu gia đình,Cá nhân & Gia đình
+39,2026-10-29,expense,310000.00,Cấp nước sạch,Tiện ích & Đăng ký
+40,2026-10-30,income,210000.00,Ngân hàng Vietcombank,Lãi & Hoàn tiền
+41,2026-10-31,expense,415000.00,Lotte Mart,Ăn uống
+42,2026-11-01,expense,7200000.00,Chung cư Sunrise,Nhà ở
+43,2026-11-02,expense,390000.00,Bách Hóa Xanh,Ăn uống
+44,2026-11-03,expense,68000.00,Highlands Coffee,Ăn uống
+45,2026-11-05,income,26500000.00,Công ty TNHH Sao Việt,Lương
+46,2026-11-06,expense,320000.00,FPT Telecom,Tiện ích & Đăng ký
+47,2026-11-08,expense,820000.00,EVN Hà Nội,Tiện ích & Đăng ký
+48,2026-11-09,expense,125000.00,Petrolimex,Di chuyển
+49,2026-11-11,expense,1450000.00,Lazada Mall,Mua sắm
+50,2026-11-12,income,3800000.00,Công ty TNHH Sao Việt,Thưởng
+51,2026-11-14,expense,520000.00,Nha khoa Minh Khai,Sức khỏe
+52,2026-11-16,expense,480000.00,Gogi House,Ăn uống
+53,2026-11-18,expense,89000.00,Spotify,Tiện ích & Đăng ký
+54,2026-11-19,expense,215000.00,BeCar,Di chuyển
+55,2026-11-21,expense,690000.00,Udemy,Giáo dục
+56,2026-11-22,expense,350000.00,Galaxy Cinema,Giải trí
+57,2026-11-24,expense,430000.00,WinMart+,Ăn uống
+58,2026-11-26,expense,140000.00,PVOIL,Di chuyển
+59,2026-11-27,income,3200000.00,Dự án Tư vấn Frontend,Thu nhập phụ
+60,2026-11-28,expense,1500000.00,Biếu gia đình,Cá nhân & Gia đình
+61,2026-11-29,expense,280000.00,Cấp nước sạch,Tiện ích & Đăng ký
+62,2026-11-30,income,195000.00,Ngân hàng Vietcombank,Lãi & Hoàn tiền
+63,2026-12-01,expense,7200000.00,Chung cư Sunrise,Nhà ở
+64,2026-12-02,expense,460000.00,Co.opmart,Ăn uống
+65,2026-12-03,expense,75000.00,The Coffee House,Ăn uống
+66,2026-12-04,expense,130000.00,Petrolimex,Di chuyển
+67,2026-12-05,income,27500000.00,Công ty TNHH Sao Việt,Lương
+68,2026-12-06,expense,320000.00,FPT Telecom,Tiện ích & Đăng ký
+69,2026-12-07,expense,860000.00,EVN Hà Nội,Tiện ích & Đăng ký
+70,2026-12-08,expense,650000.00,California Fitness,Sức khỏe
+71,2026-12-09,expense,180000.00,GrabCar,Di chuyển
+72,2026-12-10,income,6000000.00,Công ty TNHH Sao Việt,Thưởng
+73,2026-12-10,expense,980000.00,Zara,Mua sắm
+74,2026-12-11,expense,340000.00,Tiki Books,Giáo dục
+75,2026-12-12,expense,590000.00,Kichi-Kichi,Ăn uống
+76,2026-12-12,expense,260000.00,Netflix,Giải trí
+77,2026-12-13,expense,290000.00,WinMart+,Ăn uống
+78,2026-12-13,expense,1500000.00,Biếu gia đình,Cá nhân & Gia đình
+79,2026-12-14,expense,145000.00,Nhà thuốc Pharmacity,Sức khỏe
+80,2026-12-14,expense,120000.00,Petrolimex,Di chuyển
+81,2026-12-15,income,2500000.00,Dự án Dashboard,Thu nhập phụ
+82,2026-12-15,expense,89000.00,Spotify,Tiện ích & Đăng ký
+83,2026-12-15,expense,220000.00,Starbucks,Ăn uống
+84,2026-12-15,expense,450000.00,Quà tặng cá nhân,Cá nhân & Gia đình

@@ -3,19 +3,19 @@ import { ThemeContext } from "./themeContext";
 
 const THEME_STORAGE_KEY = "pf_theme";
 const THEME_META_COLORS = {
-  light: "#F6F4EF",
-  dark: "#0A0D12",
+  light: "#F6F7F4",
+  dark: "#0F1412",
 };
 
 function readInitialTheme() {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === "light" || saved === "dark") return saved;
   } catch {
     // Ignore storage errors
   }
-  return "dark";
+  return "light";
 }
 
 function applyThemeToDom(theme) {

@@ -43,7 +43,7 @@ export default function NotificationBell({ variant = "icon", className = "" }) {
             <span>{isEn ? "Notifications" : "Thông báo"}</span>
           </span>
           {unreadCount > 0 && (
-            <span className="inline-flex min-w-[20px] items-center justify-center rounded-none bg-danger px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white tabular-nums">
+            <span className="inline-flex min-w-[20px] items-center justify-center rounded-full bg-danger px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white tabular-nums">
               {badgeText}
             </span>
           )}

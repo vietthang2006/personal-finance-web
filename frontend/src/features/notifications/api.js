@@ -7,11 +7,15 @@ export function listNotifications({ status, kind, offset = 0, limit = 20 } = {})
 }
 
 export function getUnreadNotificationCount() {
-  return api.get("/notifications/unread-count");
+  return api
+    .get("/notifications", { params: { status: "unread", limit: 1 } })
+    .then((res) => ({ unread_count: res?.unread_count ?? 0 }));
 }
 
 export function markNotificationAsRead(notificationId) {
-  return api.patch(`/notifications/${notificationId}/read`);
+  return api.post("/notifications/read-all", {
+    notification_ids: [notificationId],
+  });
 }
 
 export function markAllNotificationsAsRead(payload) {

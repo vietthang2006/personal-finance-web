@@ -14,7 +14,7 @@ export default function ThemeLangControls({ variant = "compact", className = "" 
         <div
           role="group"
           aria-label={t("theme.label")}
-          className="inline-flex h-9 flex-1 items-center rounded-none border border-border bg-surface p-0.5"
+          className="inline-flex h-9 flex-1 items-center rounded-[10px] border border-border bg-surface-2 p-0.5"
         >
           <button
             type="button"
@@ -53,7 +53,7 @@ export default function ThemeLangControls({ variant = "compact", className = "" 
         <div
           role="group"
           aria-label={t("lang.switchLanguage")}
-          className="inline-flex h-9 shrink-0 items-center rounded-none border border-border bg-surface p-0.5"
+          className="inline-flex h-9 shrink-0 items-center rounded-[10px] border border-border bg-surface-2 p-0.5"
         >
           <button
             type="button"

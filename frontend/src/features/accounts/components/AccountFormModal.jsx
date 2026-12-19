@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Button, FormError, Input, Modal, MoneyInput, Select } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { ACCOUNT_KINDS, SUPPORTED_CURRENCIES } from "../constants";
@@ -273,7 +273,7 @@ export default function AccountFormModal({
         />
 
         {isEdit && (
-          <p className="mb-4 rounded-none border border-brand-border border-l-4 border-l-brand-500 bg-brand-50 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
+          <p className="mb-4 rounded-[10px] border border-brand-border border-l-4 border-l-brand-500 bg-brand-50 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
             {isEn ? (
               <>
                 Note: If this wallet already has transactions or transfers, you cannot
@@ -291,7 +291,7 @@ export default function AccountFormModal({
         )}
 
         {isCreditCard && (
-          <div className="mb-4 rounded-none border border-border-soft bg-surface p-4">
+          <div className="mb-4 rounded-[10px] border border-border-soft bg-surface p-4">
             <p className="mb-3 text-[13px] font-semibold text-ink-primary">
               {isEn ? "Credit card details" : "Thông tin thẻ tín dụng"}
             </p>

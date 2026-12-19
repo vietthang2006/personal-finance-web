@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { AlertTriangle, Check } from "lucide-react";
 import { Button, FormError, Input, Select } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
@@ -68,7 +68,7 @@ export default function ProfileForm() {
       <FormError message={error} />
 
       {saved && (
-        <p className="mb-4 flex items-center gap-2 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
+        <p className="mb-4 flex items-center gap-2 rounded-[10px] border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span>{isEn ? "Changes saved." : "Đã lưu thay đổi."}</span>
         </p>
@@ -121,7 +121,7 @@ export default function ProfileForm() {
       {form.default_currency !== (user.default_currency ?? "VND") && (
         <div
           role="note"
-          className="mb-4 flex items-start gap-2.5 rounded-none border border-warning-border bg-warning-bg px-3.5 py-2.5 text-xs leading-relaxed text-warning"
+          className="mb-4 flex items-start gap-2.5 rounded-[10px] border border-warning-border bg-warning-bg px-3.5 py-2.5 text-xs leading-relaxed text-warning"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
           <span>

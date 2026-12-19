@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import {
   Button,
@@ -18,7 +18,7 @@ export default function TagsTab() {
   const isEn = lang === "en";
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState("");
-  const [color, setColor] = useState("#15C992");
+  const [color, setColor] = useState("#26885D");
   const [formError, setFormError] = useState("");
   const [actionError, setActionError] = useState("");
 
@@ -30,14 +30,14 @@ export default function TagsTab() {
   function startEdit(tag) {
     setEditing(tag);
     setName(tag.name);
-    setColor(tag.color || "#15C992");
+    setColor(tag.color || "#26885D");
     setFormError("");
   }
 
   function resetForm() {
     setEditing(null);
     setName("");
-    setColor("#15C992");
+    setColor("#26885D");
     setFormError("");
   }
 
@@ -120,7 +120,7 @@ export default function TagsTab() {
             >
               {isEn ? "Color" : "Màu sắc"}
             </label>
-            <div className="flex h-11 items-center gap-2.5 rounded-none border border-border bg-shell px-3">
+            <div className="flex h-11 items-center gap-2.5 rounded-[10px] border border-border bg-shell px-3">
               <input
                 id="tag-color"
                 type="color"

@@ -20,8 +20,8 @@ const Select = forwardRef(function Select(
 
   const sizeClass =
     size === "sm"
-      ? "h-9 rounded-[10px] pl-3.5 pr-9 text-[13px]"
-      : "h-11 rounded-[12px] pl-3.5 pr-10 text-sm";
+      ? "h-8.5 rounded-[9px] pl-3 pr-8 text-[12.5px]"
+      : "h-10 rounded-[10px] pl-3 pr-9 text-[13.5px]";
 
   return (
     <div className={[containerClassName, "flex flex-col gap-1.5"].filter(Boolean).join(" ")}>

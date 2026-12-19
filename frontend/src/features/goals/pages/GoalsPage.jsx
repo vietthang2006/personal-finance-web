@@ -19,15 +19,18 @@ import {
   PageContainer,
   PageHeader,
   SegmentedControl,
+  Select,
   Spinner,
+  StatTile,
 } from "@/shared/components";
 import { useUrlFilters } from "@/shared/hooks/useUrlFilters";
+import { decimalPercent, decimalToCents, sumDecimals } from "@/shared/lib/decimalMath";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { formatPlural } from "@/shared/lib/formatPlural";
 import CancelGoalModal from "../components/CancelGoalModal";
 import GoalCard from "../components/GoalCard";
 import GoalContributeModal from "../components/GoalContributeModal";
-import GoalDetailModal from "../components/GoalDetailModal";
+import GoalDetailDrawer from "../components/GoalDetailDrawer";
 import GoalFormModal from "../components/GoalFormModal";
 import { goalErrorMessage } from "../errorMessages";
 import { useGoals } from "../hooks";
@@ -108,6 +111,7 @@ export default function GoalsPage() {
   const [cancellingGoal, setCancellingGoal] = useState(null);
   const [successBanner, setSuccessBanner] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("deadline"); // "deadline" | "progress" | "remaining"
   const [showCancelled, setShowCancelled] = useState(false);
 
   const queryParams = useMemo(
@@ -134,11 +138,23 @@ export default function GoalsPage() {
           String(g.name ?? "").toLowerCase().includes(normalizedSearch)
         );
 
-    if (statusFilter === "active") return base.toSorted(compareActiveGoals);
+    const compareBySort = (a, b) => {
+      if (sortBy === "progress") {
+        return Number(b.progress_percent ?? 0) - Number(a.progress_percent ?? 0);
+      }
+      if (sortBy === "remaining") {
+        const aRem = decimalToCents(a.remaining) ?? 0n;
+        const bRem = decimalToCents(b.remaining) ?? 0n;
+        return aRem < bRem ? -1 : aRem > bRem ? 1 : 0;
+      }
+      return compareActiveGoals(a, b);
+    };
+
+    if (statusFilter === "active") return base.toSorted(compareBySort);
     if (statusFilter === "achieved") return base.toSorted(compareAchievedGoals);
     if (statusFilter === "cancelled") return base.toSorted(compareCancelledGoals);
-    return base;
-  }, [goals, normalizedSearch, statusFilter]);
+    return base.toSorted(compareBySort);
+  }, [goals, normalizedSearch, statusFilter, sortBy]);
 
   const groupedGoals = useMemo(() => {
     const active = [];
@@ -162,6 +178,21 @@ export default function GoalsPage() {
 
     return { active, achieved, cancelled };
   }, [filteredGoals]);
+
+  const goalSummary = useMemo(() => {
+    const activeOnly = goals.filter((g) => g.status === "active");
+    const achievedOnly = goals.filter((g) => g.status === "achieved");
+    const totalSaved = sumDecimals(activeOnly.map((g) => g.current_amount));
+    const totalTarget = sumDecimals(activeOnly.map((g) => g.target_amount));
+    const overallPct = decimalPercent(totalSaved, totalTarget);
+    return {
+      activeCount: activeOnly.length,
+      achievedCount: achievedOnly.length,
+      totalSaved,
+      totalTarget,
+      overallPct,
+    };
+  }, [goals]);
 
   function renderGoalCard(goal, horizontal = false) {
     return (
@@ -246,7 +277,7 @@ export default function GoalsPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={isEn ? "Search by goal name…" : "Tra cứu theo tên mục tiêu…"}
                 aria-label={isEn ? "Search by goal name" : "Tra cứu theo tên mục tiêu"}
-                className="h-9 w-full rounded-none border border-border bg-surface pl-9 pr-8 text-[13px] text-ink-primary placeholder:text-ink-muted transition-colors focus:border-border-focus focus:bg-shell focus:outline-none"
+                className="h-9 w-full rounded-[10px] border border-border bg-surface-1 pl-9 pr-8 text-[13px] text-ink-primary placeholder:text-ink-muted transition-colors focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand/20"
               />
               {searchQuery && (
                 <button
@@ -259,10 +290,22 @@ export default function GoalsPage() {
                 </button>
               )}
             </div>
+            <div className="w-44">
+              <Select
+                size="sm"
+                aria-label={isEn ? "Sort goals" : "Sắp xếp mục tiêu"}
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="deadline">{isEn ? "Sort: Nearest deadline" : "Xếp: Hạn gần nhất"}</option>
+                <option value="progress">{isEn ? "Sort: Highest progress" : "Xếp: Tiến độ cao nhất"}</option>
+                <option value="remaining">{isEn ? "Sort: Least remaining" : "Xếp: Còn thiếu ít nhất"}</option>
+              </Select>
+            </div>
           </div>
         }
         meta={
-          <span className="rounded-none border border-border bg-brand-50 px-3.5 py-1.5 text-xs text-ink-secondary">
+          <span className="rounded-[10px] border border-border bg-surface-1 px-3.5 py-1.5 text-xs text-ink-secondary">
             {isEn ? "Default currency:" : "Tiền tệ mặc định:"}{" "}
             <strong className="font-mono font-semibold text-ink-primary">
               {currency}
@@ -272,7 +315,7 @@ export default function GoalsPage() {
       />
 
       {successBanner && (
-        <p className="rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
+        <p className="rounded-[12px] border border-income-border bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
           {successBanner}
         </p>
       )}
@@ -325,6 +368,40 @@ export default function GoalsPage() {
         />
       )}
 
+      {!isLoading && !isError && goals.length > 0 && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatTile
+            label={isEn ? "Saved (active goals)" : "Đã tích lũy (đang chạy)"}
+            value={formatMoney(goalSummary.totalSaved, "VND")}
+            valueClassName="text-brand-700"
+            sub={
+              isEn
+                ? `${goalSummary.overallPct.toFixed(1)}% of active target`
+                : `Đạt ${goalSummary.overallPct.toFixed(1)}% tổng mục tiêu đang chạy`
+            }
+          />
+          <StatTile
+            label={isEn ? "Total active target" : "Tổng mục tiêu đang chạy"}
+            value={formatMoney(goalSummary.totalTarget, "VND")}
+            sub={
+              isEn
+                ? `${goalSummary.activeCount} active goal(s)`
+                : `${goalSummary.activeCount} mục tiêu đang tích lũy`
+            }
+          />
+          <StatTile
+            label={isEn ? "Achieved goals" : "Mục tiêu đã hoàn thành"}
+            value={goalSummary.achievedCount}
+            valueClassName="text-income"
+            sub={
+              isEn
+                ? "100% funded goals"
+                : "Các mục tiêu đã chạm đích 100%"
+            }
+          />
+        </div>
+      )}
+
       {!isLoading && !isError && filteredGoals.length > 0 && statusFilter === "all" && (
         <div className="space-y-8">
           {/* Hàng 1: Mục tiêu đang hoàn thành (Đang tích lũy) */}
@@ -332,7 +409,7 @@ export default function GoalsPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span
-                  className="flex size-8 items-center justify-center rounded-none border border-brand-border bg-brand-100 text-brand-700"
+                  className="flex size-8 items-center justify-center rounded-[10px] border border-brand-border bg-brand-soft text-brand"
                   aria-hidden="true"
                 >
                   <Target className="size-4" strokeWidth={2} />
@@ -388,7 +465,7 @@ export default function GoalsPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span
-                  className="flex size-8 items-center justify-center rounded-none border border-income-border bg-income-bg text-income"
+                  className="flex size-8 items-center justify-center rounded-[10px] border border-income-border bg-income-bg text-income"
                   aria-hidden="true"
                 >
                   <CheckCircle2 className="size-4" strokeWidth={2} />
@@ -416,7 +493,7 @@ export default function GoalsPage() {
             {groupedGoals.achieved.length > 0 ? (
               renderGoalRow(groupedGoals.achieved)
             ) : (
-              <p className="rounded-none border border-dashed border-border bg-surface/60 px-4 py-4 text-[13px] text-ink-secondary">
+              <p className="rounded-[12px] border border-dashed border-border bg-surface-2/70 px-4 py-4 text-[13px] text-ink-secondary">
                 {isEn ? "No achieved goals yet." : "Chưa có mục tiêu nào đã hoàn thành."}
               </p>
             )}
@@ -429,11 +506,11 @@ export default function GoalsPage() {
                 type="button"
                 onClick={() => setShowCancelled((v) => !v)}
                 aria-expanded={showCancelled}
-                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-none border border-border-soft bg-surface px-4 py-3 text-left transition-colors hover:border-border hover:bg-brand-50/40"
+                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[12px] border border-border bg-surface-1 px-4 py-3 text-left transition-colors hover:border-border-strong hover:bg-surface-hover"
               >
                 <div className="flex items-center gap-2.5">
                   <span
-                    className="flex size-7 items-center justify-center rounded-none border border-border-soft bg-surface-subtle text-ink-muted"
+                    className="flex size-7 items-center justify-center rounded-[8px] border border-border-soft bg-surface-2 text-ink-muted"
                     aria-hidden="true"
                   >
                     <XCircle className="size-4" strokeWidth={2} />
@@ -511,10 +588,16 @@ export default function GoalsPage() {
       )}
 
       {detailGoalId && (
-        <GoalDetailModal
+        <GoalDetailDrawer
           goalId={detailGoalId}
           currency={currency}
           onClose={() => setDetailGoalId(null)}
+          onContribute={(g) => {
+            setSuccessBanner("");
+            setContributingGoal(g);
+          }}
+          onEdit={(g) => setFormState({ goal: g })}
+          onCancel={(g) => setCancellingGoal(g)}
         />
       )}
 

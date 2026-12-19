@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -198,7 +198,7 @@ export default function AdminUsersTab({ onForbidden }) {
       {feedback && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-sm font-medium text-income"
+          className="flex items-center justify-between gap-3 rounded-[10px] border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-sm font-medium text-income"
         >
           <span className="inline-flex items-center gap-2">
             <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
@@ -219,7 +219,7 @@ export default function AdminUsersTab({ onForbidden }) {
         {usersQuery.isLoading ? (
           <div className="space-y-3 p-5" aria-busy="true">
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-12 w-full rounded-none skeleton-shimmer" />
+              <div key={i} className="h-12 w-full rounded-[10px] skeleton-shimmer" />
             ))}
           </div>
         ) : usersQuery.isError ? (

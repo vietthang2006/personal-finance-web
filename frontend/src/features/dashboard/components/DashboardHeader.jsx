@@ -7,6 +7,7 @@ import {
   ChevronRight,
   FileUp,
   ReceiptText,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatDateTime, formatMonthLabel } from "@/shared/lib/formatDate";
@@ -29,6 +30,7 @@ const DashboardHeader = memo(function DashboardHeader({
   selectedMonth,
   currentMonth,
   onMonthChange,
+  onOpenCustomize,
 }) {
   const { lang } = useI18n();
   const isEn = lang === "en";
@@ -138,6 +140,18 @@ const DashboardHeader = memo(function DashboardHeader({
               <span>{isEn ? "Import statements" : "Nhập sao kê"}</span>
             </Link>
           </div>
+
+          {onOpenCustomize && (
+            <button
+              type="button"
+              onClick={onOpenCustomize}
+              aria-label={isEn ? "Customize dashboard widgets" : "Tùy chỉnh bố cục tổng quan"}
+              className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-border bg-surface-1 px-3.5 text-[13px] font-semibold text-ink-secondary transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
+            >
+              <SlidersHorizontal className="size-3.5" strokeWidth={2} aria-hidden="true" />
+              <span className="hidden sm:inline">{isEn ? "Customize" : "Tùy chỉnh"}</span>
+            </button>
+          )}
         </div>
       </header>
 

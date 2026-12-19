@@ -75,33 +75,23 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
           return (
             <Card
               key={card.label}
-              tint={card.tint}
-              decorative
+              tint="default"
               padding="md"
-              className={
-                card.featured
-                  ? "border-t-2 border-t-brand-500"
-                  : card.tint === "mint"
-                    ? "border-t-2 border-t-income"
-                    : card.tint === "peach"
-                      ? "border-t-2 border-t-expense"
-                      : "border-t-2 border-t-border"
-              }
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <p className="text-[13px] font-semibold text-ink-secondary">
+                  <p className="text-[13px] font-medium text-ink-secondary">
                     {card.label}
                   </p>
                   {card.featured && (
-                    <span className="rounded-none border border-border bg-shell/85 px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
+                    <span className="rounded-full bg-brand-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-brand-700">
                       {default_currency}
                     </span>
                   )}
                 </div>
 
                 <span
-                  className={`flex size-9 shrink-0 items-center justify-center rounded-none border border-border bg-shell/90 shadow-2xs ${card.iconClass}`}
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-border-soft bg-surface-2 ${card.iconClass}`}
                   aria-hidden="true"
                 >
                   <Icon className="size-[18px]" strokeWidth={1.75} />
@@ -128,7 +118,7 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
       {(warnings.length > 0 || missingRateAccounts.length > 0) && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-warning-border border-l-4 border-l-warning bg-warning-bg px-4 py-3.5 text-[13px] text-warning"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-warning-border bg-warning-bg px-4 py-3.5 text-[13px] text-warning"
         >
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
             <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />

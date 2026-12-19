@@ -25,28 +25,26 @@ export default function SavingsCalculatorWidget() {
   return (
     <section
       id="calculator"
-      className="border-y border-border-soft bg-surface/65 py-16 sm:py-24"
+      className="border-y border-border bg-surface-1 py-16 sm:py-24"
     >
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="overflow-hidden rounded-none border border-border-strong/55 bg-shell shadow-shell">
-          {/* Header Band 2 tầng kiểu MoMo × Brunswick */}
-          <div className="card-tier-header flex flex-wrap items-center justify-between gap-3 px-6 py-4 sm:px-8">
-            <div className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-[#4FF2BF] uppercase">
-              <Calculator className="size-4" strokeWidth={2} />
+        <div className="overflow-hidden rounded-[20px] border border-border bg-surface-1 shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft bg-surface-2 px-6 py-4 sm:px-8">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-brand-700">
+              <Calculator className="size-4 text-brand" strokeWidth={2} />
               <span>
-                {isEn ? "INTERACTIVE GOAL SIMULATOR" : "BẢNG TÍNH THỬ MỤC TIÊU TÍCH LŨY"}
+                {isEn ? "Interactive Goal Planner" : "Bảng tính thử mục tiêu tích lũy"}
               </span>
             </div>
-            <span className="font-mono text-xs text-[#A5D9C7]">
-              {isEn ? "NO SIGN-UP REQUIRED" : "TƯƠNG TÁC TRỰC TIẾP · KHÔNG CẦN ĐĂNG NHẬP"}
+            <span className="text-xs text-ink-muted">
+              {isEn ? "Try directly · No sign-up required" : "Tương tác trực tiếp · Không cần đăng nhập"}
             </span>
           </div>
 
           <div className="grid grid-cols-1 items-stretch gap-8 p-6 sm:p-8 lg:grid-cols-12 lg:p-10">
-            {/* Bên trái: Điều khiển tương tác */}
             <div className="space-y-5 lg:col-span-7">
               <div>
-                <h2 className="font-display text-2xl font-bold tracking-[-0.01em] text-ink-primary sm:text-4xl">
+                <h2 className="font-editorial text-2xl font-semibold tracking-[-0.015em] text-ink-primary sm:text-3xl">
                   {isEn
                     ? "How much should you set aside each month?"
                     : "Cần tích lũy bao nhiêu mỗi tháng để chạm đích?"}
@@ -58,7 +56,6 @@ export default function SavingsCalculatorWidget() {
                 </p>
               </div>
 
-              {/* Nút bấm chọn mẫu nhanh (bo góc kiểu nút MoMo) */}
               <div className="flex flex-wrap gap-2">
                 {PRESETS.map((p) => {
                   const isMatch = target === p.amount && months === p.months;
@@ -72,10 +69,10 @@ export default function SavingsCalculatorWidget() {
                         setSavedNow(Math.round(p.amount * 0.25));
                       }}
                       className={[
-                        "cursor-pointer rounded-[10px] border px-3.5 py-1.5 text-xs font-semibold transition-all",
+                        "cursor-pointer rounded-[10px] border px-3.5 py-1.5 text-xs font-semibold transition-colors",
                         isMatch
-                          ? "border-[#2FE3AC]/45 bg-brand-gradient text-white shadow-glow"
-                          : "border-border bg-surface text-ink-secondary hover:border-border-strong hover:text-ink-primary",
+                          ? "border-brand bg-brand text-[var(--color-brand-ink)]"
+                          : "border-border bg-surface-2 text-ink-secondary hover:border-border-strong hover:text-ink-primary",
                       ].join(" ")}
                     >
                       {isEn ? p.en : p.vi}
@@ -105,7 +102,7 @@ export default function SavingsCalculatorWidget() {
                       setTarget(next);
                       if (savedNow > next) setSavedNow(next);
                     }}
-                    className="w-full cursor-pointer accent-[#15C992]"
+                    className="w-full cursor-pointer accent-[#278A70]"
                   />
                 </div>
 
@@ -125,7 +122,7 @@ export default function SavingsCalculatorWidget() {
                     step={1_000_000}
                     value={savedNow}
                     onChange={(e) => setSavedNow(Number(e.target.value))}
-                    className="w-full cursor-pointer accent-[#2BE3A8]"
+                    className="w-full cursor-pointer accent-[#26885D]"
                   />
                 </div>
 
@@ -145,14 +142,13 @@ export default function SavingsCalculatorWidget() {
                     step={1}
                     value={months}
                     onChange={(e) => setMonths(Number(e.target.value))}
-                    className="w-full cursor-pointer accent-[#15C992]"
+                    className="w-full cursor-pointer accent-[#278A70]"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Bên phải: Bảng kết quả trực quan vuông 0px */}
-            <div className="flex flex-col items-center justify-between rounded-none border border-border bg-kpi-lavender p-6 text-center lg:col-span-5">
+            <div className="flex flex-col items-center justify-between rounded-[16px] border border-border bg-surface-2 p-6 text-center lg:col-span-5">
               <RadialGauge
                 value={pct}
                 label={isEn ? "saved" : "đã đạt"}
@@ -174,7 +170,7 @@ export default function SavingsCalculatorWidget() {
 
               <Link
                 to="/register"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-[#2FE3AC]/45 bg-brand-gradient px-5 text-xs font-semibold text-white shadow-glow transition-opacity hover:bg-brand-gradient-hover sm:text-sm"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-brand px-5 text-xs font-semibold text-[var(--color-brand-ink)] transition-colors hover:bg-brand-hover sm:text-sm"
               >
                 <span>
                   {isEn ? "Save this goal — Sign up" : "Lưu mục tiêu này — Đăng ký"}

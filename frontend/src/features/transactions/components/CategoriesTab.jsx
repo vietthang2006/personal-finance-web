@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { ChevronDown, ChevronUp, Folder, Pencil, Plus } from "lucide-react";
 import {
   Avatar,
@@ -75,14 +75,14 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
     return (
       <form
         onSubmit={handleSaveRename}
-        className="inline-flex items-center gap-1.5 rounded-none border border-border-strong bg-shell px-2.5 py-1 shadow-xs"
+        className="inline-flex items-center gap-1.5 rounded-[10px] border border-border-strong bg-shell px-2.5 py-1 shadow-xs"
       >
         <input
           type="text"
           value={draftName}
           onChange={(e) => setDraftName(e.target.value)}
           maxLength={80}
-          className="h-7 w-36 rounded-none border border-border bg-surface px-2.5 text-xs text-ink-primary focus:outline-none"
+          className="h-7 w-36 rounded-[10px] border border-border bg-surface px-2.5 text-xs text-ink-primary focus:outline-none"
           aria-label="Tên danh mục con"
           autoFocus
         />
@@ -111,7 +111,7 @@ function SubcategoryItem({ categoryId, subcategory, onError }) {
   return (
     <div
       className={[
-        "inline-flex items-center gap-2 rounded-none border border-border-soft bg-shell px-3.5 py-1.5 text-xs shadow-2xs",
+        "inline-flex items-center gap-2 rounded-[10px] border border-border-soft bg-shell px-3.5 py-1.5 text-xs shadow-2xs",
         !subcategory.is_active ? "opacity-65" : "",
       ]
         .filter(Boolean)
@@ -290,7 +290,7 @@ function CategoryRow({ category, onEdit }) {
       </div>
 
       {expanded && (
-        <div className="mt-4 rounded-none border border-border-soft bg-brand-50/70 p-4">
+        <div className="mt-4 rounded-[10px] border border-border-soft bg-brand-50/70 p-4">
           {isLoading ? (
             <Spinner label={isEn ? "Loading subcategories…" : "Đang tải danh mục con…"} />
           ) : (
@@ -321,7 +321,7 @@ function CategoryRow({ category, onEdit }) {
                   onChange={(e) => setSubName(e.target.value)}
                   maxLength={80}
                   placeholder={isEn ? "New subcategory name…" : "Tên danh mục con mới…"}
-                  className="h-9 min-w-52 flex-1 rounded-none border border-border bg-shell px-4 text-xs text-ink-primary placeholder:text-ink-muted focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  className="h-9 min-w-52 flex-1 rounded-[10px] border border-border bg-shell px-4 text-xs text-ink-primary placeholder:text-ink-muted focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
                 <Button
                   type="submit"

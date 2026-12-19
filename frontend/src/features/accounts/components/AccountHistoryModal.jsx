@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { Camera } from "lucide-react";
 import {
   useCategories,
@@ -239,7 +239,7 @@ export default function AccountHistoryModal({ account, onClose }) {
       </div>
 
       {/* Bộ lọc ngày */}
-      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-none border border-border-soft bg-surface p-3.5">
+      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-[10px] border border-border-soft bg-surface p-3.5">
         <div>
           <label
             htmlFor="hist-start"
@@ -252,7 +252,7 @@ export default function AccountHistoryModal({ account, onClose }) {
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="mt-1 h-9 rounded-none border border-border bg-shell px-3.5 text-xs text-ink-primary focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className="mt-1 h-9 rounded-[10px] border border-border bg-shell px-3.5 text-xs text-ink-primary focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
         </div>
         <div>
@@ -267,7 +267,7 @@ export default function AccountHistoryModal({ account, onClose }) {
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
-            className="mt-1 h-9 rounded-none border border-border bg-shell px-3.5 text-xs text-ink-primary focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className="mt-1 h-9 rounded-[10px] border border-border bg-shell px-3.5 text-xs text-ink-primary focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
         </div>
         {(startDate || endDate) && (
@@ -338,9 +338,9 @@ export default function AccountHistoryModal({ account, onClose }) {
                   {combinedItems.map((item) => (
                     <tr
                       key={item.key}
-                      className="rounded-none bg-surface transition-colors hover:bg-brand-50"
+                      className="rounded-[10px] bg-surface transition-colors hover:bg-brand-50"
                     >
-                      <td className="whitespace-nowrap rounded-none px-3.5 py-3 text-ink-secondary tabular-nums">
+                      <td className="whitespace-nowrap rounded-[10px] px-3.5 py-3 text-ink-secondary tabular-nums">
                         {formatDate(item.date)}
                       </td>
                       <td className="px-3.5 py-3">
@@ -360,7 +360,7 @@ export default function AccountHistoryModal({ account, onClose }) {
                       </td>
                       <td
                         className={[
-                          "whitespace-nowrap rounded-none px-3.5 py-3 text-right font-semibold tabular-nums",
+                          "whitespace-nowrap rounded-[10px] px-3.5 py-3 text-right font-semibold tabular-nums",
                           item.isNegative ? "text-expense" : "text-income",
                         ].join(" ")}
                       >
@@ -380,7 +380,7 @@ export default function AccountHistoryModal({ account, onClose }) {
         <>
           <FormError message={snapshotErr} />
           {snapshotMsg && (
-            <p className="mb-3 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-xs font-medium text-income">
+            <p className="mb-3 rounded-[10px] border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-xs font-medium text-income">
               {snapshotMsg}
             </p>
           )}
@@ -428,15 +428,15 @@ export default function AccountHistoryModal({ account, onClose }) {
                   {history.map((item) => (
                     <tr
                       key={item.snapshot_date}
-                      className="rounded-none bg-surface transition-colors hover:bg-brand-50"
+                      className="rounded-[10px] bg-surface transition-colors hover:bg-brand-50"
                     >
-                      <td className="rounded-none px-4 py-3 font-medium text-ink-primary tabular-nums">
+                      <td className="rounded-[10px] px-4 py-3 font-medium text-ink-primary tabular-nums">
                         {formatDate(item.snapshot_date)}
                       </td>
                       <td className="px-4 py-3 text-right font-semibold text-ink-primary tabular-nums">
                         {formatMoney(item.balance, account.currency_code)}
                       </td>
-                      <td className="rounded-none px-4 py-3 text-right text-xs text-ink-muted tabular-nums">
+                      <td className="rounded-[10px] px-4 py-3 text-right text-xs text-ink-muted tabular-nums">
                         {formatDateTime(item.created_at)}
                       </td>
                     </tr>

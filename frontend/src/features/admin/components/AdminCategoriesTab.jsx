@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -191,7 +191,7 @@ export default function AdminCategoriesTab({ onForbidden }) {
         <div className="space-y-3" aria-busy="true">
           {[0, 1, 2, 3].map((i) => (
             <Card key={i} padding="sm">
-              <div className="h-12 w-full rounded-none skeleton-shimmer" />
+              <div className="h-12 w-full rounded-[10px] skeleton-shimmer" />
             </Card>
           ))}
         </div>
@@ -371,7 +371,7 @@ export default function AdminCategoriesTab({ onForbidden }) {
                         {subs.map((sub) => (
                           <li
                             key={sub.id}
-                            className="flex items-center justify-between gap-3 rounded-none border border-border-soft bg-shell px-3.5 py-2.5"
+                            className="flex items-center justify-between gap-3 rounded-[10px] border border-border-soft bg-shell px-3.5 py-2.5"
                           >
                             <div className="flex min-w-0 items-center gap-2">
                               <span className="truncate text-sm font-medium text-ink-primary">

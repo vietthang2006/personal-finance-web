@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { useAccounts } from "@/features/accounts";
 import { Button, FormError, Modal, MoneyInput, Select } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
@@ -186,7 +186,7 @@ export default function GoalContributeModal({
           </div>
         )}
 
-        <p className="mb-4 rounded-none border border-brand-border border-l-4 border-l-brand-500 bg-brand-50 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
+        <p className="mb-4 rounded-[10px] border border-brand-border border-l-4 border-l-brand-500 bg-brand-50 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
           {isEn ? (
             <>
               The system will automatically deduct the source wallet balance and

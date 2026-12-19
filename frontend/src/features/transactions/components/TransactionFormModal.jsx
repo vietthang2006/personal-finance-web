@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Lock } from "lucide-react";
 import { Button, FormError, Input, Modal, MoneyInput, Select } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
@@ -240,7 +240,7 @@ export default function TransactionFormModal({
       disableClose={isSubmitting}
     >
       {isLockedSource && (
-        <div className="mb-4 flex items-start gap-2.5 rounded-none border border-warning-border border-l-4 border-l-warning bg-warning-bg px-4 py-3 text-xs text-warning">
+        <div className="mb-4 flex items-start gap-2.5 rounded-[10px] border border-warning-border border-l-4 border-l-warning bg-warning-bg px-4 py-3 text-xs text-warning">
           <Lock className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <p className="leading-relaxed">
             {isEn ? (

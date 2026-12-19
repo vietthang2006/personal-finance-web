@@ -15,11 +15,11 @@ export function SectionCard({
   return (
     <Card
       as="section"
-      tint="raised"
+      tint="default"
       padding="none"
       className={["flex flex-col", className].filter(Boolean).join(" ")}
     >
-      <header className="flex items-start justify-between gap-3 border-b border-border-soft bg-surface-subtle px-5 py-4 sm:px-6">
+      <header className="flex items-start justify-between gap-3 border-b border-border-soft px-5 py-4 sm:px-6">
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-semibold tracking-[-0.01em] text-ink-primary sm:text-lg">
             {title}
@@ -59,7 +59,7 @@ export function SectionErrorBlock({ message, onRetry }) {
     >
       <div className="flex min-w-0 items-start gap-3">
         <span
-          className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-none border border-danger-border bg-danger-bg text-danger"
+          className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-danger-border bg-danger-bg text-danger"
           aria-hidden="true"
         >
           <AlertTriangle className="size-4" strokeWidth={1.75} />

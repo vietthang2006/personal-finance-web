@@ -1,4 +1,5 @@
 import { memo, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { PieChart } from "lucide-react";
 import { Avatar, SegmentedControl } from "@/shared/components";
 import { DonutBreakdownChart } from "@/shared/components/charts";
@@ -40,7 +41,7 @@ function AllocationSkeleton() {
       <div className="size-[188px] shrink-0 rounded-full skeleton-shimmer" />
       <div className="w-full flex-1 space-y-2.5">
         {[0, 1, 2, 3].map((idx) => (
-          <div key={idx} className="h-8 w-full rounded-none skeleton-shimmer" />
+          <div key={idx} className="h-8 w-full rounded-[8px] skeleton-shimmer" />
         ))}
       </div>
     </div>
@@ -58,6 +59,7 @@ const AllocationChartSection = memo(function AllocationChartSection({
   onRetry,
 }) {
   const { lang } = useI18n();
+  const navigate = useNavigate();
   const isEn = lang === "en";
   const [mode, setMode] = useState("expense");
 
@@ -68,6 +70,7 @@ const AllocationChartSection = memo(function AllocationChartSection({
     const totalDecimal = String(expenseBreakdown?.total_base ?? "0.00");
     const items = rawItems.map((entry) => ({
       id: entry.key,
+      categoryId: entry.category_id ?? null,
       label: getExpenseItemLabel(entry, isEn),
       amountDecimal: String(entry.amount_base ?? "0.00"),
       percent: Number(entry.percent ?? 0),
@@ -114,6 +117,18 @@ const AllocationChartSection = memo(function AllocationChartSection({
     : isEn
       ? `Positive assets by wallet type (${currency})`
       : `Tài sản dương theo loại ví (quy đổi ${currency})`;
+
+  function handleSliceSelect(slice) {
+    if (isExpenseMode) {
+      if (slice.categoryId) {
+        navigate(`/transactions?kind=expense&category_id=${slice.categoryId}`);
+      } else {
+        navigate("/transactions?kind=expense");
+      }
+    } else if (slice.id) {
+      navigate(`/accounts?kind=${slice.id}`);
+    }
+  }
 
   return (
     <SectionCard
@@ -178,6 +193,7 @@ const AllocationChartSection = memo(function AllocationChartSection({
                   : "Tài sản dương"
             }
             currency={currency}
+            onSelectSlice={handleSliceSelect}
           />
         </div>
       )}

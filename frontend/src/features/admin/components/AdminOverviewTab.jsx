@@ -1,4 +1,4 @@
-import {
+﻿import {
   ArrowLeftRight,
   FileUp,
   Lock,
@@ -27,19 +27,19 @@ function OverviewSkeleton() {
         {[0, 1, 2, 3].map((i) => (
           <Card key={i} padding="md" className="min-h-[132px]">
             <div className="space-y-3">
-              <div className="h-3.5 w-28 rounded-none skeleton-shimmer" />
-              <div className="h-8 w-20 rounded-none skeleton-shimmer" />
-              <div className="h-3 w-36 rounded-none skeleton-shimmer" />
+              <div className="h-3.5 w-28 rounded-[10px] skeleton-shimmer" />
+              <div className="h-8 w-20 rounded-[10px] skeleton-shimmer" />
+              <div className="h-3 w-36 rounded-[10px] skeleton-shimmer" />
             </div>
           </Card>
         ))}
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card padding="md" className="min-h-[200px] lg:col-span-7">
-          <div className="h-40 w-full rounded-none skeleton-shimmer" />
+          <div className="h-40 w-full rounded-[10px] skeleton-shimmer" />
         </Card>
         <Card padding="md" className="min-h-[200px] lg:col-span-5">
-          <div className="h-40 w-full rounded-none skeleton-shimmer" />
+          <div className="h-40 w-full rounded-[10px] skeleton-shimmer" />
         </Card>
       </div>
     </div>
@@ -218,11 +218,11 @@ export default function AdminOverviewTab({ onForbidden }) {
             {resourceItems.map(({ key, label, value, Icon, tone }) => (
               <div
                 key={key}
-                className="flex items-center justify-between gap-3 rounded-none border border-border-soft bg-shell px-4 py-3.5"
+                className="flex items-center justify-between gap-3 rounded-[10px] border border-border-soft bg-shell px-4 py-3.5"
               >
                 <div className="flex items-center gap-3">
                   <span
-                    className={`flex size-9 shrink-0 items-center justify-center rounded-none border border-border-soft ${tone}`}
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-border-soft ${tone}`}
                     aria-hidden="true"
                   >
                     <Icon className="size-4" strokeWidth={1.8} />

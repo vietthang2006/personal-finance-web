@@ -3,17 +3,20 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
+  Columns3,
   Eye,
   FileUp,
   Lock,
   Paperclip,
   Pencil,
   Plus,
+  Search,
   Trash2,
   X,
 } from "lucide-react";
 import { useAccounts } from "@/features/accounts";
 import {
+  ActiveFilterBar,
   Badge,
   Button,
   Card,
@@ -36,9 +39,9 @@ import CategoriesTab from "../components/CategoriesTab";
 import DeleteTransactionModal from "../components/DeleteTransactionModal";
 import DeleteTransactionsBulkModal from "../components/DeleteTransactionsBulkModal";
 import TagsTab from "../components/TagsTab";
+import TransactionDetailDrawer from "../components/TransactionDetailDrawer";
 import TransactionDetailModal from "../components/TransactionDetailModal";
 import TransactionFormModal from "../components/TransactionFormModal";
-import TransactionInfoModal from "../components/TransactionInfoModal";
 import TransfersTab from "../components/TransfersTab";
 import { transactionErrorMessage } from "../errorMessages";
 import { useCategories, useTransactions } from "../hooks";
@@ -98,6 +101,9 @@ export default function TransactionsPage() {
   const [deletingTx, setDeletingTx] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkDeletingTxs, setBulkDeletingTxs] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCols, setVisibleCols] = useState({ wallet: true, date: true });
+  const [colMenuOpen, setColMenuOpen] = useState(false);
   const selectAllRef = useRef(null);
 
   const { data: accountsData } = useAccounts({ includeArchived: true });
@@ -189,8 +195,93 @@ export default function TransactionsPage() {
       filters.kind ||
       filters.category_id ||
       filters.from_date ||
-      filters.to_date
+      filters.to_date ||
+      searchQuery.trim()
   );
+
+  const visibleTransactions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return transactions;
+    return transactions.filter((tx) => {
+      const acc = accountMap[tx.account_id];
+      const cat = tx.category_id ? categoryMap[tx.category_id] : null;
+      const haystack = [
+        tx.merchant,
+        tx.description,
+        acc?.name,
+        cat?.name,
+        tx.transaction_date,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [transactions, searchQuery, accountMap, categoryMap]);
+
+  const activeFilterChips = useMemo(() => {
+    const chips = [];
+    if (searchQuery.trim()) {
+      chips.push({
+        key: "search",
+        prefix: isEn ? "Search" : "Tìm",
+        label: searchQuery.trim(),
+        onRemove: () => setSearchQuery(""),
+      });
+    }
+    if (filters.account_id) {
+      const acc = accountMap[filters.account_id];
+      chips.push({
+        key: "account",
+        prefix: isEn ? "Wallet" : "Ví",
+        label: acc?.name ?? filters.account_id,
+        onRemove: () => setFilters({ account_id: "", page: "1" }),
+      });
+    }
+    if (filters.kind) {
+      chips.push({
+        key: "kind",
+        prefix: isEn ? "Type" : "Loại",
+        label:
+          filters.kind === "expense"
+            ? isEn
+              ? "Expense"
+              : "Chi tiêu"
+            : isEn
+              ? "Income"
+              : "Thu nhập",
+        onRemove: () => setFilters({ kind: "", category_id: "", page: "1" }),
+      });
+    }
+    if (filters.category_id) {
+      const cat = categoryMap[Number(filters.category_id)];
+      chips.push({
+        key: "category",
+        prefix: isEn ? "Category" : "Danh mục",
+        label: cat?.name
+          ? translateCategoryName(cat.name, cat.code, lang)
+          : filters.category_id,
+        onRemove: () => setFilters({ category_id: "", page: "1" }),
+      });
+    }
+    if (filters.from_date) {
+      chips.push({
+        key: "from",
+        prefix: isEn ? "From" : "Từ",
+        label: formatDate(filters.from_date),
+        onRemove: () => setFilters({ from_date: "", page: "1" }),
+      });
+    }
+    if (filters.to_date) {
+      chips.push({
+        key: "to",
+        prefix: isEn ? "To" : "Đến",
+        label: formatDate(filters.to_date),
+        onRemove: () => setFilters({ to_date: "", page: "1" }),
+      });
+    }
+    return chips;
+  }, [searchQuery, filters, accountMap, categoryMap, isEn, lang, setFilters]);
 
   return (
     <PageContainer>
@@ -226,7 +317,78 @@ export default function TransactionsPage() {
       {/* Tab 1: Giao dịch Thu / Chi */}
       {activeTab === "transactions" && (
         <div className="space-y-4">
-          <Card tint="default" padding="sm">
+          <Card tint="default" padding="sm" className="space-y-3">
+            {/* Top row: Search + Columns */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="relative min-w-[220px] flex-1 sm:max-w-sm">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+                  strokeWidth={1.85}
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={
+                    isEn
+                      ? "Search merchant, note, category…"
+                      : "Tìm đơn vị, ghi chú, danh mục trên trang…"
+                  }
+                  aria-label={isEn ? "Search transactions" : "Tìm kiếm giao dịch"}
+                  className="h-9 w-full rounded-[10px] border border-border bg-surface-2 pl-9 pr-8 text-[13px] text-ink-primary placeholder:text-ink-muted transition-colors focus:border-border-focus focus:bg-surface-1 focus:outline-none focus:ring-2 focus:ring-brand/20"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label={isEn ? "Clear search" : "Xóa tìm kiếm"}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-0.5 text-ink-muted hover:bg-surface-hover hover:text-ink-primary"
+                  >
+                    <X className="size-3.5" strokeWidth={2} />
+                  </button>
+                )}
+              </div>
+
+              <div className="relative hidden sm:block">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setColMenuOpen((v) => !v)}
+                  aria-expanded={colMenuOpen}
+                >
+                  <Columns3 className="size-3.5" strokeWidth={1.85} aria-hidden="true" />
+                  <span>{isEn ? "Columns" : "Cột hiển thị"}</span>
+                </Button>
+                {colMenuOpen && (
+                  <div className="animate-modal-enter absolute right-0 z-20 mt-1.5 w-44 rounded-[12px] border border-border bg-surface-1 p-2 shadow-[var(--shadow-popover)]">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-hover">
+                      <input
+                        type="checkbox"
+                        checked={visibleCols.wallet}
+                        onChange={(e) =>
+                          setVisibleCols((prev) => ({ ...prev, wallet: e.target.checked }))
+                        }
+                        className="size-3.5 rounded border-border-strong accent-brand"
+                      />
+                      <span>{isEn ? "Wallet" : "Ví / Tài khoản"}</span>
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-hover">
+                      <input
+                        type="checkbox"
+                        checked={visibleCols.date}
+                        onChange={(e) =>
+                          setVisibleCols((prev) => ({ ...prev, date: e.target.checked }))
+                        }
+                        className="size-3.5 rounded border-border-strong accent-brand"
+                      />
+                      <span>{isEn ? "Date" : "Ngày giao dịch"}</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-40 flex-1 sm:flex-none">
                 <Select
@@ -365,13 +527,25 @@ export default function TransactionsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => resetFilters(["tab"])}
+                  onClick={() => {
+                    setSearchQuery("");
+                    resetFilters(["tab"]);
+                  }}
                 >
                   <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
                   <span>{isEn ? "Clear filters" : "Xóa lọc"}</span>
                 </Button>
               )}
             </div>
+
+            <ActiveFilterBar
+              chips={activeFilterChips}
+              onClearAll={() => {
+                setSearchQuery("");
+                resetFilters(["tab"]);
+              }}
+              clearLabel={isEn ? "Clear all" : "Xóa tất cả"}
+            />
           </Card>
 
           {isLoading && (
@@ -465,14 +639,18 @@ export default function TransactionsPage() {
                         />
                       </th>
                       <th className="px-4 py-4 font-medium">{isEn ? "Transaction" : "Giao dịch"}</th>
-                      <th className="hidden px-4 py-4 font-medium md:table-cell">{isEn ? "Wallet" : "Ví"}</th>
-                      <th className="hidden px-4 py-4 font-medium sm:table-cell">{isEn ? "Date" : "Ngày"}</th>
+                      {visibleCols.wallet && (
+                        <th className="hidden px-4 py-4 font-medium md:table-cell">{isEn ? "Wallet" : "Ví"}</th>
+                      )}
+                      {visibleCols.date && (
+                        <th className="hidden px-4 py-4 font-medium sm:table-cell">{isEn ? "Date" : "Ngày"}</th>
+                      )}
                       <th className="px-4 py-4 text-right font-medium">{isEn ? "Amount" : "Số tiền"}</th>
                       <th className="px-5 py-4 text-right font-medium">{isEn ? "Actions" : "Thao tác"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-soft/60">
-                    {transactions.map((tx) => {
+                    {visibleTransactions.map((tx) => {
                       const acc = accountMap[tx.account_id];
                       const cat = tx.category_id ? categoryMap[tx.category_id] : null;
                       const isExpense = tx.kind === "expense";
@@ -599,13 +777,17 @@ export default function TransactionsPage() {
                             </div>
                           </td>
 
-                          <td className="hidden whitespace-nowrap px-4 py-3.5 text-[13px] text-ink-secondary md:table-cell">
-                            {acc?.name ?? tx.account_id}
-                          </td>
+                          {visibleCols.wallet && (
+                            <td className="hidden whitespace-nowrap px-4 py-3.5 text-[13px] text-ink-secondary md:table-cell">
+                              {acc?.name ?? tx.account_id}
+                            </td>
+                          )}
 
-                          <td className="hidden whitespace-nowrap px-4 py-3.5 text-[13px] text-ink-secondary tabular-nums sm:table-cell">
-                            {formatDate(tx.transaction_date)}
-                          </td>
+                          {visibleCols.date && (
+                            <td className="hidden whitespace-nowrap px-4 py-3.5 text-[13px] text-ink-secondary tabular-nums sm:table-cell">
+                              {formatDate(tx.transaction_date)}
+                            </td>
+                          )}
 
                           <td className="whitespace-nowrap px-4 py-3.5 text-right">
                             <Money
@@ -712,7 +894,7 @@ export default function TransactionsPage() {
       )}
 
       {viewingTx && (
-        <TransactionInfoModal
+        <TransactionDetailDrawer
           transaction={viewingTx}
           account={accountMap[viewingTx.account_id]}
           category={
@@ -721,6 +903,7 @@ export default function TransactionsPage() {
           onClose={() => setViewingTx(null)}
           onEdit={(tx) => setFormState({ transaction: tx })}
           onOpenAttachments={(tx) => setDetailTx(tx)}
+          onDelete={(tx) => setDeletingTx(tx)}
         />
       )}
 

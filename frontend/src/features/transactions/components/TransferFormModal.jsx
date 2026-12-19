@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import { ArrowRightLeft } from "lucide-react";
 import { useLatestExchangeRate } from "@/features/accounts";
 import { Button, FormError, Input, Modal, MoneyInput, Select } from "@/shared/components";
@@ -235,7 +235,7 @@ export default function TransferFormModal({ accounts = [], onClose }) {
         </div>
 
         {isCrossCurrency && (
-          <div className="mb-4 space-y-3 rounded-none border border-brand-border bg-brand-50 p-4">
+          <div className="mb-4 space-y-3 rounded-[10px] border border-brand-border bg-brand-50 p-4">
             <div className="flex items-start gap-2.5 text-xs text-brand-700">
               <ArrowRightLeft className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <div>
@@ -332,7 +332,7 @@ export default function TransferFormModal({ accounts = [], onClose }) {
           onChange={onChange}
         />
 
-        <p className="mb-4 rounded-none border border-border-soft bg-surface px-4 py-3 text-xs leading-relaxed text-ink-secondary">
+        <p className="mb-4 rounded-[10px] border border-border-soft bg-surface px-4 py-3 text-xs leading-relaxed text-ink-secondary">
           {isEn
             ? "Note: Transfers are immutable (cannot be edited or deleted once created)."
             : "Lưu ý: Giao dịch chuyển khoản mang tính bất biến (không thể sửa hoặc xóa sau khi tạo)."}

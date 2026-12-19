@@ -11,6 +11,9 @@ import { transactionsRoutes } from "@/features/transactions";
 import { importsRoutes } from "@/features/imports";
 import { budgetsRoutes } from "@/features/budgets";
 import { goalsRoutes } from "@/features/goals";
+import { reportsRoutes } from "@/features/reports";
+import { loansRoutes } from "@/features/loans";
+import { investmentsRoutes } from "@/features/investments";
 import { adminRoutes } from "@/features/admin";
 import DesignSystemPage from "@/features/design-system/DesignSystemPage";
 
@@ -47,6 +50,9 @@ export const router = createBrowserRouter([
           ...importsRoutes,
           ...budgetsRoutes,
           ...goalsRoutes,
+          ...reportsRoutes,
+          ...loansRoutes,
+          ...investmentsRoutes,
 
           // Các trang hồ sơ, đổi mật khẩu
           ...profileRoutes,
