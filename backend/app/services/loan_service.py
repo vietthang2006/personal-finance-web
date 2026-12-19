@@ -434,17 +434,61 @@ class LoanService:
         return self._to_loan_read(loan, today, self._get_account_name_map(user.id))
 
     def delete_loan(self, user: User, loan_id: UUID) -> None:
-        loan = self.loan_repo.get_by_id(loan_id, user.id)
-        if loan is None:
-            raise AppError(code="LOAN_NOT_FOUND", status_code=404, message="Loan not found")
-        if self.loan_repo.count_payments(loan.id) > 0:
-            raise AppError(
-                code="LOAN_HAS_PAYMENTS",
-                status_code=409,
-                message="Cannot delete a loan that already has recorded payments",
-            )
-        self.loan_repo.delete(loan)
-        self.db.commit()
+        try:
+            loan = self.loan_repo.get_for_update(loan_id, user.id)
+            if loan is None:
+                raise AppError(code="LOAN_NOT_FOUND", status_code=404, message="Loan not found")
+            if self.loan_repo.count_payments(loan.id) > 0:
+                raise AppError(
+                    code="LOAN_HAS_PAYMENTS",
+                    status_code=409,
+                    message="Cannot delete a loan that already has recorded payments",
+                )
+
+            # Reverse initial disbursement transaction & wallet balance if loan was disbursed via a wallet
+            disbursement_tx = None
+            if loan.disbursement_tx_id is not None:
+                disbursement_tx = self.transaction_repo.get_by_id(
+                    loan.disbursement_tx_id, user.id, for_update=True
+                )
+                if disbursement_tx is not None:
+                    account = self.account_repo.get_for_update(disbursement_tx.account_id, user.id)
+                    if account is not None:
+                        # Borrowing disbursement added (+amount) -> reverse by (-amount)
+                        # Lending disbursement subtracted (-amount) -> reverse by (+amount)
+                        reverse_delta = (
+                            -disbursement_tx.amount
+                            if disbursement_tx.kind == "income"
+                            else disbursement_tx.amount
+                        )
+                        new_bal = self.account_repo.update_balance_atomic(
+                            account.id, user.id, reverse_delta
+                        )
+                        if new_bal is None:
+                            raise AppError(
+                                code="INSUFFICIENT_FUNDS",
+                                status_code=422,
+                                message="Cannot reverse disbursement because wallet balance is insufficient",
+                            )
+                loan.disbursement_tx_id = None
+                self.loan_repo.update(loan)
+
+            self.loan_repo.delete(loan)
+            if disbursement_tx is not None:
+                self.transaction_repo.delete_transaction(disbursement_tx)
+
+            if self.audit_repo is not None:
+                self.audit_repo.log(
+                    action="DELETE_LOAN",
+                    entity_type="loan",
+                    actor_id=user.id,
+                    entity_id=str(loan_id),
+                    changes={"reversed_disbursement": disbursement_tx is not None},
+                )
+            self.db.commit()
+        except AppError:
+            self.db.rollback()
+            raise
 
     def get_schedule(self, user: User, loan_id: UUID) -> LoanScheduleResponse:
         loan = self.loan_repo.get_by_id(loan_id, user.id)

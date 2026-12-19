@@ -238,3 +238,35 @@ def test_record_payment_rejects_overpayment():
             ),
         )
     assert exc.value.code == "OVERPAYMENT"
+
+
+def test_delete_disbursed_loan_reverses_wallet_and_removes_transaction():
+    svc, db, loan_repo, account_repo, _, tx_repo = _make_service()
+    user = _make_user()
+    acc = _make_account(user.id, balance=Decimal("40000000.00"))
+    disb_tx_id = uuid4()
+
+    # Case 1: User mistakenly created a LENDING loan (-10M from wallet) and deletes it -> wallet refunded (+10M)
+    loan = _make_loan(user.id, direction="lending", principal=Decimal("10000000.00"), account_id=acc.id)
+    loan.disbursement_tx_id = disb_tx_id
+    disb_tx = SimpleNamespace(
+        id=disb_tx_id,
+        user_id=user.id,
+        account_id=acc.id,
+        kind="expense",
+        amount=Decimal("10000000.00"),
+        source="loan_principal",
+    )
+    loan_repo.get_for_update.return_value = loan
+    loan_repo.count_payments.return_value = 0
+    tx_repo.get_by_id.return_value = disb_tx
+    account_repo.get_for_update.return_value = acc
+    account_repo.update_balance_atomic.return_value = Decimal("50000000.00")
+
+    svc.delete_loan(user, loan.id)
+
+    account_repo.update_balance_atomic.assert_called_once_with(acc.id, user.id, Decimal("10000000.00"))
+    tx_repo.delete_transaction.assert_called_once_with(disb_tx)
+    loan_repo.delete.assert_called_once_with(loan)
+    db.commit.assert_called_once()
+
