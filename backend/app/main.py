@@ -44,13 +44,6 @@ async def security_headers_middleware(
     return response
 
 
-<<<<<<< HEAD
-def create_app(
-    *,
-    debug: bool | None = None,
-    cors_origins: list[str] | None = None,
-) -> FastAPI:
-=======
 @asynccontextmanager
 async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
     scheduler = None
@@ -66,8 +59,11 @@ async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
             scheduler.shutdown(wait=False)
 
 
-def create_app(*, debug: bool | None = None) -> FastAPI:
->>>>>>> origin/feat/ui-redesign-v5
+def create_app(
+    *,
+    debug: bool | None = None,
+    cors_origins: list[str] | None = None,
+) -> FastAPI:
     is_debug = settings.debug if debug is None else debug
     allow_origins = settings.cors_origins if cors_origins is None else list(cors_origins)
     if any(origin.strip() == "*" for origin in allow_origins):
