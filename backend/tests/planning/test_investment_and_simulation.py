@@ -313,3 +313,149 @@ def test_market_sync_scheduler_registration():
     assert str(job.trigger.timezone) == "Asia/Ho_Chi_Minh"
 
 
+def test_holding_and_portfolio_history_for_all_asset_types():
+    from app.models.investment import MarketPriceHistory
+
+    db = MagicMock()
+    inv_repo = MagicMock()
+    acc_repo = MagicMock()
+    cat_repo = MagicMock()
+    tx_repo = MagicMock()
+    user = _user()
+    now = datetime.now(timezone.utc)
+
+    fpt_cat = _catalog("FPT", "stock", buy=Decimal("132000"), sell=Decimal("132000"))
+    bank_cat = _catalog("TCB_12M", "bank_rate", buy=None, sell=None, rate=Decimal("5.2000"))
+
+    fpt_holding = InvestmentHolding(
+        id=uuid4(),
+        user_id=user.id,
+        catalog_id=fpt_cat.id,
+        asset_type="stock",
+        symbol="FPT",
+        name="CTCP FPT",
+        unit="cp",
+        currency_code="VND",
+        quantity=Decimal("100.0000"),
+        avg_cost=Decimal("120000.00"),
+        manual_price=None,
+        status="active",
+        created_at=now,
+        updated_at=now,
+    )
+    td_holding = InvestmentHolding(
+        id=uuid4(),
+        user_id=user.id,
+        catalog_id=None,
+        asset_type="term_deposit",
+        symbol="TCB_12M",
+        name="Sổ TCB 12T",
+        unit="sổ",
+        currency_code="VND",
+        quantity=Decimal("1.0000"),
+        avg_cost=Decimal("50000000.00"),
+        interest_rate=Decimal("5.2000"),
+        term_months=12,
+        start_date=date(2026, 6, 1),
+        maturity_date=date(2027, 6, 1),
+        status="active",
+        created_at=now,
+        updated_at=now,
+    )
+
+    fpt_hist = [
+        MarketPriceHistory(catalog_id=fpt_cat.id, price_date=date(2026, m, 1), price=Decimal(str(115000 + m * 1500)))
+        for m in range(7, 13)
+    ]
+
+    inv_repo.get_catalog_by_id.side_effect = lambda cid: fpt_cat if cid == fpt_cat.id else None
+    inv_repo.get_catalog_by_symbol.side_effect = lambda s: bank_cat if s.upper() == "TCB_12M" else fpt_cat
+    inv_repo.get_price_history.side_effect = lambda cid, limit_months=12: fpt_hist if cid == fpt_cat.id else []
+    inv_repo.get_holding_by_id.side_effect = lambda hid, uid: fpt_holding if hid == fpt_holding.id else td_holding
+    inv_repo.list_holdings.return_value = [fpt_holding, td_holding]
+    inv_repo.list_market_catalog.return_value = [fpt_cat, bank_cat]
+
+    svc = InvestmentService(db, inv_repo, acc_repo, cat_repo, tx_repo)
+
+    # 1. Per-holding stock chart
+    h_stock = svc.get_holding_history(user, fpt_holding.id, months=6)
+    assert len(h_stock.points) >= 6
+    assert h_stock.points[-1].total_value == Decimal("13200000.00")
+
+    # 2. Per-holding term deposit chart (monotonically non-decreasing accrued value)
+    h_td = svc.get_holding_history(user, td_holding.id, months=6)
+    assert len(h_td.points) >= 2
+    assert h_td.points[-1].total_value >= h_td.points[0].total_value
+
+    # 3. Portfolio aggregated history
+    p_hist = svc.get_portfolio_history(user, months=6)
+    assert len(p_hist.points) == 6
+    assert p_hist.points[-1].total_cost_basis == Decimal("62000000.00")
+    assert p_hist.points[-1].total_value > Decimal("62000000.00")
+
+    # 4. Bank rate reference curve in market history (even with 0 rows in DB)
+    m_bank = svc.get_market_history("TCB_12M", months=12)
+    assert len(m_bank.points) == 12
+    assert m_bank.points[-1].price > m_bank.points[0].price
+
+
+def test_custom_multi_asset_portfolio_simulation_and_estimated_units():
+    from app.models.investment import MarketPriceHistory
+    from app.schemas.investment import CustomAssetAllocation
+
+    inv_repo = MagicMock()
+    inv_svc = MagicMock()
+    acc_repo = MagicMock()
+    loan_repo = MagicMock()
+    user = _user()
+
+    cats = {
+        "FPT": _catalog("FPT", "stock", buy=Decimal("132000"), sell=Decimal("132000")),
+        "VCB": _catalog("VCB", "stock", buy=Decimal("93000"), sell=Decimal("93000")),
+        "NHAN_9999": _catalog("NHAN_9999", "gold", buy=Decimal("8280000"), sell=Decimal("8450000")),
+        "TCB_12M": _catalog("TCB_12M", "bank_rate", buy=None, sell=None, rate=Decimal("5.2000")),
+    }
+    dates = [date(2025 + (i // 12), (i % 12) + 1, 1) for i in range(13)]
+    hist_map = {
+        cats["FPT"].id: [MarketPriceHistory(catalog_id=cats["FPT"].id, price_date=d, price=Decimal(str(110000 + i * 1800))) for i, d in enumerate(dates)],
+        cats["VCB"].id: [MarketPriceHistory(catalog_id=cats["VCB"].id, price_date=d, price=Decimal(str(85000 + i * 700))) for i, d in enumerate(dates)],
+        cats["NHAN_9999"].id: [MarketPriceHistory(catalog_id=cats["NHAN_9999"].id, price_date=d, price=Decimal(str(7500000 + i * 65000))) for i, d in enumerate(dates)],
+    }
+
+    inv_repo.get_catalog_by_symbol.side_effect = lambda s: cats.get(s.upper())
+    inv_repo.get_price_history.side_effect = lambda cid, limit_months=36: hist_map.get(cid, [])
+    inv_svc.get_total_active_portfolio_value.return_value = Decimal("0.00")
+    acc_repo.list_by_user.return_value = [_account(user.id, Decimal("50000000.00"))]
+    loan_repo.list_active_by_user.return_value = []
+
+    sim = SimulationService(inv_repo, inv_svc, acc_repo, loan_repo)
+    resp = sim.simulate(
+        user,
+        SimulationRequest(
+            strategy="custom",
+            custom_allocations=[
+                CustomAssetAllocation(symbol="FPT", weight_pct=35),
+                CustomAssetAllocation(symbol="VCB", weight_pct=20),
+                CustomAssetAllocation(symbol="NHAN_9999", weight_pct=25),
+                CustomAssetAllocation(symbol="TCB_12M", weight_pct=20),
+            ],
+            initial_capital=Decimal("50000000.00"),
+            include_existing_portfolio=False,
+            monthly_dca=Decimal("3000000.00"),
+            years=3,
+            n_simulations=300,
+            random_seed=42,
+        ),
+    )
+    assert len(resp.assumptions) == 4
+    fpt_a = next(a for a in resp.assumptions if a.symbol == "FPT")
+    assert fpt_a.allocated_initial_amount == Decimal("17500000.00")
+    assert fpt_a.estimated_units is not None and fpt_a.estimated_units > Decimal("130")
+    assert resp.weights.equity_pct == 55.0
+    assert resp.weights.gold_pct == 25.0
+    assert resp.weights.savings_pct == 20.0
+    assert resp.final_p10 <= resp.final_p50 <= resp.final_p90
+    assert resp.backtest is not None and resp.backtest.months_tested == 12
+
+
+

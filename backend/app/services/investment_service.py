@@ -22,6 +22,8 @@ from app.schemas.investment import (
     AllocationItem,
     HoldingCreate,
     HoldingDetailRead,
+    HoldingHistoryPoint,
+    HoldingHistoryResponse,
     HoldingRead,
     HoldingUpdate,
     InvestmentTradeRead,
@@ -29,6 +31,8 @@ from app.schemas.investment import (
     MarketCatalogRead,
     MarketHistoryResponse,
     MarketPricePoint,
+    PortfolioHistoryPoint,
+    PortfolioHistoryResponse,
     PortfolioSummaryResponse,
     TradeCreate,
     TradeResponse,
@@ -109,13 +113,221 @@ class InvestmentService:
                 message=f"Market symbol '{symbol}' not found in catalog",
             )
         rows = self.investment_repo.get_price_history(cat.id, limit_months=months)
+        points = [MarketPricePoint(price_date=r.price_date, price=r.price) for r in rows]
+
+        # For bank savings rates without price rows, generate a clean reference growth curve
+        # (100,000,000 VND compounded monthly at annual_rate) so every catalog row has a chart.
+        if not points and cat.asset_class == "bank_rate":
+            annual = float(cat.annual_rate or Decimal("5.0")) / 100.0
+            n_pts = max(6, min(months, 24))
+            today = date.today().replace(day=1)
+            base_val = 100_000_000.0
+            monthly_factor = (1.0 + annual) ** (1.0 / 12.0)
+            for idx in range(n_pts):
+                dt = today - relativedelta(months=(n_pts - 1 - idx))
+                val = base_val * (monthly_factor ** idx)
+                points.append(MarketPricePoint(price_date=dt, price=_qm(Decimal(str(val)))))
+
         return MarketHistoryResponse(
             symbol=cat.symbol,
             name=cat.name,
             asset_class=cat.asset_class,  # type: ignore[arg-type]
-            unit=cat.unit,
-            points=[MarketPricePoint(price_date=r.price_date, price=r.price) for r in rows],
+            unit="VND (mốc 100tr)" if cat.asset_class == "bank_rate" else cat.unit,
+            points=points,
         )
+
+    def _build_holding_series(
+        self,
+        holding: InvestmentHolding,
+        today: date,
+        months: int,
+        catalog_map: dict[UUID, MarketCatalog] | None = None,
+    ) -> list[HoldingHistoryPoint]:
+        cost_basis = _qm(holding.quantity * holding.avg_cost)
+        points: list[HoldingHistoryPoint] = []
+
+        if holding.asset_type == "term_deposit":
+            start_dt = holding.start_date or holding.created_at.date()
+            window_start = max(start_dt, today - relativedelta(months=max(1, months - 1)))
+            cursor = window_start
+            seen_dates: set[date] = set()
+            while cursor < today:
+                accrued = compute_term_deposit_accrued_interest(
+                    cost_basis, holding.interest_rate, start_dt, holding.maturity_date, cursor
+                )
+                val = _qm(cost_basis + accrued)
+                points.append(
+                    HoldingHistoryPoint(
+                        as_of_date=cursor,
+                        unit_price=val,
+                        total_value=val,
+                        cost_basis=cost_basis,
+                        pnl=accrued,
+                    )
+                )
+                seen_dates.add(cursor)
+                cursor = cursor + relativedelta(months=1)
+            if today not in seen_dates:
+                accrued_now = compute_term_deposit_accrued_interest(
+                    cost_basis, holding.interest_rate, start_dt, holding.maturity_date, today
+                )
+                val_now = _qm(cost_basis + accrued_now)
+                points.append(
+                    HoldingHistoryPoint(
+                        as_of_date=today,
+                        unit_price=val_now,
+                        total_value=val_now,
+                        cost_basis=cost_basis,
+                        pnl=accrued_now,
+                    )
+                )
+            return points
+
+        catalog = None
+        if holding.catalog_id is not None:
+            catalog = (
+                catalog_map.get(holding.catalog_id)
+                if catalog_map is not None
+                else self.investment_repo.get_catalog_by_id(holding.catalog_id)
+            )
+
+        if catalog is not None:
+            hist_rows = self.investment_repo.get_price_history(catalog.id, limit_months=months)
+            for row in hist_rows:
+                val = _qm(holding.quantity * row.price)
+                points.append(
+                    HoldingHistoryPoint(
+                        as_of_date=row.price_date,
+                        unit_price=_qm(row.price),
+                        total_value=val,
+                        cost_basis=cost_basis,
+                        pnl=_qm(val - cost_basis),
+                    )
+                )
+            cur_unit, _ = self._resolve_price(holding, catalog)
+            cur_val = _qm(holding.quantity * cur_unit)
+            if not points or points[-1].as_of_date < today:
+                points.append(
+                    HoldingHistoryPoint(
+                        as_of_date=today,
+                        unit_price=cur_unit,
+                        total_value=cur_val,
+                        cost_basis=cost_basis,
+                        pnl=_qm(cur_val - cost_basis),
+                    )
+                )
+            else:
+                points[-1] = HoldingHistoryPoint(
+                    as_of_date=today,
+                    unit_price=cur_unit,
+                    total_value=cur_val,
+                    cost_basis=cost_basis,
+                    pnl=_qm(cur_val - cost_basis),
+                )
+            return points
+
+        # Custom unlinked holding: build series from recorded trades + current price
+        trades = list(reversed(self.investment_repo.list_trades_by_holding(holding.id)))
+        by_date: dict[date, Decimal] = {}
+        for tr in trades:
+            if tr.unit_price > 0:
+                by_date[tr.trade_date] = _qm(tr.unit_price)
+        cur_unit = _qm(holding.manual_price if holding.manual_price is not None else holding.avg_cost)
+        by_date[today] = cur_unit
+        if len(by_date) == 1:
+            anchor = min(today - relativedelta(months=1), holding.created_at.date())
+            if anchor < today:
+                by_date[anchor] = _qm(holding.avg_cost)
+
+        for dt in sorted(by_date.keys()):
+            up = by_date[dt]
+            val = _qm(holding.quantity * up)
+            points.append(
+                HoldingHistoryPoint(
+                    as_of_date=dt,
+                    unit_price=up,
+                    total_value=val,
+                    cost_basis=cost_basis,
+                    pnl=_qm(val - cost_basis),
+                )
+            )
+        return points
+
+    def get_holding_history(
+        self, user: User, holding_id: UUID, months: int = 12
+    ) -> HoldingHistoryResponse:
+        today = get_user_today(getattr(user, "timezone", None))
+        holding = self.investment_repo.get_holding_by_id(holding_id, user.id)
+        if holding is None:
+            raise AppError(code="HOLDING_NOT_FOUND", status_code=404, message="Investment holding not found")
+        points = self._build_holding_series(holding, today, months=months)
+        return HoldingHistoryResponse(
+            holding_id=holding.id,
+            symbol=holding.symbol,
+            name=holding.name,
+            asset_type=holding.asset_type,  # type: ignore[arg-type]
+            unit=holding.unit,
+            currency_code=holding.currency_code,
+            points=points,
+        )
+
+    def get_portfolio_history(self, user: User, months: int = 12) -> PortfolioHistoryResponse:
+        today = get_user_today(getattr(user, "timezone", None))
+        base_currency = (getattr(user, "default_currency", None) or "VND").upper()
+        holdings = self.investment_repo.list_holdings(user.id, status="active")
+        if not holdings:
+            return PortfolioHistoryResponse(currency=base_currency, months=months, points=[])
+
+        cat_map = {c.id: c for c in self.investment_repo.list_market_catalog()}
+        # Build aligned monthly grid ending at today
+        month_grid = [
+            (today.replace(day=1) - relativedelta(months=(months - 1 - i)))
+            for i in range(months)
+        ]
+        if month_grid[-1] < today:
+            month_grid[-1] = today
+
+        per_holding_series = [
+            self._build_holding_series(h, today, months=months, catalog_map=cat_map)
+            for h in holdings
+        ]
+
+        points: list[PortfolioHistoryPoint] = []
+        for target_dt in month_grid:
+            total_val = Decimal("0.00")
+            total_cost = Decimal("0.00")
+            for h, series in zip(holdings, per_holding_series):
+                if not series:
+                    continue
+                # Pick latest known point <= target_dt, else earliest available point
+                chosen = series[0]
+                for pt in series:
+                    if pt.as_of_date <= target_dt:
+                        chosen = pt
+                    else:
+                        break
+                total_val += chosen.total_value
+                total_cost += chosen.cost_basis
+
+            total_val = _qm(total_val)
+            total_cost = _qm(total_cost)
+            pnl = _qm(total_val - total_cost)
+            pnl_pct = (
+                float((pnl * Decimal("100") / total_cost).quantize(Decimal("0.01")))
+                if total_cost > 0
+                else 0.0
+            )
+            points.append(
+                PortfolioHistoryPoint(
+                    as_of_date=target_dt,
+                    total_value=total_val,
+                    total_cost_basis=total_cost,
+                    unrealized_pnl=pnl,
+                    unrealized_pnl_pct=pnl_pct,
+                )
+            )
+
+        return PortfolioHistoryResponse(currency=base_currency, months=months, points=points)
 
     def update_market_catalog_item(
         self, symbol: str, data: MarketCatalogAdminUpdate

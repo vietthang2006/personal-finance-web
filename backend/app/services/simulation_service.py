@@ -81,85 +81,58 @@ def calibrate_mu_sigma_from_prices(prices: list[float]) -> tuple[float, float] |
     return mu_ann, sigma_ann
 
 
-def run_monte_carlo_gbm(
+def run_monte_carlo_gbm_multi(
     *,
     initial_capital: float,
     monthly_dca: float,
     months: int,
-    weights: tuple[float, float, float],  # (savings, gold, equity) summing to 1.0
-    mus: tuple[float, float, float],
-    sigmas: tuple[float, float, float],
+    weights: list[float],
+    mus: list[float],
+    sigmas: list[float],
     savings_rate_annual: float,
     annual_rebalance: bool,
     n_simulations: int,
     seed: int | None,
 ) -> dict:
-    """
-    Runs Monte Carlo simulation using Geometric Brownian Motion (GBM) with monthly DCA
-    and optional annual rebalancing back to target weights.
-    Returns per-month P10/P50/P90 arrays, savings benchmark array, median max drawdown,
-    and win rate vs 100% bank term deposit benchmark.
-    """
+    """N-asset Monte Carlo GBM simulator with monthly DCA & optional annual rebalancing."""
     rng = random.Random(seed)
     dt = 1.0 / 12.0
     sqrt_dt = math.sqrt(dt)
-    w_s, w_g, w_e = weights
-    mu_s, mu_g, mu_e = mus
-    sg_s, sg_g, sg_e = sigmas
+    k = len(weights)
 
-    drift_s = (mu_s - 0.5 * sg_s * sg_s) * dt
-    drift_g = (mu_g - 0.5 * sg_g * sg_g) * dt
-    drift_e = (mu_e - 0.5 * sg_e * sg_e) * dt
-    vol_s = sg_s * sqrt_dt
-    vol_g = sg_g * sqrt_dt
-    vol_e = sg_e * sqrt_dt
-
+    drifts = [(mus[i] - 0.5 * sigmas[i] * sigmas[i]) * dt for i in range(k)]
+    vols = [sigmas[i] * sqrt_dt for i in range(k)]
     monthly_savings_factor = (1.0 + savings_rate_annual) ** dt
 
-    # Compute deterministic contributed capital & 100% savings benchmark curve
     contributed = [initial_capital]
     savings_bench = [initial_capital]
-    for m in range(1, months + 1):
+    for _ in range(1, months + 1):
         contributed.append(contributed[-1] + monthly_dca)
         savings_bench.append(savings_bench[-1] * monthly_savings_factor + monthly_dca)
 
-    # Store cross-section of portfolio values per month
     month_samples: list[list[float]] = [[] for _ in range(months + 1)]
     drawdowns: list[float] = []
     beat_savings = 0
     beat_cash = 0
 
     for _ in range(n_simulations):
-        b_s = initial_capital * w_s
-        b_g = initial_capital * w_g
-        b_e = initial_capital * w_e
+        buckets = [initial_capital * weights[i] for i in range(k)]
         total = initial_capital
         peak = total
         path_max_dd = 0.0
         month_samples[0].append(total)
 
         for m in range(1, months + 1):
-            z_s = rng.gauss(0.0, 1.0)
-            z_g = rng.gauss(0.0, 1.0)
-            z_e = rng.gauss(0.0, 1.0)
+            for i in range(k):
+                z = rng.gauss(0.0, 1.0)
+                buckets[i] *= math.exp(drifts[i] + vols[i] * z)
+                if monthly_dca > 0:
+                    buckets[i] += monthly_dca * weights[i]
 
-            b_s *= math.exp(drift_s + vol_s * z_s)
-            b_g *= math.exp(drift_g + vol_g * z_g)
-            b_e *= math.exp(drift_e + vol_e * z_e)
+            total = sum(buckets)
 
-            # Monthly DCA allocated by target weights
-            if monthly_dca > 0:
-                b_s += monthly_dca * w_s
-                b_g += monthly_dca * w_g
-                b_e += monthly_dca * w_e
-
-            total = b_s + b_g + b_e
-
-            # Optional annual rebalancing back to target risk mix
             if annual_rebalance and m % 12 == 0 and m < months and total > 0:
-                b_s = total * w_s
-                b_g = total * w_g
-                b_e = total * w_e
+                buckets = [total * weights[i] for i in range(k)]
 
             if total > peak:
                 peak = total
@@ -186,18 +159,140 @@ def run_monte_carlo_gbm(
         p90_curve.append(_percentile(samples, 90.0))
 
     drawdowns.sort()
-    median_dd = round(_percentile(drawdowns, 50.0), 2)
-
     return {
         "contributed": contributed,
         "savings_benchmark": savings_bench,
         "p10": p10_curve,
         "p50": p50_curve,
         "p90": p90_curve,
-        "median_max_drawdown_pct": median_dd,
+        "median_max_drawdown_pct": round(_percentile(drawdowns, 50.0), 2),
         "win_rate_vs_savings_pct": round(beat_savings * 100.0 / n_simulations, 1),
         "win_rate_vs_cash_pct": round(beat_cash * 100.0 / n_simulations, 1),
     }
+
+
+def run_monte_carlo_gbm(
+    *,
+    initial_capital: float,
+    monthly_dca: float,
+    months: int,
+    weights: tuple[float, float, float],  # (savings, gold, equity) summing to 1.0
+    mus: tuple[float, float, float],
+    sigmas: tuple[float, float, float],
+    savings_rate_annual: float,
+    annual_rebalance: bool,
+    n_simulations: int,
+    seed: int | None,
+) -> dict:
+    """3-bucket convenience wrapper around run_monte_carlo_gbm_multi."""
+    return run_monte_carlo_gbm_multi(
+        initial_capital=initial_capital,
+        monthly_dca=monthly_dca,
+        months=months,
+        weights=list(weights),
+        mus=list(mus),
+        sigmas=list(sigmas),
+        savings_rate_annual=savings_rate_annual,
+        annual_rebalance=annual_rebalance,
+        n_simulations=n_simulations,
+        seed=seed,
+    )
+
+
+def run_historical_backtest_multi(
+    *,
+    asset_specs: list[dict],  # [{"weight": float, "bucket": str, "rate_annual": float, "series": list[(date, float)]}]
+    savings_rate_annual: float,
+    initial_capital: float,
+    monthly_dca: float,
+    annual_rebalance: bool,
+) -> HistoricalBacktestResult | None:
+    """Backtests an N-asset portfolio (mixing bank rates + price-series assets) on aligned VN history."""
+    series_maps: list[dict[date, float] | None] = []
+    common_dates: set[date] | None = None
+    for spec in asset_specs:
+        s = spec.get("series") or []
+        if s:
+            dmap = dict(s)
+            series_maps.append(dmap)
+            common_dates = set(dmap.keys()) if common_dates is None else (common_dates & set(dmap.keys()))
+        else:
+            series_maps.append(None)
+
+    if not common_dates or len(common_dates) < 3:
+        return None
+
+    dates_sorted = sorted(common_dates)
+    k = len(asset_specs)
+    weights = [s["weight"] for s in asset_specs]
+    monthly_sav_bench = (1.0 + savings_rate_annual) ** (1.0 / 12.0)
+
+    buckets = [initial_capital * w for w in weights]
+    sav_only = initial_capital
+    contributed = initial_capital
+
+    points: list[BacktestPoint] = [
+        BacktestPoint(
+            price_date=dates_sorted[0],
+            contributed_capital=_qm(contributed),
+            portfolio_value=_qm(initial_capital),
+            savings_value=_qm(sav_only),
+        )
+    ]
+    values = [initial_capital]
+
+    for idx in range(1, len(dates_sorted)):
+        prev_d, curr_d = dates_sorted[idx - 1], dates_sorted[idx]
+        for i in range(k):
+            dmap = series_maps[i]
+            if dmap is not None:
+                buckets[i] *= dmap[curr_d] / dmap[prev_d]
+            else:
+                r_m = (1.0 + asset_specs[i]["rate_annual"]) ** (1.0 / 12.0)
+                buckets[i] *= r_m
+            if monthly_dca > 0:
+                buckets[i] += monthly_dca * weights[i]
+
+        sav_only = sav_only * monthly_sav_bench + monthly_dca
+        if monthly_dca > 0:
+            contributed += monthly_dca
+
+        total = sum(buckets)
+        if annual_rebalance and idx % 12 == 0 and idx < len(dates_sorted) - 1 and total > 0:
+            buckets = [total * w for w in weights]
+
+        values.append(total)
+        points.append(
+            BacktestPoint(
+                price_date=curr_d,
+                contributed_capital=_qm(contributed),
+                portfolio_value=_qm(total),
+                savings_value=_qm(sav_only),
+            )
+        )
+
+    final_val = values[-1]
+    ret_amt = final_val - contributed
+    ret_pct = (ret_amt / contributed * 100.0) if contributed > 0 else 0.0
+    years_tested = (len(dates_sorted) - 1) / 12.0
+    cagr = (
+        ((final_val / contributed) ** (1.0 / years_tested) - 1.0) * 100.0
+        if contributed > 0 and final_val > 0 and years_tested > 0
+        else 0.0
+    )
+
+    return HistoricalBacktestResult(
+        months_tested=len(dates_sorted) - 1,
+        start_date=dates_sorted[0],
+        end_date=dates_sorted[-1],
+        contributed_capital=_qm(contributed),
+        final_value=_qm(final_val),
+        total_return_amount=_qm(ret_amt),
+        total_return_pct=round(ret_pct, 2),
+        cagr_pct=round(cagr, 2),
+        max_drawdown_pct=_max_drawdown_pct(values),
+        points=points,
+    )
 
 
 def run_historical_backtest(
@@ -358,7 +453,7 @@ class SimulationService:
         weights_obj = (
             req.weights
             if req.strategy == "custom" and req.weights is not None
-            else PRESET_WEIGHTS[req.strategy]
+            else PRESET_WEIGHTS.get(req.strategy, PRESET_WEIGHTS["balanced"])
         )
         w_tuple = (
             weights_obj.savings_pct / 100.0,
@@ -399,52 +494,135 @@ class SimulationService:
         initial_invest_base = base_portfolio_for_sim + float(req.initial_capital)
         monthly_dca_f = float(req.monthly_dca)
 
-        # Calibrate asset parameters from VN market history
-        mu_s, sg_s, src_s, _ = self._resolve_bucket_params(
+        # Resolve either custom N-asset portfolio or 3-bucket preset portfolio
+        mu_bench_sav, _, _, _ = self._resolve_bucket_params(
             req.savings_symbol, "savings", 0.052, 0.005, override_rate=req.savings_rate_override
         )
-        mu_g, sg_g, src_g, gold_hist = self._resolve_bucket_params(
-            req.gold_symbol, "gold", 0.09, 0.14
-        )
-        mu_e, sg_e, src_e, eq_hist = self._resolve_bucket_params(
-            req.equity_symbol, "equity", 0.125, 0.21
-        )
 
-        assumptions = [
-            AssetAssumption(
-                bucket="savings",
-                symbol=req.savings_symbol,
-                weight_pct=weights_obj.savings_pct,
-                expected_return_annual_pct=round(mu_s * 100.0, 2),
-                volatility_annual_pct=round(sg_s * 100.0, 2),
-                calibration_source=src_s,  # type: ignore[arg-type]
-            ),
-            AssetAssumption(
-                bucket="gold",
-                symbol=req.gold_symbol,
-                weight_pct=weights_obj.gold_pct,
-                expected_return_annual_pct=round(mu_g * 100.0, 2),
-                volatility_annual_pct=round(sg_g * 100.0, 2),
-                calibration_source=src_g,  # type: ignore[arg-type]
-            ),
-            AssetAssumption(
-                bucket="equity",
-                symbol=req.equity_symbol,
-                weight_pct=weights_obj.equity_pct,
-                expected_return_annual_pct=round(mu_e * 100.0, 2),
-                volatility_annual_pct=round(sg_e * 100.0, 2),
-                calibration_source=src_e,  # type: ignore[arg-type]
-            ),
-        ]
+        assumptions: list[AssetAssumption] = []
+        sim_weights: list[float] = []
+        sim_mus: list[float] = []
+        sim_sigmas: list[float] = []
+        backtest_specs: list[dict] = []
 
-        mc = run_monte_carlo_gbm(
+        if req.custom_allocations is not None:
+            bucket_totals = {"savings": 0.0, "gold": 0.0, "equity": 0.0}
+            for item in req.custom_allocations:
+                cat = self.investment_repo.get_catalog_by_symbol(item.symbol)
+                if cat is not None:
+                    if cat.asset_class == "bank_rate":
+                        bucket = "savings"
+                    elif cat.asset_class == "gold":
+                        bucket = "gold"
+                    else:
+                        bucket = "equity"
+                else:
+                    bucket = "equity"
+
+                default_mu = 0.052 if bucket == "savings" else (0.09 if bucket == "gold" else 0.125)
+                default_sg = 0.005 if bucket == "savings" else (0.14 if bucket == "gold" else 0.21)
+                mu_i, sg_i, src_i, series_i = self._resolve_bucket_params(
+                    item.symbol,
+                    bucket,
+                    default_mu,
+                    default_sg,
+                    override_rate=req.savings_rate_override if bucket == "savings" else None,
+                )
+                w_frac = item.weight_pct / 100.0
+                bucket_totals[bucket] += item.weight_pct
+                sim_weights.append(w_frac)
+                sim_mus.append(mu_i)
+                sim_sigmas.append(sg_i)
+                backtest_specs.append(
+                    {"weight": w_frac, "bucket": bucket, "rate_annual": mu_i, "series": series_i}
+                )
+
+                alloc_amt = _qm(initial_invest_base * w_frac)
+                unit_p = (
+                    _qm(cat.sell_price or cat.buy_price)
+                    if cat is not None and (cat.sell_price or cat.buy_price)
+                    else None
+                )
+                est_units = (
+                    (alloc_amt / unit_p).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                    if unit_p is not None and unit_p > 0
+                    else None
+                )
+                assumptions.append(
+                    AssetAssumption(
+                        bucket=bucket,  # type: ignore[arg-type]
+                        symbol=item.symbol,
+                        name=cat.name if cat is not None else item.symbol,
+                        unit=cat.unit if cat is not None else None,
+                        current_unit_price=unit_p,
+                        allocated_initial_amount=alloc_amt,
+                        estimated_units=est_units,
+                        weight_pct=round(item.weight_pct, 2),
+                        expected_return_annual_pct=round(mu_i * 100.0, 2),
+                        volatility_annual_pct=round(sg_i * 100.0, 2),
+                        calibration_source=src_i,  # type: ignore[arg-type]
+                    )
+                )
+
+            weights_obj = AllocationWeights(
+                savings_pct=round(bucket_totals["savings"], 2),
+                gold_pct=round(bucket_totals["gold"], 2),
+                equity_pct=round(100.0 - round(bucket_totals["savings"], 2) - round(bucket_totals["gold"], 2), 2),
+            )
+        else:
+            # 3-bucket preset / custom weights mode
+            triplets = [
+                ("savings", req.savings_symbol, weights_obj.savings_pct, 0.052, 0.005, req.savings_rate_override),
+                ("gold", req.gold_symbol, weights_obj.gold_pct, 0.09, 0.14, None),
+                ("equity", req.equity_symbol, weights_obj.equity_pct, 0.125, 0.21, None),
+            ]
+            for bucket, sym, w_pct, def_mu, def_sg, ov_rate in triplets:
+                cat = self.investment_repo.get_catalog_by_symbol(sym)
+                mu_i, sg_i, src_i, series_i = self._resolve_bucket_params(
+                    sym, bucket, def_mu, def_sg, override_rate=ov_rate
+                )
+                w_frac = w_pct / 100.0
+                sim_weights.append(w_frac)
+                sim_mus.append(mu_i)
+                sim_sigmas.append(sg_i)
+                backtest_specs.append(
+                    {"weight": w_frac, "bucket": bucket, "rate_annual": mu_i, "series": series_i}
+                )
+                alloc_amt = _qm(initial_invest_base * w_frac)
+                unit_p = (
+                    _qm(cat.sell_price or cat.buy_price)
+                    if cat is not None and (cat.sell_price or cat.buy_price)
+                    else None
+                )
+                est_units = (
+                    (alloc_amt / unit_p).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                    if unit_p is not None and unit_p > 0
+                    else None
+                )
+                assumptions.append(
+                    AssetAssumption(
+                        bucket=bucket,  # type: ignore[arg-type]
+                        symbol=sym,
+                        name=cat.name if cat is not None else sym,
+                        unit=cat.unit if cat is not None else None,
+                        current_unit_price=unit_p,
+                        allocated_initial_amount=alloc_amt,
+                        estimated_units=est_units,
+                        weight_pct=w_pct,
+                        expected_return_annual_pct=round(mu_i * 100.0, 2),
+                        volatility_annual_pct=round(sg_i * 100.0, 2),
+                        calibration_source=src_i,  # type: ignore[arg-type]
+                    )
+                )
+
+        mc = run_monte_carlo_gbm_multi(
             initial_capital=initial_invest_base,
             monthly_dca=monthly_dca_f,
             months=months,
-            weights=w_tuple,
-            mus=(mu_s, mu_g, mu_e),
-            sigmas=(sg_s, sg_g, sg_e),
-            savings_rate_annual=mu_s,
+            weights=sim_weights,
+            mus=sim_mus,
+            sigmas=sim_sigmas,
+            savings_rate_annual=mu_bench_sav,
             annual_rebalance=req.annual_rebalance,
             n_simulations=req.n_simulations,
             seed=req.random_seed,
@@ -509,13 +687,11 @@ class SimulationService:
             else 0.0
         )
 
-        # Backtest on real aligned historical VN market prices
+        # Backtest on real aligned historical VN market prices (supports N custom assets)
         backtest_init = initial_invest_base if initial_invest_base > 0 else 50_000_000.0
-        backtest = run_historical_backtest(
-            gold_series=gold_hist,
-            equity_series=eq_hist,
-            savings_rate_annual=mu_s,
-            weights=w_tuple,
+        backtest = run_historical_backtest_multi(
+            asset_specs=backtest_specs,
+            savings_rate_annual=mu_bench_sav,
             initial_capital=backtest_init,
             monthly_dca=monthly_dca_f,
             annual_rebalance=req.annual_rebalance,

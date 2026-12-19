@@ -9,6 +9,7 @@ from app.schemas.investment import (
     AssetType,
     HoldingCreate,
     HoldingDetailRead,
+    HoldingHistoryResponse,
     HoldingRead,
     HoldingStatus,
     HoldingUpdate,
@@ -16,6 +17,7 @@ from app.schemas.investment import (
     MarketCatalogRead,
     MarketHistoryResponse,
     MarketSyncResult,
+    PortfolioHistoryResponse,
     PortfolioSummaryResponse,
     SimulationRequest,
     SimulationResponse,
@@ -80,6 +82,15 @@ def get_portfolio_summary(
     return service.get_summary(user)
 
 
+@router.get("/history", response_model=PortfolioHistoryResponse)
+def get_portfolio_history(
+    user: CurrentUser,
+    service: InvestmentServiceDep,
+    months: int = Query(default=12, ge=3, le=36),
+) -> PortfolioHistoryResponse:
+    return service.get_portfolio_history(user, months=months)
+
+
 @router.get("/holdings", response_model=list[HoldingRead])
 def list_holdings(
     user: CurrentUser,
@@ -106,6 +117,16 @@ def get_holding(
     service: InvestmentServiceDep,
 ) -> HoldingDetailRead:
     return service.get_holding_detail(user, holding_id)
+
+
+@router.get("/holdings/{holding_id}/history", response_model=HoldingHistoryResponse)
+def get_holding_history(
+    holding_id: UUID,
+    user: CurrentUser,
+    service: InvestmentServiceDep,
+    months: int = Query(default=12, ge=3, le=36),
+) -> HoldingHistoryResponse:
+    return service.get_holding_history(user, holding_id, months=months)
 
 
 @router.patch("/holdings/{holding_id}", response_model=HoldingRead)

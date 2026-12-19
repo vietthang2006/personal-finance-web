@@ -48,6 +48,38 @@ class MarketHistoryResponse(BaseModel):
     points: list[MarketPricePoint]
 
 
+class PortfolioHistoryPoint(BaseModel):
+    as_of_date: date
+    total_value: Decimal
+    total_cost_basis: Decimal
+    unrealized_pnl: Decimal
+    unrealized_pnl_pct: float
+
+
+class PortfolioHistoryResponse(BaseModel):
+    currency: str
+    months: int
+    points: list[PortfolioHistoryPoint]
+
+
+class HoldingHistoryPoint(BaseModel):
+    as_of_date: date
+    unit_price: Decimal
+    total_value: Decimal
+    cost_basis: Decimal
+    pnl: Decimal
+
+
+class HoldingHistoryResponse(BaseModel):
+    holding_id: UUID
+    symbol: str | None = None
+    name: str
+    asset_type: AssetType
+    unit: str
+    currency_code: str
+    points: list[HoldingHistoryPoint]
+
+
 class MarketSyncResult(BaseModel):
     updated_symbols: list[str]
     updated_count: int
@@ -220,9 +252,15 @@ class AllocationWeights(BaseModel):
         return self
 
 
+class CustomAssetAllocation(BaseModel):
+    symbol: str = Field(min_length=1, max_length=30)
+    weight_pct: float = Field(gt=0, le=100)
+
+
 class SimulationRequest(BaseModel):
     strategy: StrategyPreset = "balanced"
     weights: AllocationWeights | None = None
+    custom_allocations: list[CustomAssetAllocation] | None = Field(default=None, min_length=1, max_length=12)
     initial_capital: Decimal = Field(default=Decimal("0"), ge=0, max_digits=18, decimal_places=2)
     include_existing_portfolio: bool = True
     monthly_dca: Decimal = Field(default=Decimal("0"), ge=0, max_digits=18, decimal_places=2)
@@ -231,7 +269,7 @@ class SimulationRequest(BaseModel):
     n_simulations: int = Field(default=1000, ge=100, le=2000)
     random_seed: int | None = Field(default=42)
     target_net_worth: Decimal | None = Field(default=None, gt=0, max_digits=18, decimal_places=2)
-    # Optional overrides for reference symbols (defaults: VCB_12M / TCB_12M, NHAN_9999, E1VFVN30)
+    # Optional overrides for 3-bucket preset symbols (defaults: TCB_12M, NHAN_9999, E1VFVN30)
     savings_symbol: str = "TCB_12M"
     gold_symbol: str = "NHAN_9999"
     equity_symbol: str = "E1VFVN30"
@@ -239,8 +277,20 @@ class SimulationRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_custom(self) -> "SimulationRequest":
+        if self.custom_allocations is not None:
+            total = sum(a.weight_pct for a in self.custom_allocations)
+            if abs(total - 100.0) > 0.01:
+                raise ValueError(f"custom_allocations weights must sum to 100% (got {total:.2f}%)")
+            seen: set[str] = set()
+            for item in self.custom_allocations:
+                sym = item.symbol.strip().upper()
+                if sym in seen:
+                    raise ValueError(f"Duplicate symbol '{sym}' in custom_allocations")
+                seen.add(sym)
+                item.symbol = sym
+            return self
         if self.strategy == "custom" and self.weights is None:
-            raise ValueError("weights is required when strategy is 'custom'")
+            raise ValueError("weights or custom_allocations is required when strategy is 'custom'")
         return self
 
 
@@ -262,6 +312,11 @@ class SimulationPercentilePoint(BaseModel):
 class AssetAssumption(BaseModel):
     bucket: Literal["savings", "gold", "equity"]
     symbol: str
+    name: str | None = None
+    unit: str | None = None
+    current_unit_price: Decimal | None = None
+    allocated_initial_amount: Decimal | None = None
+    estimated_units: Decimal | None = None
     weight_pct: float
     expected_return_annual_pct: float
     volatility_annual_pct: float
