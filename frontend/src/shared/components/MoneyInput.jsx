@@ -227,8 +227,13 @@ const MoneyInput = forwardRef(function MoneyInput(
                 onClick={() => handleAppendZeros(btn.zeros)}
                 title={
                   isEn
-                    ? `Append ${btn.label} (${btn.zeros === "000" ? "or press K" : btn.zeros === "000000" ? "or press M" : "click"})`
-                    : `Thêm nhanh ${btn.label} (${btn.zeros === "000" ? "hoặc bấm phím K" : btn.zeros === "000000" ? "hoặc bấm phím M" : "nhấn để thêm"})`
+                    ? `Multiply/append ${btn.label} zeros (${btn.zeros === "000" ? "shortcut: K" : btn.zeros === "000000" ? "shortcut: M" : "click"})`
+                    : `Thêm nhanh ${btn.zeros.length} số 0 (nhân nhanh${btn.zeros === "000" ? " · phím K" : btn.zeros === "000000" ? " · phím M" : ""})`
+                }
+                aria-label={
+                  isEn
+                    ? `Add ${btn.zeros.length} zeros`
+                    : `Thêm ${btn.zeros.length} số 0`
                 }
                 className={[
                   "cursor-pointer rounded-[7px] border font-mono font-semibold tabular-nums transition-all duration-100 active:scale-95",

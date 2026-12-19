@@ -197,8 +197,15 @@ export default function ReportHeader({
           <input
             id="rep-from"
             type="date"
+            max={toDate || undefined}
             value={fromDate}
-            onChange={(e) => onDateChange("from_date", e.target.value)}
+            onChange={(e) => {
+              const nextFrom = e.target.value;
+              onDateChange("from_date", nextFrom);
+              if (nextFrom && toDate && nextFrom > toDate) {
+                onDateChange("to_date", nextFrom);
+              }
+            }}
             className="h-8 rounded-[8px] border border-border bg-surface-2 px-2.5 text-xs text-ink-primary tabular-nums focus:border-border-focus focus:bg-surface-1 focus:outline-none"
           />
           <span className="text-ink-muted">→</span>
@@ -208,8 +215,15 @@ export default function ReportHeader({
           <input
             id="rep-to"
             type="date"
+            min={fromDate || undefined}
             value={toDate}
-            onChange={(e) => onDateChange("to_date", e.target.value)}
+            onChange={(e) => {
+              const nextTo = e.target.value;
+              onDateChange("to_date", nextTo);
+              if (nextTo && fromDate && nextTo < fromDate) {
+                onDateChange("from_date", nextTo);
+              }
+            }}
             className="h-8 rounded-[8px] border border-border bg-surface-2 px-2.5 text-xs text-ink-primary tabular-nums focus:border-border-focus focus:bg-surface-1 focus:outline-none"
           />
         </div>

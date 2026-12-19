@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 /**
@@ -33,7 +34,7 @@ export default function Drawer({
 
   const isBottom = side === "bottom";
 
-  return (
+  return createPortal(
     <div
       className={[
         "fixed inset-0 z-50 flex bg-overlay backdrop-blur-md",
@@ -83,6 +84,7 @@ export default function Drawer({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

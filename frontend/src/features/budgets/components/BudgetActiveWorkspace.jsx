@@ -248,10 +248,14 @@ function BudgetCategoryRow({
             />
           </div>
           <div className="w-28">
-            <label className="block text-xs font-medium text-ink-secondary">
+            <label
+              htmlFor={`budget-warn-edit-${item.category_id}`}
+              className="block text-xs font-medium text-ink-secondary"
+            >
               {isEn ? "Alert (%)" : "Cảnh báo (%)"}
             </label>
             <input
+              id={`budget-warn-edit-${item.category_id}`}
               type="number"
               min="1"
               max="100"
@@ -601,10 +605,14 @@ export default function BudgetActiveWorkspace({
                       </div>
 
                       <div className="sm:col-span-2">
-                        <label className="mb-1.5 block text-xs font-medium text-ink-secondary">
+                        <label
+                          htmlFor="budget-new-warn-percent"
+                          className="mb-1.5 block text-xs font-medium text-ink-secondary"
+                        >
                           {isEn ? "Alert (%)" : "Cảnh báo (%)"}
                         </label>
                         <input
+                          id="budget-new-warn-percent"
                           type="number"
                           min="1"
                           max="100"

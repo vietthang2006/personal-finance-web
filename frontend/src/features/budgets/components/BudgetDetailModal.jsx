@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AlertTriangle, Bell, Check, Plus, XCircle } from "lucide-react";
 import { useCategories } from "@/features/transactions";
 import {
@@ -192,10 +192,14 @@ function CategoryProgressRow({
             />
           </div>
           <div className="w-28">
-            <label className="block text-xs font-medium text-ink-secondary">
+            <label
+              htmlFor={`budget-detail-warn-${item.category_id}`}
+              className="block text-xs font-medium text-ink-secondary"
+            >
               {isEn ? "Alert (%)" : "Cảnh báo (%)"}
             </label>
             <input
+              id={`budget-detail-warn-${item.category_id}`}
               type="number"
               min="1"
               max="100"

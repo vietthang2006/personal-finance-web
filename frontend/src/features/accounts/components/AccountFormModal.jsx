@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Button, FormError, Input, Modal, MoneyInput, Select } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { ACCOUNT_KINDS, SUPPORTED_CURRENCIES } from "../constants";
@@ -263,13 +263,18 @@ export default function AccountFormModal({
         />
 
         <MoneyInput
-          label={isEn ? "Opening balance *" : "Số dư ban đầu *"}
+          label={isEn ? "Opening balance" : "Số dư ban đầu"}
           name="opening_balance"
           currency={form.currency_code || defaultCurrency}
           allowNegative={isCreditCard}
           value={form.opening_balance}
           onChange={onChange}
           error={fieldErrors.opening_balance}
+          hint={
+            isEn
+              ? "Leave blank or 0 if starting with zero balance"
+              : "Để trống hoặc 0 nếu bắt đầu từ 0 ₫"
+          }
         />
 
         {isEdit && (

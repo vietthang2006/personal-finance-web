@@ -178,12 +178,30 @@ export default function MarketCatalogTab({
                         {item.asset_class === "bank_rate"
                           ? `${item.annual_rate ?? 0}%/${isEn ? "yr" : "năm"}`
                           : item.buy_price
-                            ? formatMoney(item.buy_price, item.currency_code)
+                            ? (
+                                <>
+                                  {formatMoney(item.buy_price, item.currency_code)}
+                                  {item.unit && (
+                                    <span className="ml-0.5 text-[10.5px] font-normal text-ink-muted">
+                                      /{item.unit}
+                                    </span>
+                                  )}
+                                </>
+                              )
                             : "—"}
                       </td>
                       <td className="px-4 py-2.5 text-right text-ink-secondary">
                         {item.sell_price
-                          ? formatMoney(item.sell_price, item.currency_code)
+                          ? (
+                              <>
+                                {formatMoney(item.sell_price, item.currency_code)}
+                                {item.unit && (
+                                  <span className="ml-0.5 text-[10.5px] font-normal text-ink-muted">
+                                    /{item.unit}
+                                  </span>
+                                )}
+                              </>
+                            )
                           : "—"}
                       </td>
                       <td className="hidden px-4 py-2.5 text-right font-technical text-[11px] text-ink-muted lg:table-cell">

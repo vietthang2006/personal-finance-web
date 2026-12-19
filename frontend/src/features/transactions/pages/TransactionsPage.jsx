@@ -467,10 +467,16 @@ export default function TransactionsPage() {
                 <input
                   id="f-tx-start"
                   type="date"
+                  max={filters.to_date || undefined}
                   value={filters.from_date}
-                  onChange={(e) =>
-                    setFilters({ from_date: e.target.value, page: "1" })
-                  }
+                  onChange={(e) => {
+                    const nextFrom = e.target.value;
+                    if (nextFrom && filters.to_date && nextFrom > filters.to_date) {
+                      setFilters({ from_date: nextFrom, to_date: nextFrom, page: "1" });
+                    } else {
+                      setFilters({ from_date: nextFrom, page: "1" });
+                    }
+                  }}
                   className="h-9 rounded-[10px] border border-border bg-surface-2 px-3.5 text-xs text-ink-primary transition-colors hover:border-border-strong focus:border-border-focus focus:bg-surface-1 focus:outline-none focus:ring-2 focus:ring-brand/20"
                 />
               </div>
@@ -485,10 +491,16 @@ export default function TransactionsPage() {
                 <input
                   id="f-tx-end"
                   type="date"
+                  min={filters.from_date || undefined}
                   value={filters.to_date}
-                  onChange={(e) =>
-                    setFilters({ to_date: e.target.value, page: "1" })
-                  }
+                  onChange={(e) => {
+                    const nextTo = e.target.value;
+                    if (nextTo && filters.from_date && nextTo < filters.from_date) {
+                      setFilters({ from_date: nextTo, to_date: nextTo, page: "1" });
+                    } else {
+                      setFilters({ to_date: nextTo, page: "1" });
+                    }
+                  }}
                   className="h-9 rounded-[10px] border border-border bg-surface-2 px-3.5 text-xs text-ink-primary transition-colors hover:border-border-strong focus:border-border-focus focus:bg-surface-1 focus:outline-none focus:ring-2 focus:ring-brand/20"
                 />
               </div>

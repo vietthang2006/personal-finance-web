@@ -57,13 +57,26 @@ export function budgetErrorMessage(err) {
   if (err.code && CODE_MESSAGES[err.code]) {
     return isEn ? CODE_MESSAGES[err.code].en : CODE_MESSAGES[err.code].vi;
   }
-  const msg = err.message ?? "";
+  const msg = err.message ?? err.detail ?? "";
   for (const [pattern, vi, en] of MESSAGE_PATTERNS) {
     if (pattern.test(msg)) return isEn ? en : vi;
   }
-  if (err.status === 422 && err.details && typeof err.details === "object") {
-    const firstMsg = Object.values(err.details)[0];
-    if (typeof firstMsg === "string") return firstMsg;
+  if (err.details && typeof err.details === "object") {
+    const entries = Object.entries(err.details);
+    if (entries.length > 0) {
+      const [field, firstMsg] = entries[0];
+      if (typeof firstMsg === "string" && firstMsg.trim()) {
+        return field ? `${field}: ${firstMsg}` : firstMsg;
+      }
+    }
+  }
+  if (msg && msg !== "Có lỗi xảy ra" && msg !== "Something went wrong") {
+    return msg;
+  }
+  if (err.status) {
+    return isEn
+      ? `Request failed (HTTP ${err.status}). Please check your input or server logs.`
+      : `Không thể lưu thay đổi (HTTP ${err.status}). Vui lòng kiểm tra dữ liệu hoặc thử lại.`;
   }
   return msg || (isEn ? "Error processing budget." : "Có lỗi xảy ra khi xử lý ngân sách.");
 }

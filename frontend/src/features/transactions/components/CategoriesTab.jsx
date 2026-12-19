@@ -1,5 +1,5 @@
-﻿import { useState } from "react";
-import { ChevronDown, ChevronUp, Folder, Pencil, Plus } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronUp, Folder, Pencil, PiggyBank, Plus } from "lucide-react";
 import {
   Avatar,
   Badge,
@@ -209,7 +209,9 @@ function CategoryRow({ category, onEdit }) {
         <div className="flex min-w-0 items-center gap-3">
           <Avatar
             icon={
-              category.icon ? (
+              category.icon === "piggy-bank" ? (
+                <PiggyBank className="size-4" strokeWidth={1.75} />
+              ) : category.icon && !/^[a-z0-9_-]+$/i.test(category.icon) ? (
                 <span className="text-base">{category.icon}</span>
               ) : (
                 <Folder strokeWidth={1.75} />

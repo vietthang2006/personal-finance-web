@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeftRight,
+  BarChart3,
   Command,
   Eye,
   EyeOff,
   FileUp,
   Globe,
+  HandCoins,
   Keyboard,
   LayoutDashboard,
   Moon,
@@ -17,6 +19,7 @@ import {
   Sparkles,
   Sun,
   Target,
+  TrendingUp,
   User,
   Wallet,
   X,
@@ -99,6 +102,14 @@ export default function CommandPalette({ open, mode = "commands", isAdmin = fals
         run: () => navigate("/dashboard"),
       },
       {
+        id: "go-reports",
+        group: isEn ? "Navigation" : "Điều hướng",
+        label: isEn ? "Reports" : "Báo cáo",
+        shortcut: "G R",
+        icon: BarChart3,
+        run: () => navigate("/reports"),
+      },
+      {
         id: "go-transactions",
         group: isEn ? "Navigation" : "Điều hướng",
         label: t("nav.transactions"),
@@ -113,6 +124,20 @@ export default function CommandPalette({ open, mode = "commands", isAdmin = fals
         shortcut: "G A",
         icon: Wallet,
         run: () => navigate("/accounts"),
+      },
+      {
+        id: "go-investments",
+        group: isEn ? "Navigation" : "Điều hướng",
+        label: isEn ? "Investments" : "Đầu tư",
+        icon: TrendingUp,
+        run: () => navigate("/investments"),
+      },
+      {
+        id: "go-loans",
+        group: isEn ? "Navigation" : "Điều hướng",
+        label: isEn ? "Loans & Lending" : "Vay & Cho vay",
+        icon: HandCoins,
+        run: () => navigate("/loans"),
       },
       {
         id: "go-imports",

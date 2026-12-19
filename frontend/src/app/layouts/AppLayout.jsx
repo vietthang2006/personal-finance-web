@@ -125,6 +125,7 @@ export default function AppLayout() {
   const currentPageLabel = useMemo(() => {
     const p = location.pathname;
     if (p.startsWith("/profile")) return t("profile.title");
+    if (p.startsWith("/admin")) return t("nav.admin");
     for (const group of navGroups) {
       for (const item of group.items) {
         if (p.startsWith(item.to)) return item.label;
@@ -412,7 +413,15 @@ export default function AppLayout() {
                       ? "Hide balances (Shift+B)"
                       : "Ẩn số dư (Shift+B)"
                 }
-                aria-label={hidden ? "Show balances" : "Hide balances"}
+                aria-label={
+                  hidden
+                    ? isEn
+                      ? "Show balances"
+                      : "Hiện số dư"
+                    : isEn
+                      ? "Hide balances"
+                      : "Ẩn số dư"
+                }
                 aria-pressed={hidden}
                 className={[
                   "inline-flex size-9 cursor-pointer items-center justify-center rounded-[10px] border transition-colors",
