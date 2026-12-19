@@ -66,24 +66,6 @@ def delete_account(
     account_service.delete_account(user.id, account_id)
 
 
-@router.post("/{account_id}/archive", response_model=AccountRead)
-def archive_account(
-    account_id: UUID,
-    user: CurrentUser,
-    account_service: AccountServiceDep,
-) -> Account:
-    return account_service.archive_account(user.id, account_id)
-
-
-@router.post("/{account_id}/unarchive", response_model=AccountRead)
-def unarchive_account(
-    account_id: UUID,
-    user: CurrentUser,
-    account_service: AccountServiceDep,
-) -> Account:
-    return account_service.unarchive_account(user.id, account_id)
-
-
 @router.get("/{account_id}/history", response_model=list[AccountBalanceHistoryRead])
 def get_account_history(
     account_id: UUID,
@@ -95,12 +77,3 @@ def get_account_history(
     return account_service.get_balance_history(
         user.id, account_id, start_date=start_date, end_date=end_date
     )
-
-
-@router.post("/{account_id}/snapshot", response_model=AccountBalanceHistoryRead)
-def snapshot_account_balance(
-    account_id: UUID,
-    user: CurrentUser,
-    account_service: AccountServiceDep,
-) -> AccountBalanceHistory:
-    return account_service.take_snapshot(user.id, account_id)

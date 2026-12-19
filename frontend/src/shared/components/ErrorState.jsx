@@ -9,11 +9,11 @@ export default function ErrorState({ message, onRetry }) {
 
   return (
     <div
-      className="flex flex-col items-center justify-center gap-3.5 rounded-[24px] bg-danger-bg/75 px-6 py-9 text-center"
+      className="flex flex-col items-center justify-center gap-3.5 rounded-none border border-danger-border bg-danger-bg/75 px-6 py-9 text-center"
       role="alert"
     >
       <div
-        className="flex size-12 items-center justify-center rounded-full bg-shell text-danger shadow-xs"
+        className="flex size-12 items-center justify-center rounded-none border border-danger-border bg-shell text-danger shadow-xs"
         aria-hidden="true"
       >
         <AlertTriangle className="size-5" strokeWidth={1.75} />

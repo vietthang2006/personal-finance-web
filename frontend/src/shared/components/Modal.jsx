@@ -29,18 +29,18 @@ export default function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
       <div
         className={[
-          "animate-modal-enter flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[28px] bg-shell shadow-shell",
+          "animate-modal-enter flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[20px] border border-border-strong/70 bg-surface-1 shadow-shell",
           maxWidths[size] ?? maxWidths.md,
         ].join(" ")}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border-soft px-6 py-5">
+        <div className="flex items-start justify-between gap-4 border-b border-border-soft bg-surface-2/80 px-6 py-4">
           <div className="min-w-0">
             <h2
               id={titleId}
@@ -57,7 +57,7 @@ export default function Modal({
               type="button"
               onClick={onClose}
               disabled={disableClose}
-              className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-secondary transition-colors duration-200 hover:bg-brand-50 hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-border bg-surface-1 text-ink-secondary transition-colors duration-150 hover:border-border-strong hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:opacity-50"
               aria-label="Đóng"
             >
               <X className="size-4.5" strokeWidth={1.75} aria-hidden="true" />

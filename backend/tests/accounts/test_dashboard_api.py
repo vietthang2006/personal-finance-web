@@ -23,7 +23,6 @@ from app.schemas.dashboard import (
     DashboardPacingRead,
     DashboardPendingImportsRead,
     DashboardPeriodRead,
-    DashboardTrendsResponse,
 )
 from app.services.dashboard_service import DashboardValidationError
 
@@ -111,19 +110,9 @@ class DashboardApiTests(unittest.TestCase):
         res = self.client.get("/api/v1/dashboard/overview?month=2026-13")
         self.assertEqual(res.status_code, 422)
 
-    def test_dashboard_trends_and_breakdown_endpoints(self) -> None:
-        self.mock_service.get_trends.return_value = DashboardTrendsResponse(
-            currency="VND",
-            months=6,
-            monthly_cashflow=[],
-            net_worth_history=[],
-            fx_warnings=DashboardFxWarningsRead(),
-        )
+    def test_dashboard_breakdown_endpoint_and_trends_removed(self) -> None:
         trends_res = self.client.get("/api/v1/dashboard/trends?months=6")
-        self.assertEqual(trends_res.status_code, 200)
-
-        bad_trends = self.client.get("/api/v1/dashboard/trends?months=1")
-        self.assertEqual(bad_trends.status_code, 422)
+        self.assertEqual(trends_res.status_code, 404)
 
         self.mock_service.get_breakdown.return_value = DashboardBreakdownResponse(
             currency="VND",

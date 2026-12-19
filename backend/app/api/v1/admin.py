@@ -19,10 +19,8 @@ from app.schemas.admin import (
     AdminSystemSubcategoryUpdate,
     AdminUserDetailResponse,
     AdminUserListResponse,
-    AdminUserRolesUpdate,
-    AdminUserRolesUpdateResponse,
-    AdminUserStatusUpdate,
-    AdminUserStatusUpdateResponse,
+    AdminUserUpdate,
+    AdminUserUpdateResponse,
     RoleCode,
     UserStatus,
 )
@@ -83,44 +81,17 @@ def get_user_detail(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
-@router.patch("/users/{user_id}/status", response_model=AdminUserStatusUpdateResponse)
-def update_user_status(
+@router.patch("/users/{user_id}", response_model=AdminUserUpdateResponse)
+def update_user(
     user_id: UUID,
-    data: AdminUserStatusUpdate,
+    data: AdminUserUpdate,
     request: Request,
     admin: AdminUser,
     admin_service: AdminServiceDep,
     db: DbSession,
-) -> AdminUserStatusUpdateResponse:
+) -> AdminUserUpdateResponse:
     try:
-        return admin_service.update_user_status(
-            admin,
-            user_id,
-            data,
-            ip_address=extract_client_ip(request),
-        )
-    except AdminNotFoundError as exc:
-        db.rollback()
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except AdminConflictError as exc:
-        db.rollback()
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-    except AdminValidationError as exc:
-        db.rollback()
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
-
-
-@router.put("/users/{user_id}/roles", response_model=AdminUserRolesUpdateResponse)
-def update_user_roles(
-    user_id: UUID,
-    data: AdminUserRolesUpdate,
-    request: Request,
-    admin: AdminUser,
-    admin_service: AdminServiceDep,
-    db: DbSession,
-) -> AdminUserRolesUpdateResponse:
-    try:
-        return admin_service.update_user_roles(
+        return admin_service.update_user(
             admin,
             user_id,
             data,

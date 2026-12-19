@@ -10,21 +10,23 @@ export default function LandingNavbar() {
   const isEn = lang === "en";
 
   const links = [
-    { href: "#bank-privacy", label: isEn ? "Bank Statements & Privacy" : "Sao kê & Bảo mật" },
-    { href: "#features", label: isEn ? "Features" : "Tính năng" },
-    { href: "#calculator", label: isEn ? "Try Calculator" : "Tính thử" },
-    { href: "#faq", label: "FAQ" },
+    { href: "#top", label: isEn ? "Overview" : "Siêu công cụ" },
+    { href: "#bank-privacy", label: isEn ? "Privacy Journey" : "Hành trình Bảo mật" },
+    { href: "#features", label: isEn ? "Explore" : "Khám phá" },
+    { href: "#calculator", label: isEn ? "Goal Planner" : "Tính thử" },
+    { href: "#faq", label: isEn ? "Guides & FAQ" : "Hỏi đáp" },
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border-soft bg-shell/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[#2FE3AC]/20 bg-[#051310]/92 text-[#F0FAF6] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <a
           href="#top"
-          className="inline-flex items-center rounded-xl py-1 transition-opacity hover:opacity-90"
+          className="inline-flex items-center py-1 transition-opacity hover:opacity-90"
         >
           <BrandLogo
             size="md"
+            variant="inverse"
             showTagline
             tagline={isEn ? "Personal Finance" : "Tài chính cá nhân"}
           />
@@ -34,11 +36,16 @@ export default function LandingNavbar() {
           aria-label={isEn ? "Landing navigation" : "Điều hướng trang chủ"}
           className="hidden items-center gap-6 md:flex"
         >
-          {links.map((item) => (
+          {links.map((item, idx) => (
             <a
               key={item.href}
               href={item.href}
-              className="text-sm font-medium text-ink-secondary transition-colors hover:text-brand-700"
+              className={[
+                "text-[13px] font-semibold tracking-wide transition-colors",
+                idx === 0
+                  ? "text-[#4FF2BF]"
+                  : "text-[#B8D4CA] hover:text-white",
+              ].join(" ")}
             >
               {item.label}
             </a>
@@ -51,22 +58,22 @@ export default function LandingNavbar() {
           {user ? (
             <Link
               to="/dashboard"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-gradient px-4 text-xs font-semibold text-white shadow-glow transition-[background-color,box-shadow] hover:bg-brand-gradient-hover sm:text-sm"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[#2FE3AC]/45 bg-brand-gradient px-4 text-xs font-semibold text-white shadow-glow transition-[background-color,box-shadow] hover:bg-brand-gradient-hover sm:text-sm"
             >
-              <span>{isEn ? "Open Dashboard" : "Vào Dashboard"}</span>
+              <span>{isEn ? "Open Dashboard" : "Vào Trung tâm"}</span>
               <ArrowRight className="size-3.5" strokeWidth={2} aria-hidden="true" />
             </Link>
           ) : (
             <>
               <Link
                 to="/login"
-                className="hidden h-9 items-center rounded-full px-4 text-sm font-semibold text-ink-secondary transition-colors hover:bg-brand-50 hover:text-ink-primary sm:inline-flex"
+                className="hidden h-9 items-center rounded-[10px] border border-[#2FE3AC]/25 bg-[#0C4137]/45 px-4 text-sm font-semibold text-[#E2F7F0] transition-colors hover:border-[#2FE3AC]/55 hover:bg-[#0C4137]/80 sm:inline-flex"
               >
                 {isEn ? "Sign in" : "Đăng nhập"}
               </Link>
               <Link
                 to="/register"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-gradient px-4 text-xs font-semibold text-white shadow-glow transition-[background-color,box-shadow] hover:bg-brand-gradient-hover sm:text-sm"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[#2FE3AC]/45 bg-brand-gradient px-4 text-xs font-semibold text-white shadow-glow transition-[background-color,box-shadow] hover:bg-brand-gradient-hover sm:text-sm"
               >
                 <span>{isEn ? "Get started" : "Đăng ký"}</span>
                 <ArrowRight className="size-3.5" strokeWidth={2} aria-hidden="true" />

@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { useI18n } from "@/shared/i18n/i18nContext";
-import { formatMoney } from "@/shared/lib/formatMoney";
+import { formatMoney, formatPercent } from "@/shared/lib/formatMoney";
 
 const DONUT_PALETTE = [
-  "#6C5CE7",
-  "#059669",
-  "#EA580C",
-  "#0284C7",
-  "#A855F7",
-  "#D97706",
+  "#15C992",
+  "#F59E0B",
+  "#38BDF8",
+  "#0E7C5B",
+  "#F43F5E",
+  "#A3E635",
 ];
 
 /**
- * Biểu đồ tròn Donut tương tác bằng SVG kèm chú giải bên cạnh.
+ * Biểu đồ cơ cấu tài chính:
+ * - Khi có <= 2 danh mục: hiển thị thanh ngang tỷ trọng trực quan thay vì vòng tròn 1 lát 100% vô nghĩa.
+ * - Khi có >= 3 danh mục: hiển thị vòng Donut SVG kèm chú giải đặt gần vòng tròn.
  */
 export default function DonutBreakdownChart({
   items = [],
@@ -24,8 +26,57 @@ export default function DonutBreakdownChart({
   const resolvedTotalLabel = totalLabel ?? (lang === "en" ? "Total" : "Tổng cộng");
   const [activeIndex, setActiveIndex] = useState(null);
 
-  const size = 188;
-  const strokeWidth = 24;
+  // Khi chỉ có 1–2 mục, dùng thanh ngang tỷ trọng rõ ràng hơn vòng Donut 100%
+  if (items.length <= 2) {
+    return (
+      <div className="flex flex-1 flex-col justify-center gap-4">
+        <div className="flex items-baseline justify-between border-b border-border-soft pb-3">
+          <span className="text-[13px] font-medium text-ink-secondary">
+            {resolvedTotalLabel}
+          </span>
+          <span className="text-lg font-bold text-ink-primary tabular-nums">
+            {formatMoney(totalDecimal, currency, lang)}
+          </span>
+        </div>
+
+        <ul className="space-y-4">
+          {items.map((item, idx) => {
+            const color = item.color ?? DONUT_PALETTE[idx % DONUT_PALETTE.length];
+            const pct = Math.min(100, Math.max(0, Number(item.percent) || 0));
+            return (
+              <li key={item.id} className="space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[13px]">
+                  <span className="inline-flex min-w-0 items-center gap-2 font-semibold text-ink-primary">
+                    <span
+                      className="size-2.5 shrink-0 rounded-none"
+                      style={{ backgroundColor: color }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  <span className="shrink-0 font-semibold text-ink-primary tabular-nums">
+                    {formatMoney(item.amountDecimal, currency, lang)}
+                    <span className="ml-2 text-xs font-medium text-ink-secondary">
+                      {formatPercent(pct, 1, lang)}
+                    </span>
+                  </span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-none border border-border-soft bg-surface-subtle">
+                  <div
+                    className="h-full transition-[width] duration-500"
+                    style={{ width: `${pct}%`, backgroundColor: color }}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
+
+  const size = 180;
+  const strokeWidth = 22;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
 
@@ -47,7 +98,7 @@ export default function DonutBreakdownChart({
   const activeItem = activeIndex !== null ? slices[activeIndex] : null;
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-5 sm:flex-row sm:items-center">
+    <div className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-4 sm:flex-row sm:items-center">
       {/* Vòng Donut SVG */}
       <div className="relative flex shrink-0 items-center justify-center">
         <svg
@@ -96,24 +147,24 @@ export default function DonutBreakdownChart({
 
         {/* Nhãn trung tâm */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-          <span className="max-w-[116px] truncate text-[11px] font-medium text-ink-muted">
+          <span className="max-w-[112px] truncate text-xs font-medium text-ink-secondary">
             {activeItem ? activeItem.label : resolvedTotalLabel}
           </span>
-          <span className="mt-0.5 text-sm font-semibold tracking-tight text-ink-primary tabular-nums">
+          <span className="mt-0.5 text-sm font-bold tracking-tight text-ink-primary tabular-nums">
             {activeItem
-              ? `${activeItem.percent.toFixed(1)}%`
-              : formatMoney(totalDecimal, currency)}
+              ? formatPercent(activeItem.percent, 1, lang)
+              : formatMoney(totalDecimal, currency, lang)}
           </span>
           {activeItem && (
-            <span className="mt-0.5 max-w-[120px] truncate text-[11px] text-ink-secondary tabular-nums">
-              {formatMoney(activeItem.amountDecimal, currency)}
+            <span className="mt-0.5 max-w-[116px] truncate text-[11px] text-ink-secondary tabular-nums">
+              {formatMoney(activeItem.amountDecimal, currency, lang)}
             </span>
           )}
         </div>
       </div>
 
-      {/* Chú giải tương tác */}
-      <ul className="w-full min-w-0 flex-1 space-y-1.5">
+      {/* Chú giải đặt sát vòng tròn */}
+      <ul className="w-full min-w-0 flex-1 space-y-1">
         {slices.map((slice, idx) => {
           const isHovered = activeIndex === idx;
           return (
@@ -122,13 +173,15 @@ export default function DonutBreakdownChart({
               onMouseEnter={() => setActiveIndex(idx)}
               onMouseLeave={() => setActiveIndex(null)}
               className={[
-                "flex cursor-pointer items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 transition-colors duration-150",
-                isHovered ? "bg-shell shadow-2xs" : "hover:bg-shell/70",
+                "flex cursor-pointer items-center justify-between gap-2 rounded-none border px-2.5 py-1.5 transition-colors duration-150",
+                isHovered
+                  ? "border-border-strong bg-surface-subtle shadow-2xs"
+                  : "border-transparent hover:border-border-soft hover:bg-surface-subtle/60",
               ].join(" ")}
             >
-              <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex min-w-0 items-center gap-2">
                 <span
-                  className="size-2.5 shrink-0 rounded-full"
+                  className="size-2.5 shrink-0 rounded-none"
                   style={{ backgroundColor: slice.color }}
                   aria-hidden="true"
                 />
@@ -139,10 +192,10 @@ export default function DonutBreakdownChart({
 
               <div className="shrink-0 text-right tabular-nums">
                 <span className="text-[13px] font-semibold text-ink-primary">
-                  {formatMoney(slice.amountDecimal, currency)}
+                  {formatMoney(slice.amountDecimal, currency, lang)}
                 </span>
-                <span className="ml-2 text-xs text-ink-muted">
-                  {slice.percent.toFixed(1)}%
+                <span className="ml-1.5 text-xs text-ink-secondary">
+                  {formatPercent(slice.percent, 1, lang)}
                 </span>
               </div>
             </li>

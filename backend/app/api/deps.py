@@ -19,6 +19,8 @@ from app.repositories import (
     DashboardRepository,
     GoalRepository,
     ImportRepository,
+    InvestmentRepository,
+    LoanRepository,
     NotificationRepository,
     OAuthAccountRepository,
     PasswordResetTokenRepository,
@@ -39,6 +41,9 @@ from app.services.email_service import EmailService
 from app.services.goal_service import GoalService
 from app.services.google_oauth_service import GoogleOAuthService
 from app.services.import_service import ImportService
+from app.services.investment_service import InvestmentService
+from app.services.loan_service import LoanService
+from app.services.simulation_service import SimulationService
 from app.services.notification_service import NotificationService
 from app.services.tag_service import TagService
 from app.services.transaction_service import TransactionService
@@ -105,6 +110,14 @@ def get_goal_repository(db: DbSession) -> GoalRepository:
     return GoalRepository(db)
 
 
+def get_loan_repository(db: DbSession) -> LoanRepository:
+    return LoanRepository(db)
+
+
+def get_investment_repository(db: DbSession) -> InvestmentRepository:
+    return InvestmentRepository(db)
+
+
 def get_notification_repository(db: DbSession) -> NotificationRepository:
     return NotificationRepository(db)
 
@@ -147,6 +160,8 @@ AttachmentRepositoryDep = Annotated[AttachmentRepository, Depends(get_attachment
 ImportRepositoryDep = Annotated[ImportRepository, Depends(get_import_repository)]
 BudgetRepositoryDep = Annotated[BudgetRepository, Depends(get_budget_repository)]
 GoalRepositoryDep = Annotated[GoalRepository, Depends(get_goal_repository)]
+LoanRepositoryDep = Annotated[LoanRepository, Depends(get_loan_repository)]
+InvestmentRepositoryDep = Annotated[InvestmentRepository, Depends(get_investment_repository)]
 NotificationRepositoryDep = Annotated[NotificationRepository, Depends(get_notification_repository)]
 OAuthAccountRepositoryDep = Annotated[OAuthAccountRepository, Depends(get_oauth_account_repository)]
 AuditLogRepositoryDep = Annotated[AuditLogRepository, Depends(get_audit_log_repository)]
@@ -382,6 +397,65 @@ def get_goal_service(
 GoalServiceDep = Annotated[GoalService, Depends(get_goal_service)]
 
 
+def get_loan_service(
+    db: DbSession,
+    loan_repo: LoanRepositoryDep,
+    account_repo: AccountRepositoryDep,
+    category_repo: CategoryRepositoryDep,
+    transaction_repo: TransactionRepositoryDep,
+    audit_repo: AuditLogRepositoryDep,
+) -> LoanService:
+    return LoanService(
+        db=db,
+        loan_repo=loan_repo,
+        account_repo=account_repo,
+        category_repo=category_repo,
+        transaction_repo=transaction_repo,
+        audit_repo=audit_repo,
+    )
+
+
+LoanServiceDep = Annotated[LoanService, Depends(get_loan_service)]
+
+
+def get_investment_service(
+    db: DbSession,
+    investment_repo: InvestmentRepositoryDep,
+    account_repo: AccountRepositoryDep,
+    category_repo: CategoryRepositoryDep,
+    transaction_repo: TransactionRepositoryDep,
+    audit_repo: AuditLogRepositoryDep,
+) -> InvestmentService:
+    return InvestmentService(
+        db=db,
+        investment_repo=investment_repo,
+        account_repo=account_repo,
+        category_repo=category_repo,
+        transaction_repo=transaction_repo,
+        audit_repo=audit_repo,
+    )
+
+
+InvestmentServiceDep = Annotated[InvestmentService, Depends(get_investment_service)]
+
+
+def get_simulation_service(
+    investment_repo: InvestmentRepositoryDep,
+    investment_service: InvestmentServiceDep,
+    account_repo: AccountRepositoryDep,
+    loan_repo: LoanRepositoryDep,
+) -> SimulationService:
+    return SimulationService(
+        investment_repo=investment_repo,
+        investment_service=investment_service,
+        account_repo=account_repo,
+        loan_repo=loan_repo,
+    )
+
+
+SimulationServiceDep = Annotated[SimulationService, Depends(get_simulation_service)]
+
+
 def get_dashboard_service(
     db: DbSession,
     dashboard_repo: DashboardRepositoryDep,
@@ -391,6 +465,8 @@ def get_dashboard_service(
     goal_repo: GoalRepositoryDep,
     notification_repo: NotificationRepositoryDep,
     budget_service: BudgetServiceDep,
+    loan_repo: LoanRepositoryDep,
+    investment_service: InvestmentServiceDep,
 ) -> DashboardService:
     return DashboardService(
         db=db,
@@ -401,6 +477,8 @@ def get_dashboard_service(
         goal_repo=goal_repo,
         notification_repo=notification_repo,
         budget_service=budget_service,
+        loan_repo=loan_repo,
+        investment_service=investment_service,
     )
 
 

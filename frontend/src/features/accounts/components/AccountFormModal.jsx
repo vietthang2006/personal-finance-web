@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, FormError, Input, Modal, Select } from "@/shared/components";
+import { Button, FormError, Input, Modal, MoneyInput, Select } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { ACCOUNT_KINDS, SUPPORTED_CURRENCIES } from "../constants";
 import { accountErrorMessage } from "../errorMessages";
@@ -262,19 +262,18 @@ export default function AccountFormModal({
           error={fieldErrors.bank_name}
         />
 
-        <Input
+        <MoneyInput
           label={isEn ? "Opening balance *" : "Số dư ban đầu *"}
           name="opening_balance"
-          type="number"
-          min="0"
-          step="any"
+          currency={form.currency_code || defaultCurrency}
+          allowNegative={isCreditCard}
           value={form.opening_balance}
           onChange={onChange}
           error={fieldErrors.opening_balance}
         />
 
         {isEdit && (
-          <p className="mb-4 rounded-2xl bg-brand-50 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
+          <p className="mb-4 rounded-none border border-brand-border border-l-4 border-l-brand-500 bg-brand-50 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
             {isEn ? (
               <>
                 Note: If this wallet already has transactions or transfers, you cannot
@@ -292,17 +291,15 @@ export default function AccountFormModal({
         )}
 
         {isCreditCard && (
-          <div className="mb-4 rounded-2xl bg-surface p-4">
+          <div className="mb-4 rounded-none border border-border-soft bg-surface p-4">
             <p className="mb-3 text-[13px] font-semibold text-ink-primary">
               {isEn ? "Credit card details" : "Thông tin thẻ tín dụng"}
             </p>
 
-            <Input
+            <MoneyInput
               label={isEn ? "Credit limit *" : "Hạn mức tín dụng *"}
               name="credit_limit"
-              type="number"
-              min="1"
-              step="any"
+              currency={form.currency_code || defaultCurrency}
               placeholder={isEn ? "e.g. 20000000" : "Ví dụ: 20000000"}
               value={form.credit_limit}
               onChange={onChange}

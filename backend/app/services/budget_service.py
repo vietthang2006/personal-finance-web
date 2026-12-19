@@ -16,10 +16,13 @@ from app.repositories import (
     NotificationRepository,
 )
 from app.schemas.budget import (
+    BudgetAlertEventRead,
     BudgetCategoryCreate,
     BudgetCategoryProgressRead,
     BudgetCategoryUpdate,
     BudgetCreate,
+    BudgetDetailRead,
+    BudgetFullDetailRead,
     BudgetProgressRead,
     BudgetUpdate,
 )
@@ -137,6 +140,17 @@ class BudgetService:
             raise BudgetNotFoundError("Budget not found")
         return budget
 
+    def get_budget_detail(self, user_id: UUID, budget_id: UUID) -> BudgetFullDetailRead:
+        budget = self.get_budget(user_id, budget_id)
+        progress = self.calculate_progress(user_id, budget_id)
+        alerts = [BudgetAlertEventRead.model_validate(a) for a in self.list_alerts(user_id, budget_id)]
+        base = BudgetDetailRead.model_validate(budget)
+        return BudgetFullDetailRead(
+            **base.model_dump(),
+            progress=progress,
+            alerts=alerts,
+        )
+
     def list_budgets(
         self,
         user_id: UUID,
@@ -159,15 +173,59 @@ class BudgetService:
         if new_end < new_start:
             raise BudgetValidationError("end_date must not be before start_date")
 
+        target_total_limit = payload.total_limit if payload.total_limit is not None else budget.total_limit
         if payload.total_limit is not None:
             if payload.total_limit <= Decimal("0"):
                 raise BudgetValidationError("total_limit must be strictly positive")
-            existing_total = sum(c.limit_amount for c in budget.categories)
-            if existing_total > payload.total_limit:
-                raise BudgetValidationError(
-                    f"New total_limit ({payload.total_limit}) is less than current category allocations sum ({existing_total})"
-                )
+            if payload.categories is None:
+                existing_total = sum(c.limit_amount for c in budget.categories)
+                if existing_total > payload.total_limit:
+                    raise BudgetValidationError(
+                        f"New total_limit ({payload.total_limit}) is less than current category allocations sum ({existing_total})"
+                    )
             budget.total_limit = payload.total_limit
+
+        if payload.categories is not None:
+            seen_cat_ids: set[int] = set()
+            cat_sum = Decimal("0")
+            for cat_item in payload.categories:
+                if cat_item.category_id in seen_cat_ids:
+                    raise BudgetValidationError(
+                        f"Duplicate category_id {cat_item.category_id} in budget categories"
+                    )
+                seen_cat_ids.add(cat_item.category_id)
+                category = self.category_repo.get_visible(cat_item.category_id, user_id)
+                if not category or category.kind != "expense":
+                    raise BudgetValidationError(
+                        f"Category {cat_item.category_id} is not an expense category or not found"
+                    )
+                cat_sum += cat_item.limit_amount
+
+            if cat_sum > target_total_limit:
+                raise BudgetValidationError(
+                    f"Sum of category limits ({cat_sum}) exceeds budget total_limit ({target_total_limit})"
+                )
+
+            existing_by_cat = {bc.category_id: bc for bc in budget.categories}
+            for old_cat_id, old_bc in existing_by_cat.items():
+                if old_cat_id not in seen_cat_ids:
+                    self.budget_repo.delete_budget_category(old_bc)
+
+            for cat_item in payload.categories:
+                existing_bc = existing_by_cat.get(cat_item.category_id)
+                if existing_bc is not None:
+                    existing_bc.limit_amount = cat_item.limit_amount
+                    existing_bc.warn_percent = cat_item.warn_percent
+                    self.budget_repo.update_budget_category(existing_bc)
+                else:
+                    bc = BudgetCategory(
+                        budget_id=budget.id,
+                        category_id=cat_item.category_id,
+                        category_kind="expense",
+                        limit_amount=cat_item.limit_amount,
+                        warn_percent=cat_item.warn_percent,
+                    )
+                    self.budget_repo.add_budget_category(bc)
 
         if payload.name is not None:
             budget.name = payload.name
@@ -192,7 +250,13 @@ class BudgetService:
             )
 
         self.db.commit()
-        return budget
+        refreshed = self.budget_repo.get_budget(budget.id, user_id) or budget
+        if payload.categories is not None and refreshed.status == "active":
+            try:
+                self.calculate_progress(user_id, refreshed.id, auto_trigger_alerts=True)
+            except Exception:
+                pass
+        return refreshed
 
     def delete_budget(self, user_id: UUID, budget_id: UUID) -> None:
         budget = self.get_budget(user_id, budget_id)

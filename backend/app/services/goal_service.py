@@ -192,11 +192,16 @@ class GoalService:
                 )
             goal.deadline = data.deadline
 
+        cancelled = False
+        if data.status == "cancelled":
+            goal.status = "cancelled"
+            cancelled = True
+
         try:
             self.goal_repo.update(goal)
             if getattr(self, "audit_repo", None) is not None:
                 self.audit_repo.log(
-                    action="UPDATE_GOAL",
+                    action="CANCEL_GOAL" if cancelled else "UPDATE_GOAL",
                     entity_type="savings_goal",
                     actor_id=user.id,
                     entity_id=str(goal.id),

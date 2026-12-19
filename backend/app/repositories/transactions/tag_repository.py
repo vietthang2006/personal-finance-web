@@ -65,6 +65,20 @@ class TagRepository(BaseRepository[Tag]):
         )
         return list(self.db.scalars(stmt).all())
 
+    def list_tags_for_transactions(self, transaction_ids: list[UUID]) -> dict[UUID, list[Tag]]:
+        if not transaction_ids:
+            return {}
+        stmt = (
+            select(TransactionTag.transaction_id, Tag)
+            .join(Tag, TransactionTag.tag_id == Tag.id)
+            .where(TransactionTag.transaction_id.in_(transaction_ids))
+            .order_by(Tag.name)
+        )
+        grouped: dict[UUID, list[Tag]] = {tx_id: [] for tx_id in transaction_ids}
+        for tx_id, tag in self.db.execute(stmt).all():
+            grouped.setdefault(tx_id, []).append(tag)
+        return grouped
+
     def has_transaction_tag(self, transaction_id: UUID, tag_id: int) -> bool:
         stmt = select(
             select(TransactionTag.transaction_id)

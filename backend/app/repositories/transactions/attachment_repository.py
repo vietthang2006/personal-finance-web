@@ -23,6 +23,21 @@ class AttachmentRepository(BaseRepository[TransactionAttachment]):
         )
         return list(self.db.scalars(stmt).all())
 
+    def list_by_transactions(
+        self, transaction_ids: list[UUID]
+    ) -> dict[UUID, list[TransactionAttachment]]:
+        if not transaction_ids:
+            return {}
+        stmt = (
+            select(TransactionAttachment)
+            .where(TransactionAttachment.transaction_id.in_(transaction_ids))
+            .order_by(TransactionAttachment.created_at.asc())
+        )
+        grouped: dict[UUID, list[TransactionAttachment]] = {tx_id: [] for tx_id in transaction_ids}
+        for att in self.db.scalars(stmt).all():
+            grouped.setdefault(att.transaction_id, []).append(att)
+        return grouped
+
     def create_attachment(self, attachment: TransactionAttachment) -> TransactionAttachment:
         self.db.add(attachment)
         self.db.flush()

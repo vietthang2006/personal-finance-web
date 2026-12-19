@@ -1,10 +1,12 @@
 const TINTS = {
-  default: "bg-surface",
-  raised: "bg-shell",
-  lavender: "bg-kpi-lavender",
-  violet: "bg-kpi-violet",
-  mint: "bg-kpi-mint",
-  peach: "bg-kpi-peach",
+  default: "bg-surface-1 border-border",
+  raised: "bg-surface-2 border-border",
+  glass: "glass-panel border-border",
+  brunswick: "bg-aurora-header text-[#EAF0F6] border-[#263240]",
+  lavender: "bg-kpi-lavender border-border",
+  violet: "bg-kpi-violet border-border",
+  mint: "bg-kpi-mint border-income-border/60",
+  peach: "bg-kpi-peach border-expense-border/60",
 };
 
 const PADDINGS = {
@@ -15,17 +17,19 @@ const PADDINGS = {
 
 const BLOB_STYLES = {
   lavender:
-    "radial-gradient(circle at 86% 92%, rgb(255 255 255 / 0.55) 0%, transparent 48%), radial-gradient(circle at 100% 65%, rgb(108 92 231 / 0.22) 0%, transparent 45%)",
+    "radial-gradient(circle at 100% 0%, rgb(106 168 255 / 0.10) 0%, transparent 56%)",
   violet:
-    "radial-gradient(circle at 86% 92%, rgb(255 255 255 / 0.52) 0%, transparent 48%), radial-gradient(circle at 100% 65%, rgb(122 104 242 / 0.24) 0%, transparent 45%)",
+    "radial-gradient(circle at 100% 0%, rgb(34 195 230 / 0.10) 0%, transparent 56%)",
   mint:
-    "radial-gradient(circle at 86% 92%, rgb(255 255 255 / 0.55) 0%, transparent 48%), radial-gradient(circle at 100% 65%, rgb(4 108 78 / 0.16) 0%, transparent 45%)",
+    "radial-gradient(circle at 100% 0%, rgb(46 230 166 / 0.12) 0%, transparent 56%)",
   peach:
-    "radial-gradient(circle at 86% 92%, rgb(255 255 255 / 0.55) 0%, transparent 48%), radial-gradient(circle at 100% 65%, rgb(180 83 9 / 0.16) 0%, transparent 45%)",
+    "radial-gradient(circle at 100% 0%, rgb(255 122 107 / 0.12) 0%, transparent 56%)",
+  brunswick:
+    "radial-gradient(circle at 92% 10%, rgb(46 230 166 / 0.16) 0%, transparent 52%)",
   default:
-    "radial-gradient(circle at 90% 95%, rgb(108 92 231 / 0.08) 0%, transparent 50%)",
+    "radial-gradient(circle at 95% 0%, rgb(46 230 166 / 0.06) 0%, transparent 50%)",
   raised:
-    "radial-gradient(circle at 90% 95%, rgb(108 92 231 / 0.08) 0%, transparent 50%)",
+    "radial-gradient(circle at 95% 0%, rgb(34 195 230 / 0.06) 0%, transparent 50%)",
 };
 
 export default function Card({
@@ -34,6 +38,7 @@ export default function Card({
   padding = "md",
   interactive = false,
   decorative = false,
+  headerBand = null,
   className = "",
   children,
   ...props
@@ -43,11 +48,11 @@ export default function Card({
   return (
     <Tag
       className={[
-        "relative overflow-hidden rounded-[24px] shadow-card",
+        "relative overflow-hidden rounded-[16px] border shadow-card",
         TINTS[tint] ?? TINTS.default,
-        PADDINGS[padding] ?? PADDINGS.md,
+        !headerBand && (PADDINGS[padding] ?? PADDINGS.md),
         interactive &&
-          "motion-lift transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-card-hover",
+          "motion-lift transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-card-hover",
         className,
       ]
         .filter(Boolean)
@@ -61,7 +66,17 @@ export default function Card({
           style={{ backgroundImage: BLOB_STYLES[tint] ?? BLOB_STYLES.default }}
         />
       )}
-      {decorative ? <div className="relative z-10 h-full">{children}</div> : children}
+
+      {headerBand ? (
+        <div className="relative z-10 flex h-full flex-col">
+          <div className="card-tier-header px-5 py-3.5">{headerBand}</div>
+          <div className={`flex-1 ${PADDINGS[padding] ?? PADDINGS.md}`}>{children}</div>
+        </div>
+      ) : decorative ? (
+        <div className="relative z-10 h-full">{children}</div>
+      ) : (
+        children
+      )}
     </Tag>
   );
 }

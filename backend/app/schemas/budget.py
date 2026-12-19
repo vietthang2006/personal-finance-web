@@ -62,6 +62,7 @@ class BudgetUpdate(BaseModel):
     end_date: date | None = None
     total_limit: Decimal | None = Field(default=None, gt=0, max_digits=18, decimal_places=2)
     status: Literal["active", "archived"] | None = None
+    categories: list[BudgetCategoryCreate] | None = None
 
     @model_validator(mode="after")
     def validate_dates(self) -> "BudgetUpdate":
@@ -112,3 +113,8 @@ class BudgetAlertEventRead(BaseModel):
     percent_used: Decimal
     triggered_at: datetime
     notification_id: UUID | None = None
+
+
+class BudgetFullDetailRead(BudgetDetailRead):
+    progress: BudgetProgressRead | None = None
+    alerts: list[BudgetAlertEventRead] = Field(default_factory=list)

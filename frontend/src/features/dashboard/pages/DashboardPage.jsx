@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "@/features/auth";
+import { PageContainer } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
+import { formatMonthLabel } from "@/shared/lib/formatDate";
 import AllocationChartSection from "../components/AllocationChartSection";
 import BudgetOverviewSection from "../components/BudgetOverviewSection";
 import CashflowChartSection from "../components/CashflowChartSection";
 import DashboardHeader from "../components/DashboardHeader";
+import DashboardInsightsStrip from "../components/DashboardInsightsStrip";
 import FinancialSummarySection from "../components/FinancialSummarySection";
 import RecentTransactionsSection from "../components/RecentTransactionsSection";
 import SavingsGoalsSection from "../components/SavingsGoalsSection";
+import SpendingHeatmapSection from "../components/SpendingHeatmapSection";
 import UpcomingCashflowSection from "../components/UpcomingCashflowSection";
 import { useDashboardOverview } from "../hooks";
 
@@ -20,16 +24,6 @@ function getLocalCurrentMonth() {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
   return `${year}-${month}`;
-}
-
-function formatMonthLabel(monthStr, isEn) {
-  const m = /^(\d{4})-(\d{2})$/.exec(monthStr || "");
-  if (!m) return "";
-  if (isEn) {
-    const d = new Date(Number(m[1]), Number(m[2]) - 1, 1);
-    return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-  }
-  return `Tháng ${m[2]}/${m[1]}`;
 }
 
 export default function DashboardPage() {
@@ -52,7 +46,7 @@ export default function DashboardPage() {
     period?.is_current_month && period?.month ? period.month : localCurrentMonth;
   const monthLabel = formatMonthLabel(
     period?.month || selectedMonth || currentMonth,
-    isEn
+    lang
   );
 
   const displayName = user?.full_name?.trim() || user?.username?.trim() || "";
@@ -61,7 +55,7 @@ export default function DashboardPage() {
   const handleRetry = () => overviewQuery.refetch();
 
   return (
-    <div className="space-y-6">
+    <PageContainer>
       <DashboardHeader
         displayName={displayName}
         lastUpdatedAt={overviewQuery.dataUpdatedAt}
@@ -79,10 +73,16 @@ export default function DashboardPage() {
         period={period}
         accountsSummary={overview?.accounts_summary}
         cashflowSummary={overview?.cashflow_summary}
+        dailyCashflow={overview?.daily_cashflow}
+        currentBudgetProgress={overview?.current_budget?.progress ?? null}
         isLoading={isInitialLoading}
         isError={isError}
         onRetry={handleRetry}
       />
+
+      {!isInitialLoading && !isError && (
+        <DashboardInsightsStrip overview={overview} currency={baseCurrency} />
+      )}
 
       {/* Hàng 2: Biểu đồ dòng tiền & Cơ cấu chi tiêu / phân bổ tài sản */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-stretch">
@@ -175,10 +175,16 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      <SpendingHeatmapSection
+        dailyCashflow={overview?.daily_cashflow}
+        currency={baseCurrency}
+        isLoading={isInitialLoading}
+      />
+
       <UpcomingCashflowSection
         creditCards={overview?.upcoming_credit_cards}
         isLoading={isInitialLoading}
       />
-    </div>
+    </PageContainer>
   );
 }

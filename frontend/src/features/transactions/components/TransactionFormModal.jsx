@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Lock } from "lucide-react";
-import { Button, FormError, Input, Modal, Select } from "@/shared/components";
+import { ChevronDown, ChevronRight, Lock } from "lucide-react";
+import { Button, FormError, Input, Modal, MoneyInput, Select } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { todayISODate, TRANSACTION_KINDS } from "../constants";
@@ -53,6 +53,9 @@ export default function TransactionFormModal({
   const [editedTagIds, setEditedTagIds] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState("");
+  const [showDetails, setShowDetails] = useState(() =>
+    Boolean(transaction?.merchant || transaction?.description)
+  );
 
   const { data: categories = [] } = useCategories({ kind: form.kind });
   const { data: subcategories = [] } = useSubcategories(
@@ -237,7 +240,7 @@ export default function TransactionFormModal({
       disableClose={isSubmitting}
     >
       {isLockedSource && (
-        <div className="mb-4 flex items-start gap-2.5 rounded-2xl bg-warning-bg px-4 py-3 text-xs text-warning">
+        <div className="mb-4 flex items-start gap-2.5 rounded-none border border-warning-border border-l-4 border-l-warning bg-warning-bg px-4 py-3 text-xs text-warning">
           <Lock className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <p className="leading-relaxed">
             {isEn ? (
@@ -258,6 +261,38 @@ export default function TransactionFormModal({
       <FormError message={serverError} />
 
       <form onSubmit={handleSubmit} noValidate>
+        {/* Row 1: Amount & Category right at the top */}
+        <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <MoneyInput
+            label={isEn ? "Amount *" : "Số tiền *"}
+            name="amount"
+            currency={
+              activeAccounts.find((a) => String(a.id) === String(form.account_id))
+                ?.currency_code ?? "VND"
+            }
+            containerClassName="mb-0"
+            value={form.amount}
+            onChange={onChange}
+            disabled={isLockedSource}
+            error={fieldErrors.amount}
+          />
+          <Select
+            id="tx-category"
+            name="category_id"
+            label={isEn ? "Category" : "Danh mục"}
+            value={form.category_id}
+            onChange={onChange}
+          >
+            <option value="">{isEn ? "Select category" : "Chọn danh mục"}</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        {/* Row 2: Type & Wallet */}
         <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
             id="tx-kind"
@@ -277,13 +312,13 @@ export default function TransactionFormModal({
           <Select
             id="tx-account"
             name="account_id"
-            label={isEn ? "Wallet / Account *" : "Ví / Tài khoản *"}
+            label={isEn ? "Wallet / Account *" : "Ví & thẻ *"}
             value={form.account_id}
             onChange={onChange}
             disabled={isLockedSource}
             error={fieldErrors.account_id}
           >
-            <option value="">{isEn ? "-- Select wallet --" : "-- Chọn ví --"}</option>
+            <option value="">{isEn ? "Select wallet" : "Chọn ví"}</option>
             {activeAccounts.map((acc) => (
               <option key={acc.id} value={acc.id}>
                 {acc.name} ({formatMoney(acc.current_balance, acc.currency_code)})
@@ -292,46 +327,18 @@ export default function TransactionFormModal({
           </Select>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
-            label={isEn ? "Amount *" : "Số tiền *"}
-            name="amount"
-            type="number"
-            min="0.01"
-            step="any"
-            value={form.amount}
-            onChange={onChange}
-            disabled={isLockedSource}
-            error={fieldErrors.amount}
-          />
+        {/* Row 3: Date & Subcategory */}
+        <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input
             label={isEn ? "Transaction date *" : "Ngày giao dịch *"}
             name="transaction_date"
             type="date"
             max={todayISODate()}
+            containerClassName="mb-0"
             value={form.transaction_date}
             onChange={onChange}
             error={fieldErrors.transaction_date}
           />
-        </div>
-
-        <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Select
-            id="tx-category"
-            name="category_id"
-            label={isEn ? "Category" : "Danh mục"}
-            value={form.category_id}
-            onChange={onChange}
-          >
-            <option value="">{isEn ? "-- None --" : "-- Không chọn --"}</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.icon ? `${cat.icon} ` : ""}
-                {cat.name}
-              </option>
-            ))}
-          </Select>
-
           <Select
             id="tx-subcategory"
             name="subcategory_id"
@@ -340,7 +347,7 @@ export default function TransactionFormModal({
             onChange={onChange}
             disabled={!form.category_id}
           >
-            <option value="">{isEn ? "-- None --" : "-- Không chọn --"}</option>
+            <option value="">{isEn ? "None" : "Không chọn"}</option>
             {subcategories.map((sub) => (
               <option key={sub.id} value={sub.id}>
                 {sub.name}
@@ -349,68 +356,94 @@ export default function TransactionFormModal({
           </Select>
         </div>
 
-        <Input
-          label={isEn ? "Merchant / Store (optional)" : "Đối tác / Cửa hàng (tùy chọn)"}
-          name="merchant"
-          placeholder={
-            isEn
-              ? "e.g. Grab, Coffee shop, Supermarket…"
-              : "Ví dụ: Grab, Highlands, Siêu thị…"
-          }
-          value={form.merchant}
-          onChange={onChange}
-        />
+        {/* Collapsible optional details (Merchant, Note, Tags) so modal stays compact */}
+        <div className="mb-4 border-t border-border-soft pt-3">
+          <button
+            type="button"
+            onClick={() => setShowDetails((v) => !v)}
+            aria-expanded={showDetails}
+            className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-ink-secondary transition-colors hover:text-ink-primary"
+          >
+            {showDetails ? (
+              <ChevronDown className="size-4" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="size-4" aria-hidden="true" />
+            )}
+            <span>
+              {isEn
+                ? "Add details (merchant, note, tags)"
+                : "Thêm chi tiết (đối tác, ghi chú, nhãn)"}
+            </span>
+          </button>
 
-        <div className="mb-4 flex flex-col gap-1.5">
-          <label htmlFor="tx-desc" className="text-[13px] font-medium text-ink-primary">
-            {isEn ? "Note (optional)" : "Ghi chú (tùy chọn)"}
-          </label>
-          <textarea
-            id="tx-desc"
-            name="description"
-            rows={2}
-            value={form.description}
-            onChange={onChange}
-            placeholder={
-              isEn ? "Detailed transaction note…" : "Nội dung chi tiết giao dịch…"
-            }
-            className="rounded-[14px] border border-border-strong/70 bg-surface px-3.5 py-2.5 text-sm text-ink-primary transition-[background-color,border-color,box-shadow] duration-200 placeholder:text-ink-muted hover:border-brand-200 focus:bg-shell focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15"
-          />
-        </div>
+          {showDetails && (
+            <div className="mt-3 space-y-4">
+              <Input
+                label={isEn ? "Merchant / Store" : "Đối tác / Cửa hàng"}
+                name="merchant"
+                containerClassName="mb-0"
+                placeholder={
+                  isEn
+                    ? "e.g. Grab, Coffee shop, Supermarket…"
+                    : "Ví dụ: Grab, Highlands, Siêu thị…"
+                }
+                value={form.merchant}
+                onChange={onChange}
+              />
 
-        {tags.length > 0 && (
-          <div className="mb-4">
-            <p className="mb-2 text-[13px] font-medium text-ink-primary">
-              {isEn ? "Tags" : "Nhãn"} ({selectedTagIds.length}/10)
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {tags.map((tag) => {
-                const active = selectedTagIds.includes(tag.id);
-                return (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggleTag(tag.id)}
-                    className={[
-                      "inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
-                      active
-                        ? "bg-brand-600 text-white shadow-xs"
-                        : "bg-surface text-ink-secondary hover:bg-brand-50 hover:text-ink-primary",
-                    ].join(" ")}
-                  >
-                    <span
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: tag.color }}
-                      aria-hidden="true"
-                    />
-                    <span>{tag.name}</span>
-                  </button>
-                );
-              })}
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="tx-desc" className="text-[13px] font-medium text-ink-primary">
+                  {isEn ? "Note" : "Ghi chú"}
+                </label>
+                <textarea
+                  id="tx-desc"
+                  name="description"
+                  rows={2}
+                  value={form.description}
+                  onChange={onChange}
+                  placeholder={
+                    isEn ? "Detailed transaction note…" : "Nội dung chi tiết giao dịch…"
+                  }
+                  className="rounded-[12px] border border-border bg-surface-2 px-3.5 py-2.5 text-sm text-ink-primary transition-colors placeholder:text-ink-muted hover:border-border-strong focus:border-border-focus focus:bg-surface-1 focus:outline-none focus:ring-2 focus:ring-brand/20"
+                />
+              </div>
+
+              {tags.length > 0 && (
+                <div>
+                  <p className="mb-2 text-[13px] font-medium text-ink-primary">
+                    {isEn ? "Tags" : "Nhãn"} ({selectedTagIds.length}/10)
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {tags.map((tag) => {
+                      const active = selectedTagIds.includes(tag.id);
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => toggleTag(tag.id)}
+                          className={[
+                            "inline-flex cursor-pointer items-center gap-2 rounded-[8px] border px-3 py-1.5 text-xs font-semibold transition-colors",
+                            active
+                              ? "border-brand-border bg-brand-soft text-brand"
+                              : "border-border bg-surface-2 text-ink-secondary hover:border-border-strong hover:text-ink-primary",
+                          ].join(" ")}
+                        >
+                          <span
+                            className="size-2.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: tag.color }}
+                            aria-hidden="true"
+                          />
+                          <span>{tag.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         <div className="mt-6 flex justify-end gap-2.5 border-t border-border-soft pt-4">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>

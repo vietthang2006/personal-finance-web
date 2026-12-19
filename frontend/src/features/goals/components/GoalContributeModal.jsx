@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useAccounts } from "@/features/accounts";
-import { Button, FormError, Input, Modal, Select } from "@/shared/components";
+import { Button, FormError, Modal, MoneyInput, Select } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { goalErrorMessage } from "../errorMessages";
@@ -148,16 +148,13 @@ export default function GoalContributeModal({
           </p>
         )}
 
-        <Input
+        <MoneyInput
           label={
             isEn
               ? `Contribution amount (${currency}) *`
               : `Số tiền góp (${currency}) *`
           }
-          type="number"
-          min="0.01"
-          max={String(goal.remaining)}
-          step="any"
+          currency={currency}
           placeholder={
             isEn
               ? "Enter amount to contribute…"
@@ -189,7 +186,7 @@ export default function GoalContributeModal({
           </div>
         )}
 
-        <p className="mb-4 rounded-2xl bg-brand-50 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
+        <p className="mb-4 rounded-none border border-brand-border border-l-4 border-l-brand-500 bg-brand-50 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
           {isEn ? (
             <>
               The system will automatically deduct the source wallet balance and

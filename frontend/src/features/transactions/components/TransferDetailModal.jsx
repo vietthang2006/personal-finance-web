@@ -58,49 +58,43 @@ export default function TransferDetailModal({
 
       {!isLoading && !isError && transfer && (
         <div className="space-y-4 text-sm">
-          {/* Thẻ tóm tắt lộ trình gradient tím như [A3] Transfer Info */}
-          <div
-            className="rounded-2xl p-5 text-white shadow-glow"
-            style={{
-              backgroundImage:
-                "linear-gradient(135deg, #7462F0 0%, #5644D2 100%)",
-            }}
-          >
+          {/* Thẻ tóm tắt lộ trình nền Brunswick Green sắc cạnh */}
+          <div className="bg-fluted-brunswick rounded-none border border-[#2FE3AC]/40 p-5 text-white shadow-glow">
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
               <div className="min-w-0">
-                <p className="text-xs text-white/80">
+                <p className="text-xs text-white/75">
                   {isEn ? "Source wallet" : "Ví nguồn"}
                 </p>
                 <p className="mt-0.5 truncate font-semibold">
                   {fromAcc?.name ?? transfer.from_account_id}
                 </p>
-                <p className="mt-1.5 text-base font-semibold tabular-nums">
+                <p className="mt-1.5 text-base font-bold text-[#FBBF24] tabular-nums">
                   −{formatMoney(transfer.amount, fromAcc?.currency_code ?? "VND")}
                 </p>
               </div>
 
               <span
-                className="flex size-9 items-center justify-center rounded-full bg-white/18 text-white"
+                className="flex size-9 items-center justify-center rounded-none border border-[#2FE3AC]/40 bg-[#0C4137] text-[#4FF2BF]"
                 aria-hidden="true"
               >
                 <ArrowRight className="size-4" strokeWidth={2} />
               </span>
 
               <div className="min-w-0 text-right">
-                <p className="text-xs text-white/80">
+                <p className="text-xs text-white/75">
                   {isEn ? "Destination wallet" : "Ví đích"}
                 </p>
                 <p className="mt-0.5 truncate font-semibold">
                   {toAcc?.name ?? transfer.to_account_id}
                 </p>
-                <p className="mt-1.5 text-base font-semibold tabular-nums">
+                <p className="mt-1.5 text-base font-bold text-[#4FF2BF] tabular-nums">
                   +{formatMoney(transfer.to_amount, toAcc?.currency_code ?? "VND")}
                 </p>
               </div>
             </div>
           </div>
 
-          <dl className="divide-y divide-border-soft rounded-2xl bg-surface px-4 text-[13px]">
+          <dl className="divide-y divide-border-soft rounded-none border border-border-soft bg-surface px-4 text-[13px]">
             <div className="flex items-center justify-between py-3">
               <dt className="text-ink-secondary">
                 {isEn ? "Transfer date" : "Ngày chuyển khoản"}

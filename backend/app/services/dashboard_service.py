@@ -21,6 +21,7 @@ from app.repositories import (
     BudgetRepository,
     CurrencyRepository,
     GoalRepository,
+    LoanRepository,
     NotificationRepository,
 )
 from app.repositories.accounts.dashboard_repository import DashboardRepository
@@ -168,6 +169,8 @@ class DashboardService:
         goal_repo: GoalRepository | None = None,
         notification_repo: NotificationRepository | None = None,
         budget_service: BudgetService | None = None,
+        loan_repo: LoanRepository | None = None,
+        investment_service: Any = None,
     ) -> None:
         if dashboard_repo is not None:
             self.dashboard_repo = dashboard_repo
@@ -188,6 +191,8 @@ class DashboardService:
             budget_repo=self.budget_repo,
             notification_repo=self.notification_repo,
         )
+        self.loan_repo = loan_repo
+        self.investment_service = investment_service
 
     def get_overview(
         self,
@@ -211,7 +216,7 @@ class DashboardService:
         # 1. Accounts summary, asset allocation & upcoming credit cards
         active_accounts = self.account_repo.list_by_user(user.id, include_archived=False)
         accounts_summary, asset_allocation, upcoming_cards, credit_card_debt_base = (
-            self._build_accounts_blocks(active_accounts, fx, today)
+            self._build_accounts_blocks(active_accounts, fx, today, user_id=user.id)
         )
 
         # 2. Current-month daily cashflow & previous-period comparison
@@ -528,6 +533,7 @@ class DashboardService:
         active_accounts: list[Account],
         fx: _FxConverter,
         today: date,
+        user_id: UUID | None = None,
     ) -> tuple[
         DashboardAccountsSummaryRead,
         DashboardAssetAllocationRead,
@@ -597,6 +603,27 @@ class DashboardService:
                 -c.debt_amount,
             )
         )
+
+        # Fold active investments & 2-way loans into True Net Worth (when wired)
+        if user_id is not None and self.investment_service is not None:
+            inv_value = self.investment_service.get_total_active_portfolio_value(user_id, today)
+            if inv_value > Decimal("0"):
+                total_assets += inv_value
+                allocation_by_kind["investment"] += inv_value
+
+        if user_id is not None and self.loan_repo is not None:
+            for loan in self.loan_repo.list_active_by_user(user_id):
+                conv_loan = fx.convert(loan.outstanding_balance, loan.currency_code)
+                if conv_loan is None:
+                    missing_rate_count += 1
+                    missing_currencies.add(loan.currency_code.upper())
+                    continue
+                if loan.direction == "lending":
+                    total_assets += conv_loan
+                    if conv_loan > Decimal("0"):
+                        allocation_by_kind["receivable"] += conv_loan
+                else:
+                    total_liabilities += conv_loan
 
         total_assets = fx.round(total_assets)
         total_liabilities = fx.round(total_liabilities)

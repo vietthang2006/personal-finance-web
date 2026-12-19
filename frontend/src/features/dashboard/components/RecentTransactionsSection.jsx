@@ -63,19 +63,19 @@ function RecentListSkeleton() {
       aria-busy="true"
       aria-label="Đang tải giao dịch gần đây"
     >
-      <div className="h-3.5 w-24 rounded-full skeleton-shimmer" />
+      <div className="h-3.5 w-24 rounded-none skeleton-shimmer" />
       {[0, 1, 2, 3, 4].map((idx) => (
-        <div key={idx} className="flex items-center justify-between gap-4 rounded-2xl p-2.5">
+        <div key={idx} className="flex items-center justify-between gap-4 rounded-none border border-border-soft p-2.5">
           <div className="flex min-w-0 items-center gap-3.5">
             <div className="size-10 shrink-0 rounded-full skeleton-shimmer" />
             <div className="space-y-2">
-              <div className="h-4 w-44 rounded-full skeleton-shimmer" />
-              <div className="h-3 w-36 rounded-full skeleton-shimmer" />
+              <div className="h-4 w-44 rounded-none skeleton-shimmer" />
+              <div className="h-3 w-36 rounded-none skeleton-shimmer" />
             </div>
           </div>
           <div className="space-y-1.5 text-right">
-            <div className="ml-auto h-4 w-24 rounded-full skeleton-shimmer" />
-            <div className="ml-auto h-3 w-14 rounded-full skeleton-shimmer" />
+            <div className="ml-auto h-4 w-24 rounded-none skeleton-shimmer" />
+            <div className="ml-auto h-3 w-14 rounded-none skeleton-shimmer" />
           </div>
         </div>
       ))}
@@ -160,13 +160,13 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
             <Link
               to="/transactions"
-              className="inline-flex h-9 items-center justify-center rounded-full bg-brand-gradient px-4 text-[13px] font-semibold text-white shadow-glow transition-[background-color,box-shadow] duration-200 hover:bg-brand-gradient-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="inline-flex h-9 items-center justify-center rounded-[10px] border border-[#2FE3AC]/35 bg-brand-gradient px-4 text-[13px] font-semibold text-white shadow-glow transition-[background-color,box-shadow] duration-200 hover:bg-brand-gradient-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
             >
               {isEn ? "Add transaction" : "Ghi giao dịch"}
             </Link>
             <Link
               to="/imports"
-              className="inline-flex h-9 items-center justify-center rounded-full bg-brand-100 px-4 text-[13px] font-semibold text-brand-700 transition-colors duration-200 hover:bg-brand-200/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="inline-flex h-9 items-center justify-center rounded-[10px] border border-border bg-brand-100 px-4 text-[13px] font-semibold text-brand-700 transition-colors duration-200 hover:border-border-strong hover:bg-brand-200/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
             >
               {isEn ? "Import CSV statement" : "Nhập sao kê CSV"}
             </Link>
@@ -197,7 +197,7 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
                     return (
                       <li
                         key={item.id}
-                        className="flex items-center justify-between gap-3 rounded-2xl px-2.5 py-3 transition-colors duration-200 hover:bg-shell"
+                        className="flex items-center justify-between gap-3 rounded-none border border-transparent px-2.5 py-3 transition-colors duration-150 hover:border-border-soft hover:bg-surface"
                       >
                         <div className="flex min-w-0 items-center gap-3.5">
                           <Avatar
@@ -255,7 +255,7 @@ const RecentTransactionsSection = memo(function RecentTransactionsSection({
                   return (
                     <li
                       key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl px-2.5 py-3 transition-colors duration-200 hover:bg-shell"
+                      className="flex items-center justify-between gap-3 rounded-none border border-transparent px-2.5 py-3 transition-colors duration-150 hover:border-border-soft hover:bg-surface"
                     >
                       <div className="flex min-w-0 items-center gap-3.5">
                         <Avatar

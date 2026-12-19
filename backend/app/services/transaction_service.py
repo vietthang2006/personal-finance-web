@@ -187,12 +187,48 @@ class TransactionService:
             ) from exc
 
         self.transaction_repo.refresh(transaction)
+        self._hydrate_relations([transaction])
         return transaction
+
+    def _hydrate_relations(self, transactions: list[Transaction]) -> None:
+        if not transactions:
+            return
+        tx_ids = [t.id for t in transactions if getattr(t, "id", None) is not None]
+        tags_map: dict[UUID, list] = {}
+        atts_map: dict[UUID, list] = {}
+
+        tag_repo = getattr(self, "tag_repo", None)
+        if tag_repo is not None and tx_ids:
+            batch_tags = getattr(tag_repo, "list_tags_for_transactions", None)
+            if callable(batch_tags):
+                res = batch_tags(tx_ids)
+                if isinstance(res, dict):
+                    tags_map = res
+
+        att_repo = getattr(self, "attachment_repo", None)
+        if att_repo is not None and tx_ids:
+            batch_atts = getattr(att_repo, "list_by_transactions", None)
+            if callable(batch_atts):
+                res = batch_atts(tx_ids)
+                if isinstance(res, dict):
+                    atts_map = res
+
+        for tx in transactions:
+            if tx.id in tags_map:
+                setattr(tx, "tags", tags_map[tx.id])
+            elif not isinstance(getattr(tx, "tags", None), list):
+                setattr(tx, "tags", [])
+
+            if tx.id in atts_map:
+                setattr(tx, "attachments", atts_map[tx.id])
+            elif not isinstance(getattr(tx, "attachments", None), list):
+                setattr(tx, "attachments", [])
 
     def get_transaction(self, user_id: UUID, transaction_id: UUID) -> Transaction:
         tx = self.transaction_repo.get_by_id(transaction_id, user_id)
         if tx is None:
             raise TransactionNotFoundError("Transaction not found")
+        self._hydrate_relations([tx])
         return tx
 
     def list_transactions(
@@ -206,7 +242,7 @@ class TransactionService:
         offset: int = 0,
         limit: int = 50,
     ) -> list[Transaction]:
-        return self.transaction_repo.list_by_user(
+        txs = self.transaction_repo.list_by_user(
             user_id=user_id,
             account_id=account_id,
             kind=kind,
@@ -216,6 +252,8 @@ class TransactionService:
             offset=offset,
             limit=limit,
         )
+        self._hydrate_relations(txs)
+        return txs
 
     def update_transaction(
         self, user_id: UUID, transaction_id: UUID, data: TransactionUpdate
@@ -312,8 +350,14 @@ class TransactionService:
         if "merchant" in data.model_fields_set:
             tx.merchant = data.merchant
 
-        if data.tag_ids is not None and getattr(self, "transaction_repo", None) is not None:
-            self.transaction_repo.set_tags(tx.id, data.tag_ids)
+        if data.tag_ids is not None:
+            if getattr(self, "tag_repo", None) is not None:
+                for tid in data.tag_ids:
+                    tag = self.tag_repo.get_by_id(tid, user_id)
+                    if not tag:
+                        raise TransactionValidationError(f"Tag with id {tid} does not exist")
+            if getattr(self, "transaction_repo", None) is not None:
+                self.transaction_repo.set_tags(tx.id, data.tag_ids)
 
         try:
             self.transaction_repo.update(tx)
@@ -342,6 +386,7 @@ class TransactionService:
             raise TransactionConflictError("Transaction update conflicts with existing data") from exc
 
         self.transaction_repo.refresh(tx)
+        self._hydrate_relations([tx])
         return tx
 
     def delete_transaction(self, user_id: UUID, transaction_id: UUID) -> None:

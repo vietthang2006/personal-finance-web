@@ -12,7 +12,23 @@ import {
 } from "@/shared/lib/fxConversion";
 import { SectionCard, SectionErrorBlock } from "./SectionCard";
 
-function resolveBudgetState({ isExceeded, isWarning, percentNum, isEn }) {
+function resolveBudgetState({
+  isExceeded,
+  isWarning,
+  percentNum,
+  hasCategories = true,
+  isEn,
+}) {
+  if (!hasCategories) {
+    return {
+      label: isEn ? "Not configured" : "Chưa thiết lập",
+      badgeVariant: "neutral",
+      barStatus: "brand",
+      gaugeStatus: "neutral",
+      percentClass: "text-ink-muted",
+      icon: null,
+    };
+  }
   if (isExceeded || percentNum >= 100) {
     return {
       label: isEn ? "Exceeded" : "Đã vượt",
@@ -118,6 +134,7 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
     isExceeded: anyExceeded || overallPercent >= 100,
     isWarning: anyWarning || overallPercent >= 80,
     percentNum: overallPercent,
+    hasCategories: sortedCategories.length > 0,
     isEn,
   });
 
@@ -161,7 +178,7 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
           </p>
           <Link
             to="/budgets"
-            className="mt-4 inline-flex h-9 items-center justify-center rounded-full bg-brand-100 px-4 text-[13px] font-semibold text-brand-700 transition-colors hover:bg-brand-200/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="mt-4 inline-flex h-9 items-center justify-center rounded-[10px] border border-border bg-brand-100 px-4 text-[13px] font-semibold text-brand-700 transition-colors hover:border-border-strong hover:bg-brand-200/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             {isEn ? "Set up budget" : "Thiết lập ngân sách"}
           </Link>
@@ -169,7 +186,7 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
       ) : (
         <div className="space-y-6 px-6 pb-6 pt-2">
           {/* Điểm nhấn trung tâm: RadialGauge tổng ngân sách */}
-          <div className="flex flex-col items-center rounded-2xl bg-shell px-4 py-5 text-center">
+          <div className="flex flex-col items-center rounded-none border border-border-soft bg-surface/65 px-4 py-5 text-center">
             <RadialGauge
               value={overallPercent}
               label={isEn ? "limit" : "hạn mức"}
@@ -201,7 +218,7 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
 
           {/* Danh sách từng danh mục */}
           {sortedCategories.length === 0 ? (
-            <div className="rounded-2xl bg-shell/80 px-4 py-4 text-center">
+            <div className="rounded-none border border-border-soft bg-surface/60 px-4 py-4 text-center">
               <p className="text-[13px] text-ink-secondary">
                 {isEn
                   ? "No category limits allocated for this period yet."

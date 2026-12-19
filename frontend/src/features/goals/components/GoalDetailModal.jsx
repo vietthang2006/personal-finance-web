@@ -74,9 +74,9 @@ export default function GoalDetailModal({
 
       {!isLoading && !isError && goal && (
         <div className="space-y-5">
-          {/* Tóm tắt chỉ số pastel */}
+          {/* Tóm tắt chỉ số sắc cạnh 0px */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-2xl bg-kpi-mint px-4 py-3.5">
+            <div className="rounded-none border border-border border-t-2 border-t-income bg-kpi-mint px-4 py-3.5">
               <p className="text-xs font-medium text-ink-secondary">
                 {isEn ? "Saved" : "Đã tích lũy"}
               </p>
@@ -90,7 +90,7 @@ export default function GoalDetailModal({
                 </p>
               )}
             </div>
-            <div className="rounded-2xl bg-kpi-lavender px-4 py-3.5">
+            <div className="rounded-none border border-border border-t-2 border-t-brand-500 bg-kpi-lavender px-4 py-3.5">
               <p className="text-xs font-medium text-ink-secondary">
                 {isEn ? "Target" : "Mục tiêu"}
               </p>
@@ -104,7 +104,7 @@ export default function GoalDetailModal({
                 </p>
               )}
             </div>
-            <div className="rounded-2xl bg-kpi-violet px-4 py-3.5">
+            <div className="rounded-none border border-border border-t-2 border-t-brand-400 bg-kpi-violet px-4 py-3.5">
               <p className="text-xs font-medium text-ink-secondary">
                 {isEn ? "Progress" : "Tiến độ"}
               </p>
@@ -112,7 +112,7 @@ export default function GoalDetailModal({
                 {Number(goal.progress_percent).toFixed(1)}%
               </p>
             </div>
-            <div className="rounded-2xl bg-surface px-4 py-3.5">
+            <div className="rounded-none border border-border-soft bg-surface px-4 py-3.5">
               <p className="text-xs font-medium text-ink-secondary">
                 {isEn ? "Status" : "Trạng thái"}
               </p>
@@ -135,7 +135,7 @@ export default function GoalDetailModal({
           </div>
 
           {goal.deadline && (
-            <p className="rounded-2xl bg-surface px-4 py-3 text-xs text-ink-secondary tabular-nums">
+            <p className="rounded-none border border-border-soft bg-surface px-4 py-3 text-xs text-ink-secondary tabular-nums">
               {isEn ? "Deadline:" : "Hạn chót:"}{" "}
               <strong className="text-ink-primary">{formatDate(goal.deadline)}</strong>
               {goal.monthly_needed != null && (
@@ -182,7 +182,7 @@ export default function GoalDetailModal({
                       <ArrowUpRight className="size-3.5" strokeWidth={2} />
                     </span>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-border-soft bg-surface px-4 py-3">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-income tabular-nums">
                           +{formatConverted(c.amount)}
@@ -197,7 +197,7 @@ export default function GoalDetailModal({
                         </p>
                       </div>
 
-                      <span className="rounded-full bg-shell px-3 py-1 font-mono text-xs text-ink-muted">
+                      <span className="rounded-none border border-border-soft bg-shell px-3 py-1 font-mono text-xs text-ink-muted">
                         #{String(c.transaction_id).slice(0, 8)}
                       </span>
                     </div>

@@ -1,4 +1,5 @@
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -47,12 +48,28 @@ async def security_headers_middleware(
     return response
 
 
+@asynccontextmanager
+async def lifespan(_application: FastAPI) -> AsyncIterator[None]:
+    scheduler = None
+    if settings.market_sync_scheduler_enabled:
+        from app.services.market_sync_service import create_market_sync_scheduler
+
+        scheduler = create_market_sync_scheduler()
+        scheduler.start()
+    try:
+        yield
+    finally:
+        if scheduler is not None:
+            scheduler.shutdown(wait=False)
+
+
 def create_app(*, debug: bool | None = None) -> FastAPI:
     is_debug = settings.debug if debug is None else debug
     application = FastAPI(
         title=settings.app_name,
         debug=is_debug,
         version="1.0.0",
+        lifespan=lifespan,
         docs_url="/docs" if is_debug else None,
         redoc_url="/redoc" if is_debug else None,
         openapi_url="/openapi.json" if is_debug else None,

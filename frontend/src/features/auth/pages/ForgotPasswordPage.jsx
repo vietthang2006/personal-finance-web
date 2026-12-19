@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
     const canResend = resendSecondsLeft === 0 && !isCoolingDown;
     return (
       <div className="space-y-5">
-        <div className="flex items-start gap-2.5 rounded-2xl bg-income-bg px-4 py-3.5 text-[13px] font-medium text-income">
+        <div className="flex items-start gap-2.5 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3.5 text-[13px] font-medium text-income">
           <Check className="mt-0.5 size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span>{t("auth.forgotSent")}</span>
         </div>
@@ -71,7 +71,7 @@ export default function ForgotPasswordPage() {
         <RateLimitBanner message={cooldownMessage} />
         <FormError message={error} />
 
-        <div className="rounded-2xl border border-border-soft bg-shell/60 px-4 py-3 text-xs text-ink-muted">
+        <div className="rounded-none border border-border-soft bg-surface px-4 py-3 text-xs text-ink-muted">
           <div className="flex items-center gap-2 font-medium text-ink-secondary">
             <Clock className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>
@@ -102,7 +102,7 @@ export default function ForgotPasswordPage() {
         <div className="flex items-center justify-center gap-4 text-center">
           <Link
             to={isAuthenticated ? "/profile" : "/login"}
-            className="text-[13px] font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="text-[13px] font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
           >
             {isAuthenticated ? t("auth.backToProfile") : t("auth.backToLogin")}
           </Link>
@@ -114,7 +114,7 @@ export default function ForgotPasswordPage() {
   return (
     <form onSubmit={handleSubmit}>
       <div className="mb-6">
-        <h2 className="text-2xl font-semibold tracking-[-0.015em] text-ink-primary">
+        <h2 className="font-display text-3xl font-bold tracking-[-0.01em] text-ink-primary">
           {fromOAuthProfile ? t("auth.setPasswordTitle") : t("auth.forgotTitle")}
         </h2>
         <p className="mt-1.5 text-[13px] text-ink-muted">
@@ -143,7 +143,7 @@ export default function ForgotPasswordPage() {
       <p className="mt-6 border-t border-border-soft pt-5 text-center text-[13px]">
         <Link
           to={isAuthenticated ? "/profile" : "/login"}
-          className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         >
           {isAuthenticated ? t("auth.backToProfile") : t("auth.backToLogin")}
         </Link>

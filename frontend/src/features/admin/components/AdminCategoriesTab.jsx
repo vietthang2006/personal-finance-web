@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
-  FolderTree,
   Pencil,
   Plus,
   RotateCcw,
@@ -15,6 +14,9 @@ import {
   SegmentedControl,
 } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
+import { getCategoryVisual } from "@/shared/lib/categoryColors";
+import { translateCategoryName } from "@/shared/lib/categoryLabels";
+import { formatPlural } from "@/shared/lib/formatPlural";
 import { getAdminErrorMessage } from "../errorMessages";
 import {
   useAdminCategories,
@@ -189,7 +191,7 @@ export default function AdminCategoriesTab({ onForbidden }) {
         <div className="space-y-3" aria-busy="true">
           {[0, 1, 2, 3].map((i) => (
             <Card key={i} padding="sm">
-              <div className="h-12 w-full rounded-xl skeleton-shimmer" />
+              <div className="h-12 w-full rounded-none skeleton-shimmer" />
             </Card>
           ))}
         </div>
@@ -221,6 +223,9 @@ export default function AdminCategoriesTab({ onForbidden }) {
             const subs = Array.isArray(cat.subcategories)
               ? cat.subcategories
               : [];
+            const displayName = translateCategoryName(cat.name, cat.code, lang);
+            const visual = getCategoryVisual(cat.name || cat.code);
+            const CatIcon = visual.Icon;
 
             return (
               <Card key={cat.id} padding="none" className="overflow-hidden">
@@ -230,7 +235,25 @@ export default function AdminCategoriesTab({ onForbidden }) {
                       type="button"
                       onClick={() => toggleExpand(cat.id)}
                       aria-expanded={isExpanded}
-                      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-secondary transition-colors hover:bg-brand-50 hover:text-brand-700"
+                      aria-label={
+                        isExpanded
+                          ? isEn
+                            ? `Collapse ${displayName}`
+                            : `Thu gọn ${displayName}`
+                          : isEn
+                            ? `Expand ${displayName}`
+                            : `Mở rộng ${displayName}`
+                      }
+                      title={
+                        isExpanded
+                          ? isEn
+                            ? "Collapse subcategories"
+                            : "Thu gọn danh mục con"
+                          : isEn
+                            ? "Expand subcategories"
+                            : "Xem danh mục con"
+                      }
+                      className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] border border-border bg-surface-2 text-ink-secondary transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-ink-primary"
                     >
                       {isExpanded ? (
                         <ChevronDown className="size-4" aria-hidden="true" />
@@ -239,19 +262,26 @@ export default function AdminCategoriesTab({ onForbidden }) {
                       )}
                     </button>
 
+                    <span
+                      style={{
+                        backgroundColor: visual.bg,
+                        borderColor: visual.border,
+                        color: visual.hex,
+                      }}
+                      className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border"
+                      aria-hidden="true"
+                    >
+                      <CatIcon className="size-4" strokeWidth={1.9} />
+                    </span>
+
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        {cat.icon && (
-                          <span className="text-base" aria-hidden="true">
-                            {cat.icon}
-                          </span>
-                        )}
-                        <p className="truncate text-sm font-semibold text-ink-primary">
-                          {cat.name}
+                        <p
+                          title={cat.code}
+                          className="truncate text-sm font-semibold text-ink-primary"
+                        >
+                          {displayName}
                         </p>
-                        <span className="rounded-md bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-                          {cat.code}
-                        </span>
                         {!cat.is_active && (
                           <Badge variant="neutral" size="sm">
                             {isEn ? "Hidden" : "Đang ẩn"}
@@ -263,9 +293,12 @@ export default function AdminCategoriesTab({ onForbidden }) {
                           </Badge>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-ink-muted">
-                        {subs.length}{" "}
-                        {isEn ? "subcategories" : "danh mục con"}
+                      <p className="mt-0.5 text-[13px] text-ink-muted">
+                        {formatPlural(
+                          subs.length,
+                          { enOne: "subcategory", enOther: "subcategories", vi: "danh mục con" },
+                          lang
+                        )}
                       </p>
                     </div>
                   </div>
@@ -289,8 +322,9 @@ export default function AdminCategoriesTab({ onForbidden }) {
                         setModalError(null);
                         setCategoryModal({ mode: "edit", category: cat });
                       }}
+                      aria-label={isEn ? `Edit ${displayName}` : `Sửa danh mục ${displayName}`}
                       title={isEn ? "Edit category" : "Sửa danh mục"}
-                      className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-secondary transition-colors hover:bg-brand-50 hover:text-brand-700"
+                      className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[8px] border border-border bg-surface-2 text-ink-secondary transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-ink-primary"
                     >
                       <Pencil className="size-3.5" aria-hidden="true" />
                     </button>
@@ -327,20 +361,17 @@ export default function AdminCategoriesTab({ onForbidden }) {
                 {isExpanded && (
                   <div className="border-t border-border-soft bg-surface/50 px-5 py-3.5">
                     {subs.length === 0 ? (
-                      <p className="flex items-center gap-2 text-xs text-ink-muted">
-                        <FolderTree className="size-3.5" aria-hidden="true" />
-                        <span>
-                          {isEn
-                            ? "No subcategories yet."
-                            : "Chưa có danh mục con nào."}
-                        </span>
+                      <p className="text-[13px] text-ink-muted">
+                        {isEn
+                          ? "No subcategories yet."
+                          : "Chưa có danh mục con nào."}
                       </p>
                     ) : (
                       <ul className="space-y-2">
                         {subs.map((sub) => (
                           <li
                             key={sub.id}
-                            className="flex items-center justify-between gap-3 rounded-xl bg-shell px-3.5 py-2.5"
+                            className="flex items-center justify-between gap-3 rounded-none border border-border-soft bg-shell px-3.5 py-2.5"
                           >
                             <div className="flex min-w-0 items-center gap-2">
                               <span className="truncate text-sm font-medium text-ink-primary">
@@ -367,7 +398,7 @@ export default function AdminCategoriesTab({ onForbidden }) {
                                 title={
                                   isEn ? "Edit subcategory" : "Sửa danh mục con"
                                 }
-                                className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-secondary transition-colors hover:bg-brand-50 hover:text-brand-700"
+                                className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[7px] border border-border bg-surface text-ink-secondary transition-colors hover:border-border-strong hover:bg-brand-50 hover:text-brand-700"
                               >
                                 <Pencil className="size-3.5" aria-hidden="true" />
                               </button>
