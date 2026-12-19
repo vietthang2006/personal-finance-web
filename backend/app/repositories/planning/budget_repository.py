@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.budget import Budget, BudgetAlertEvent, BudgetCategory
-from app.models.transaction import Transaction
+from app.models.transaction import NON_CASHFLOW_SOURCES, Transaction
 from app.repositories.base import BaseRepository
 
 
@@ -88,6 +88,7 @@ class BudgetRepository(BaseRepository[Budget]):
             Transaction.kind == "expense",
             Transaction.transaction_date >= start_date,
             Transaction.transaction_date <= end_date,
+            Transaction.source.notin_(NON_CASHFLOW_SOURCES),
         )
         val = self.db.scalar(stmt)
         return Decimal(str(val)) if val is not None else Decimal("0.00")
@@ -104,6 +105,7 @@ class BudgetRepository(BaseRepository[Budget]):
             Transaction.kind == "expense",
             Transaction.transaction_date >= start_date,
             Transaction.transaction_date <= end_date,
+            Transaction.source.notin_(NON_CASHFLOW_SOURCES),
         )
         if category_ids:
             stmt = stmt.where(Transaction.category_id.in_(category_ids))

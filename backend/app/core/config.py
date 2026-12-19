@@ -99,6 +99,16 @@ class Settings(BaseSettings):
     minio_bucket: str = "attachments"
     minio_secure: bool = False
 
+    # Vietnam Market Catalog Sync (Gold SJC XML & VN Stock/ETF EOD JSON)
+    market_gold_api_url: str = "https://sjc.com.vn/xml/tygiavang.xml"
+    market_stock_api_url: str = "https://dchart-api.vndirect.com.vn/dchart/history"
+    market_sync_timeout_seconds: int = Field(default=12, gt=0)
+    market_sync_cooldown_minutes: int = Field(default=15, ge=0)
+    market_sync_scheduler_enabled: bool = False
+    market_sync_timezone: str = "Asia/Ho_Chi_Minh"
+    market_sync_cron_hours: str = "9,15"
+    market_sync_cron_minute: int = Field(default=30, ge=0, le=59)
+
     app_name: str = "Personal Finance API"
     debug: bool = False
 

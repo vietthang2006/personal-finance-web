@@ -84,30 +84,29 @@ export default function ProfilePage() {
         <div className="space-y-6 lg:col-span-9">
           {activeTab === "general" && (
             <>
-              <div className="bg-aurora-header bg-noise-subtle rounded-[20px] border border-[#263240] p-6 text-[#EAF0F6] shadow-card">
+              <Card tint="default" padding="md">
                 <div className="flex flex-wrap items-center gap-4">
                   <Avatar
                     name={displayName}
                     tone="brand"
                     size="lg"
-                    className="border border-white/20 bg-white/10 text-[#2EE6A6]"
                   />
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-xl font-semibold tracking-[-0.01em] text-white">
+                    <h2 className="truncate text-xl font-semibold tracking-[-0.01em] text-ink-primary">
                       {displayName}
                     </h2>
-                    <p className="mt-0.5 truncate text-sm text-[#9AA7B6]">
+                    <p className="mt-0.5 truncate text-sm text-ink-muted">
                       {user?.email}
                       {user?.username ? ` · @${user.username}` : ""}
                     </p>
                   </div>
                   {user?.default_currency && (
-                    <span className="rounded-full border border-white/15 bg-white/10 px-3.5 py-1 font-mono text-xs font-semibold text-[#2EE6A6]">
+                    <span className="rounded-full border border-brand-border bg-brand-soft px-3.5 py-1 font-mono text-xs font-semibold text-brand-700">
                       {user.default_currency}
                     </span>
                   )}
                 </div>
-              </div>
+              </Card>
 
               <Card tint="default" padding="md">
                 <ProfileForm />

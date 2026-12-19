@@ -107,21 +107,18 @@ export default function CashflowAreaChart({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-2 font-medium text-ink-secondary">
-            <span className="h-0.5 w-4 bg-income" aria-hidden="true" />
+            <span className="size-2.5 rounded-full bg-income" aria-hidden="true" />
             <span>{isEn ? "Income" : "Thu nhập"}</span>
           </span>
           <span className="inline-flex items-center gap-2 font-medium text-ink-secondary">
-            <span
-              className="h-0.5 w-4 border-t-2 border-dashed border-expense"
-              aria-hidden="true"
-            />
+            <span className="size-2.5 rounded-full bg-expense" aria-hidden="true" />
             <span>{isEn ? "Expense" : "Chi tiêu"}</span>
           </span>
         </div>
 
-        <div className="min-h-5 text-right tabular-nums" aria-live="polite">
+        <div className="min-h-6 text-right tabular-nums" aria-live="polite">
           {activePoint ? (
-            <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-none border border-border bg-shell px-3 py-1 text-xs shadow-2xs">
+            <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-[8px] border border-border bg-surface-2 px-3 py-1 text-xs shadow-2xs">
               <strong className="font-semibold text-ink-primary">
                 {activePoint.fullLabel}
               </strong>
@@ -133,7 +130,7 @@ export default function CashflowAreaChart({
               </span>
             </span>
           ) : (
-            <span className="text-[13px] text-ink-muted">
+            <span className="text-xs text-ink-muted">
               {isEn
                 ? "Hover over the chart to inspect daily totals"
                 : "Di chuột lên biểu đồ để xem chi tiết từng ngày"}
@@ -142,8 +139,8 @@ export default function CashflowAreaChart({
         </div>
       </div>
 
-      {/* Khung SVG đáp ứng vuông sắc cạnh */}
-      <div className="w-full overflow-hidden rounded-none border border-border-soft bg-shell px-2 py-3">
+      {/* Khung SVG đáp ứng */}
+      <div className="w-full overflow-hidden rounded-[12px] border border-border-soft bg-surface-2/60 px-2 py-3">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="h-[228px] w-full select-none sm:h-[248px]"
@@ -157,12 +154,12 @@ export default function CashflowAreaChart({
         >
           <defs>
             <linearGradient id={`inc-grad-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#15C992" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#15C992" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="var(--color-income)" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="var(--color-income)" stopOpacity="0.01" />
             </linearGradient>
             <linearGradient id={`exp-grad-${uid}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="var(--color-expense)" stopOpacity="0.13" />
+              <stop offset="100%" stopColor="var(--color-expense)" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -262,9 +259,9 @@ export default function CashflowAreaChart({
                       y={yFor(d.incomeValue)}
                       width={barW}
                       height={Math.max(3, incH)}
-                      rx={0}
+                      rx={3}
                       fill="var(--color-income)"
-                      opacity={hoverIdx === null || isHover ? 0.94 : 0.38}
+                      opacity={hoverIdx === null || isHover ? 0.92 : 0.36}
                     />
                   )}
                   {expH > 0 && (
@@ -273,9 +270,9 @@ export default function CashflowAreaChart({
                       y={yFor(d.expenseValue)}
                       width={barW}
                       height={Math.max(3, expH)}
-                      rx={0}
+                      rx={3}
                       fill="var(--color-expense)"
-                      opacity={hoverIdx === null || isHover ? 0.94 : 0.38}
+                      opacity={hoverIdx === null || isHover ? 0.92 : 0.36}
                     />
                   )}
                 </g>

@@ -183,22 +183,44 @@ export default function BudgetCard({
             )}
           </p>
 
-          <div className="space-y-2.5 rounded-[12px] border border-border-soft bg-surface-2 px-4 py-3">
-            <p className="text-xs text-ink-muted">
-              {isEn ? "Spent / Limit" : "Đã chi / Hạn mức"}
-            </p>
-            <p className="text-base font-semibold tracking-tight text-ink-primary tabular-nums">
-              {isLoading ? "…" : (
-                <Money
-                  value={canConvert ? convertAmountDecimal(spentRaw, originalCurrency, currency, rate) ?? spentRaw : spentRaw}
-                  currency={canConvert ? currency : originalCurrency}
-                  approx={canConvert}
-                />
-              )}{" "}
-              <span className="text-xs font-normal text-ink-muted">
-                / {formatConverted(budget.total_limit)}
-              </span>
-            </p>
+          <div className="space-y-3 rounded-[12px] border border-border-soft bg-surface-2 px-4 py-3.5">
+            <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
+              <div className="min-w-0">
+                <p className="text-[11px] text-ink-muted">
+                  {isEn ? "Planned" : "Kế hoạch"}
+                </p>
+                <p className="mt-0.5 truncate font-semibold text-ink-primary">
+                  {formatConverted(budget.total_limit)}
+                </p>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-ink-muted">
+                  {isEn ? "Actual" : "Thực chi"}
+                </p>
+                <p className="mt-0.5 truncate font-semibold text-ink-primary">
+                  {isLoading ? "…" : (
+                    <Money
+                      value={canConvert ? convertAmountDecimal(spentRaw, originalCurrency, currency, rate) ?? spentRaw : spentRaw}
+                      currency={canConvert ? currency : originalCurrency}
+                      approx={canConvert}
+                    />
+                  )}
+                </p>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] text-ink-muted">
+                  {isEn ? "Remaining" : "Còn lại"}
+                </p>
+                <p
+                  className={[
+                    "mt-0.5 truncate font-semibold",
+                    Number(remainingRaw) < 0 ? "text-expense" : "text-income",
+                  ].join(" ")}
+                >
+                  {formatConverted(remainingRaw)}
+                </p>
+              </div>
+            </div>
 
             <ProgressBar
               value={pctNum}
@@ -225,13 +247,6 @@ export default function BudgetCard({
                     : `Dự báo cuối kỳ sử dụng khoảng ~${projectedPct}%.`}
               </p>
             )}
-
-            <p className="text-xs text-ink-secondary tabular-nums">
-              {isEn ? "Remaining:" : "Còn lại:"}{" "}
-              <strong className="font-semibold text-ink-primary">
-                {formatConverted(remainingRaw)}
-              </strong>
-            </p>
           </div>
         </div>
       </div>

@@ -186,7 +186,7 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
       ) : (
         <div className="space-y-6 px-6 pb-6 pt-2">
           {/* Điểm nhấn trung tâm: RadialGauge tổng ngân sách */}
-          <div className="flex flex-col items-center rounded-none border border-border-soft bg-surface/65 px-4 py-5 text-center">
+          <div className="flex flex-col items-center rounded-[12px] border border-border-soft bg-surface-2/70 px-4 py-5 text-center">
             <RadialGauge
               value={overallPercent}
               label={isEn ? "limit" : "hạn mức"}
@@ -218,7 +218,7 @@ const BudgetOverviewSection = memo(function BudgetOverviewSection({
 
           {/* Danh sách từng danh mục */}
           {sortedCategories.length === 0 ? (
-            <div className="rounded-none border border-border-soft bg-surface/60 px-4 py-4 text-center">
+            <div className="rounded-[12px] border border-border-soft bg-surface-2/70 px-4 py-4 text-center">
               <p className="text-[13px] text-ink-secondary">
                 {isEn
                   ? "No category limits allocated for this period yet."

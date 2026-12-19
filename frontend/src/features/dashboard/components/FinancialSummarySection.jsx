@@ -197,84 +197,121 @@ const FinancialSummarySection = memo(function FinancialSummarySection({
     >
       {/* Row 1: Hero Net Worth (8 cols) + Safe Daily Spend (4 cols) */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <div className="bg-aurora-header bg-noise-subtle relative overflow-hidden rounded-[20px] border border-border p-6 text-[#EAF0F6] shadow-card xl:col-span-8 sm:p-7">
+        <div className="relative overflow-hidden rounded-[16px] border border-border bg-surface-1 p-6 shadow-card xl:col-span-8 sm:p-7">
           <div className="relative z-10 flex h-full flex-col justify-between gap-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9AA7B6]">
+                  <span className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">
                     {isEn ? "Total Net Worth" : "Tổng tài sản ròng"}
                   </span>
-                  <span className="font-mono text-xs font-medium text-brand">
+                  <span className="rounded-full bg-brand-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-brand-700">
                     {currency}
                   </span>
                 </div>
 
-                <div className="mt-3">
+                <div className="mt-2.5">
                   <Money
                     value={activeAccountCount === 0 ? 0 : netWorthBase}
                     currency={currency}
                     animate
-                    className="text-4xl font-bold tracking-[-0.03em] text-white sm:text-5xl"
-                    symbolClassName="text-[#9AA7B6]"
+                    className="text-[32px] font-bold tracking-[-0.025em] text-ink-primary sm:text-[40px]"
+                    symbolClassName="text-ink-muted font-semibold"
                   />
                 </div>
               </div>
 
-              <div className="hidden max-w-[160px] flex-col items-end gap-1 overflow-hidden sm:flex">
+              <div className="hidden max-w-[168px] flex-col items-end gap-1 overflow-hidden sm:flex">
                 <Sparkline
                   data={netSeries}
                   tone="brand"
-                  width={148}
-                  height={42}
+                  width={156}
+                  height={44}
                   showEmptyLabel
                 />
                 {netSeries.length >= 7 && (
-                  <span className="text-xs text-[#9AA7B6]">
+                  <span className="text-xs text-ink-muted">
                     {isEn ? "Period trend" : "Xu hướng trong kỳ"}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-[13px] text-[#9AA7B6]">
-              {activeAccountCount === 0 ? (
-                <span>
-                  {isEn ? "No active wallets yet. " : "Chưa có ví hoạt động. "}
-                  <Link
-                    to="/accounts"
-                    className="font-semibold text-brand underline-offset-2 hover:underline"
+            <div className="space-y-3 border-t border-border-soft pt-4 text-[13px] text-ink-secondary">
+              {activeAccountCount > 0 && (Number(totalAssetsBase) > 0 || hasLiabilities) && (
+                <div className="space-y-1.5">
+                  <div
+                    className="flex h-2 w-full overflow-hidden rounded-full bg-surface-3"
+                    aria-hidden="true"
                   >
-                    {isEn ? "Add first account →" : "Thêm tài khoản đầu tiên →"}
-                  </Link>
-                </span>
-              ) : (
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 tabular-nums">
-                  <span>
-                    {isEn ? "Assets:" : "Tài sản:"}{" "}
-                    <strong className="font-semibold text-white">
-                      {formatMoney(totalAssetsBase, currency)}
-                    </strong>
-                  </span>
-                  {hasLiabilities && (
-                    <span>
-                      {isEn ? "Liabilities:" : "Dư nợ thẻ:"}{" "}
-                      <strong className="font-semibold text-expense">
-                        −{formatMoney(totalLiabilitiesBase, currency)}
-                      </strong>
-                    </span>
-                  )}
-                  <span>
-                    {isEn
-                      ? formatPlural(
-                          activeAccountCount,
-                          { enOne: "active account", enOther: "active accounts", vi: "ví & thẻ hoạt động" },
-                          "en"
-                        )
-                      : `${activeAccountCount} ví & thẻ đang hoạt động`}
-                  </span>
+                    {(() => {
+                      const assetsNum = Math.max(0, Number(totalAssetsBase) || 0);
+                      const liabNum = Math.max(0, Number(totalLiabilitiesBase) || 0);
+                      const totalAbs = assetsNum + liabNum;
+                      const assetPct = totalAbs > 0 ? (assetsNum / totalAbs) * 100 : 100;
+                      const liabPct = totalAbs > 0 ? (liabNum / totalAbs) * 100 : 0;
+                      return (
+                        <>
+                          {assetPct > 0 && (
+                            <div
+                              className="h-full bg-income transition-[width] duration-300"
+                              style={{ width: `${assetPct}%` }}
+                            />
+                          )}
+                          {liabPct > 0 && (
+                            <div
+                              className="h-full bg-expense transition-[width] duration-300"
+                              style={{ width: `${liabPct}%` }}
+                            />
+                          )}
+                        </>
+                      );
+                    })()}
+                  </div>
                 </div>
               )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {activeAccountCount === 0 ? (
+                  <span>
+                    {isEn ? "No active wallets yet. " : "Chưa có ví hoạt động. "}
+                    <Link
+                      to="/accounts"
+                      className="font-semibold text-brand underline-offset-2 hover:underline"
+                    >
+                      {isEn ? "Add first account →" : "Thêm tài khoản đầu tiên →"}
+                    </Link>
+                  </span>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 tabular-nums">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="size-2 rounded-full bg-income" aria-hidden="true" />
+                      <span>{isEn ? "Assets:" : "Tài sản:"}</span>
+                      <strong className="font-semibold text-ink-primary">
+                        {formatMoney(totalAssetsBase, currency)}
+                      </strong>
+                    </span>
+                    {hasLiabilities && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="size-2 rounded-full bg-expense" aria-hidden="true" />
+                        <span>{isEn ? "Liabilities:" : "Dư nợ thẻ:"}</span>
+                        <strong className="font-semibold text-expense">
+                          −{formatMoney(totalLiabilitiesBase, currency)}
+                        </strong>
+                      </span>
+                    )}
+                    <span className="text-ink-muted">
+                      {isEn
+                        ? formatPlural(
+                            activeAccountCount,
+                            { enOne: "active account", enOther: "active accounts", vi: "ví & thẻ hoạt động" },
+                            "en"
+                          )
+                        : `${activeAccountCount} ví & thẻ đang hoạt động`}
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

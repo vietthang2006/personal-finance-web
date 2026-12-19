@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Info, Mail } from "lucide-react";
 import { useAuth } from "@/features/auth";
@@ -35,7 +35,7 @@ export default function ChangePasswordForm() {
           </h2>
         </div>
 
-        <div className="flex items-start gap-3 rounded-none border border-brand-border border-l-4 border-l-brand-500 bg-brand-50/70 px-4 py-3.5 text-[13px] text-ink-secondary">
+        <div className="flex items-start gap-3 rounded-[10px] border border-brand-border border-l-4 border-l-brand-500 bg-brand-50/70 px-4 py-3.5 text-[13px] text-ink-secondary">
           <Info
             className="mt-0.5 size-4 shrink-0 text-brand-700"
             strokeWidth={2}
@@ -158,7 +158,7 @@ export default function ChangePasswordForm() {
       <RateLimitBanner message={cooldownMessage} />
       <FormError message={formError} />
       {done && (
-        <p className="mb-4 flex items-center gap-2 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
+        <p className="mb-4 flex items-center gap-2 rounded-[10px] border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span>
             {isEn

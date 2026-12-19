@@ -17,18 +17,27 @@ export const deleteTransaction = (id) => api.del(`/transactions/${id}`);
 // ==================== Transaction Tags ====================
 
 export const listTransactionTags = (transactionId) =>
-  api.get(`/transactions/${transactionId}/tags`);
+  getTransaction(transactionId).then((tx) => tx?.tags ?? []);
 
-export const assignTransactionTags = (transactionId, tagIds) =>
-  api.post(`/transactions/${transactionId}/tags`, { tag_ids: tagIds });
+export const assignTransactionTags = async (transactionId, tagIds) => {
+  const tx = await getTransaction(transactionId);
+  const existingIds = (tx?.tags ?? []).map((t) => t.id);
+  const merged = Array.from(new Set([...existingIds, ...tagIds]));
+  return updateTransaction(transactionId, { tag_ids: merged });
+};
 
-export const removeTransactionTag = (transactionId, tagId) =>
-  api.del(`/transactions/${transactionId}/tags/${tagId}`);
+export const removeTransactionTag = async (transactionId, tagId) => {
+  const tx = await getTransaction(transactionId);
+  const remaining = (tx?.tags ?? [])
+    .map((t) => t.id)
+    .filter((id) => Number(id) !== Number(tagId));
+  return updateTransaction(transactionId, { tag_ids: remaining });
+};
 
 // ==================== Transaction Attachments ====================
 
 export const listAttachments = (transactionId) =>
-  api.get(`/transactions/${transactionId}/attachments`);
+  getTransaction(transactionId).then((tx) => tx?.attachments ?? []);
 
 export function uploadAttachment(transactionId, file) {
   const formData = new FormData();
@@ -65,10 +74,12 @@ export const createCategory = (data) => api.post("/categories", data);
 export const updateCategory = (categoryId, data) =>
   api.patch(`/categories/${categoryId}`, data);
 
-export function listSubcategories(categoryId, { includeInactive = false } = {}) {
-  return api.get(`/categories/${categoryId}/subcategories`, {
-    params: { include_inactive: includeInactive ? true : undefined },
-  });
+export async function listSubcategories(categoryId, { includeInactive = false } = {}) {
+  const categories = await listCategories({ includeInactive });
+  const match = (Array.isArray(categories) ? categories : []).find(
+    (c) => Number(c.id) === Number(categoryId)
+  );
+  return Array.isArray(match?.subcategories) ? match.subcategories : [];
 }
 
 export const createSubcategory = (categoryId, data) =>

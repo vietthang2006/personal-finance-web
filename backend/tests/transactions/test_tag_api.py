@@ -50,20 +50,12 @@ class TagApiTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 409)
 
-    def test_assign_tags_to_transaction(self) -> None:
+    def test_transaction_tag_sub_endpoints_removed(self) -> None:
         tx_id = uuid4()
-        self.tag_service.assign_tags.return_value = [
-            SimpleNamespace(
-                id=1,
-                user_id=self.user_id,
-                name="Coffee",
-                color="#A52A2A",
-                created_at=datetime(2026, 10, 30, tzinfo=timezone.utc),
-            )
-        ]
-
-        response = self.client.post(f"/api/v1/transactions/{tx_id}/tags", json={"tag_ids": [1]})
-
-        self.assertEqual(response.status_code, 200)
-        self.tag_service.assign_tags.assert_called_once_with(self.user_id, tx_id, [1])
+        self.assertEqual(self.client.get(f"/api/v1/transactions/{tx_id}/tags").status_code, 404)
+        self.assertEqual(
+            self.client.post(f"/api/v1/transactions/{tx_id}/tags", json={"tag_ids": [1]}).status_code,
+            404,
+        )
+        self.assertEqual(self.client.delete(f"/api/v1/transactions/{tx_id}/tags/1").status_code, 404)
 

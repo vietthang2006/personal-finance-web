@@ -11,6 +11,8 @@ import {
 } from "@/shared/lib/validators";
 import { useAuth } from "../authContext";
 import GoogleSignInButton from "../components/GoogleSignInButton";
+import PasswordField from "../components/PasswordField";
+import PasswordRequirements from "../components/PasswordRequirements";
 import { googleLoginErrorMessage, registerErrorMessage } from "../errorMessages";
 
 function validate(f) {
@@ -149,10 +151,9 @@ export default function RegisterPage() {
         onChange={onChange}
         error={errors.email}
       />
-      <Input
+      <PasswordField
         label={t("auth.password")}
         name="password"
-        type="password"
         maxLength={72}
         autoComplete="new-password"
         placeholder={t("auth.passwordHint")}
@@ -160,14 +161,21 @@ export default function RegisterPage() {
         onChange={onChange}
         error={errors.password}
       />
-      <Input
+      <PasswordRequirements password={form.password} />
+      <PasswordField
         label={t("auth.confirmPassword")}
         name="confirm"
-        type="password"
         maxLength={72}
         autoComplete="new-password"
         value={form.confirm}
         onChange={onChange}
+        hint={
+          form.confirm && form.confirm === form.password
+            ? getCurrentLang() === "en"
+              ? "Passwords match"
+              : "Mật khẩu khớp"
+            : undefined
+        }
         error={errors.confirm}
       />
 

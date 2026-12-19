@@ -1,4 +1,4 @@
-import {
+﻿import {
   ArrowLeftRight,
   FileUp,
   Globe,
@@ -123,7 +123,7 @@ export default function UserDetailModal({ userId, onClose }) {
           </div>
 
           {/* Basic info grid */}
-          <div className="grid grid-cols-1 gap-3 rounded-none border border-border-soft bg-surface p-4 text-sm sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 rounded-[10px] border border-border-soft bg-surface p-4 text-sm sm:grid-cols-2">
             <div>
               <p className="text-xs text-ink-muted">{isEn ? "Full name" : "Họ tên"}</p>
               <p className="mt-0.5 font-medium text-ink-primary">
@@ -165,7 +165,7 @@ export default function UserDetailModal({ userId, onClose }) {
           </div>
 
           {/* OAuth Providers */}
-          <div className="rounded-none border border-border-soft p-4">
+          <div className="rounded-[10px] border border-border-soft p-4">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               <Globe className="size-3.5" aria-hidden="true" />
               <span>{isEn ? "Linked OAuth Providers" : "Phương thức OAuth đã liên kết"}</span>
@@ -194,7 +194,7 @@ export default function UserDetailModal({ userId, onClose }) {
               {resourceStats.map(({ label, value, Icon }) => (
                 <div
                   key={label}
-                  className="flex items-center justify-between gap-2 rounded-none border border-border-soft bg-surface px-3.5 py-3"
+                  className="flex items-center justify-between gap-2 rounded-[10px] border border-border-soft bg-surface px-3.5 py-3"
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     <Icon

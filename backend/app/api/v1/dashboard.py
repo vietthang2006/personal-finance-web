@@ -8,7 +8,6 @@ from app.schemas.dashboard import (
     BreakdownKind,
     DashboardBreakdownResponse,
     DashboardOverviewResponse,
-    DashboardTrendsResponse,
 )
 
 
@@ -30,15 +29,6 @@ def get_dashboard_overview(
         month=month,
         recent_limit=recent_limit,
     )
-
-
-@router.get("/trends", response_model=DashboardTrendsResponse)
-def get_dashboard_trends(
-    user: CurrentUser,
-    dashboard_service: DashboardServiceDep,
-    months: Annotated[int, Query(ge=2, le=24)] = 6,
-) -> DashboardTrendsResponse:
-    return dashboard_service.get_trends(user, months=months)
 
 
 @router.get("/breakdown", response_model=DashboardBreakdownResponse)

@@ -37,6 +37,8 @@ from app.schemas.admin import (
     AdminUserRolesUpdateResponse,
     AdminUserStatusUpdate,
     AdminUserStatusUpdateResponse,
+    AdminUserUpdate,
+    AdminUserUpdateResponse,
 )
 from app.schemas.category import SubcategoryRead
 
@@ -316,6 +318,93 @@ class AdminService:
         self.db.refresh(target)
 
         return AdminUserRolesUpdateResponse(
+            user=AdminUserItem.model_validate(target),
+            revoked_sessions=revoked_sessions,
+        )
+
+    def update_user(
+        self,
+        admin: User,
+        target_user_id: UUID,
+        data: AdminUserUpdate,
+        *,
+        ip_address: str | None = None,
+    ) -> AdminUserUpdateResponse:
+        target = self.user_repo.get_by_id_for_update_with_roles(target_user_id)
+        if target is None:
+            raise AdminNotFoundError("User not found")
+
+        old_status = target.status
+        old_roles = sorted({role.code for role in target.roles})
+        new_roles = sorted(set(data.roles)) if data.roles is not None else None
+
+        if data.status is not None and target.id == admin.id:
+            raise AdminConflictError("Cannot change your own account status")
+
+        if new_roles is not None and target.id == admin.id and "admin" not in new_roles:
+            raise AdminConflictError("Cannot remove admin role from yourself")
+
+        is_currently_active_admin = old_status == "active" and "admin" in old_roles
+        locking_admin = data.status == "locked" and is_currently_active_admin
+        removing_admin = new_roles is not None and "admin" in old_roles and "admin" not in new_roles
+
+        if is_currently_active_admin and (locking_admin or removing_admin):
+            if self.user_repo.count_active_admins() <= 1:
+                if locking_admin:
+                    raise AdminConflictError("Cannot lock the last active administrator")
+                raise AdminConflictError("Cannot demote the last active administrator")
+
+        role_entities = None
+        if new_roles is not None:
+            role_entities = self.user_repo.get_roles_by_codes(new_roles)
+            found_codes = {role.code for role in role_entities}
+            missing = sorted(set(new_roles) - found_codes)
+            if missing:
+                raise AdminValidationError(f"Unknown role(s): {', '.join(missing)}")
+
+        if data.status is not None:
+            target.status = data.status
+        if role_entities is not None:
+            target.roles = role_entities
+        self.user_repo.update(target)
+
+        revoked_sessions = 0
+        if data.status == "locked" or removing_admin:
+            revoked_sessions = self.session_repo.revoke_all_by_user_id(target.id)
+
+        if data.status is not None:
+            self.audit_repo.log(
+                action="ADMIN_USER_STATUS_UPDATED",
+                entity_type="user",
+                actor_id=admin.id,
+                entity_id=str(target.id),
+                changes={
+                    "old_status": old_status,
+                    "new_status": data.status,
+                    "reason": data.reason,
+                    "revoked_sessions": revoked_sessions,
+                },
+                ip_address=ip_address,
+            )
+
+        if new_roles is not None:
+            self.audit_repo.log(
+                action="ADMIN_USER_ROLES_UPDATED",
+                entity_type="user",
+                actor_id=admin.id,
+                entity_id=str(target.id),
+                changes={
+                    "old_roles": old_roles,
+                    "new_roles": new_roles,
+                    "revoked_sessions": revoked_sessions,
+                },
+                ip_address=ip_address,
+            )
+
+        self.db.commit()
+        self.db.refresh(target)
+
+        return AdminUserUpdateResponse(
             user=AdminUserItem.model_validate(target),
             revoked_sessions=revoked_sessions,
         )

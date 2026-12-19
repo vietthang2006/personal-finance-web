@@ -14,10 +14,10 @@ function ChartSkeleton() {
       aria-label="Đang tải biểu đồ dòng tiền"
     >
       <div className="flex items-center justify-between gap-2">
-        <div className="h-4 w-36 rounded-none skeleton-shimmer" />
-        <div className="h-4 w-44 rounded-none skeleton-shimmer" />
+        <div className="h-4 w-36 rounded-[6px] skeleton-shimmer" />
+        <div className="h-4 w-44 rounded-[6px] skeleton-shimmer" />
       </div>
-      <div className="h-[248px] w-full rounded-none skeleton-shimmer" />
+      <div className="h-[248px] w-full rounded-[12px] skeleton-shimmer" />
     </div>
   );
 }

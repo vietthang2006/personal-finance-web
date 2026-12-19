@@ -42,3 +42,15 @@ Thumbs.db
 
 .agents/
 skills-lock.json
+# Local docs & design reference kits
+frontend/docs/
+frontend/FINP_Cash_Flow_Sankey_Kit/
+frontend/FINP_Monarch_Reference_Kit/
+frontend/FINP_Landing_Motion_Kit/
+
+# Product Demo secrets, auth state & raw recordings
+artifacts/demo-setup/DEMO_ACCOUNT_SETUP.local.md
+artifacts/product-demo/
+playwright/.auth/
+frontend/playwright/.auth/
+frontend/scripts/product-demo/.env.demo.local

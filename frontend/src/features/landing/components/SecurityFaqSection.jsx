@@ -24,7 +24,7 @@ export default function SecurityFaqSection() {
           a: "You can create wallets in VND, USD, EUR, GBP, JPY, and more. Exchange rates sync directly from Vietcombank (VCB) with 2-way and cross-currency calculation so your net worth, cashflow, budgets, and goals stay accurate.",
         },
         {
-          q: "Is Personal Finance Web free to use?",
+          q: "Is FINP free to use?",
           a: "Yes! You can register a free account in seconds and immediately start tracking wallets, budgets, statements, and savings goals.",
         },
       ]
@@ -52,11 +52,11 @@ export default function SecurityFaqSection() {
       <section id="faq" className="py-16 sm:py-24">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <p className="text-xs font-bold tracking-[0.18em] text-brand-700 uppercase">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-700">
               {isEn ? "GUIDES & ANSWERS" : "HƯỚNG DẪN & HỎI ĐÁP"}
             </p>
-            <h2 className="font-display mt-2 text-3xl font-bold tracking-[-0.01em] text-ink-primary sm:text-5xl">
-              {isEn ? "Frequently Asked Questions" : "Câu Hỏi Thường Gặp"}
+            <h2 className="font-editorial mt-2 text-3xl font-semibold tracking-[-0.02em] text-ink-primary sm:text-4xl">
+              {isEn ? "Frequently Asked Questions" : "Câu hỏi thường gặp"}
             </h2>
             <p className="mt-2.5 text-sm text-ink-secondary">
               {isEn
@@ -65,35 +65,35 @@ export default function SecurityFaqSection() {
             </p>
           </div>
 
-          <div className="mt-10 space-y-2.5">
+          <div className="mt-10 space-y-3">
             {faqs.map((item, idx) => {
               const isOpen = openIdx === idx;
               return (
                 <div
                   key={item.q}
                   className={[
-                    "overflow-hidden rounded-none border bg-shell transition-colors",
+                    "overflow-hidden rounded-[14px] border bg-surface-1 transition-colors",
                     isOpen
-                      ? "border-border-strong border-l-[3px] border-l-brand-500"
-                      : "border-border-soft hover:border-border",
+                      ? "border-brand-border shadow-xs"
+                      : "border-border hover:border-border-strong",
                   ].join(" ")}
                 >
                   <button
                     type="button"
                     onClick={() => setOpenIdx(isOpen ? -1 : idx)}
                     aria-expanded={isOpen}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-ink-primary hover:bg-surface/60"
+                    className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm font-semibold text-ink-primary hover:bg-surface-2/70"
                   >
                     <span>{item.q}</span>
                     <ChevronDown
                       className={[
                         "size-4 shrink-0 text-ink-muted transition-transform duration-200",
-                        isOpen ? "rotate-180 text-brand-700" : "",
+                        isOpen ? "rotate-180 text-brand" : "",
                       ].join(" ")}
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-border-soft bg-surface/40 px-5 py-4 text-xs leading-relaxed text-ink-secondary sm:text-[13px]">
+                    <div className="border-t border-border-soft bg-surface-2/50 px-5 py-4 text-[13px] leading-relaxed text-ink-secondary">
                       {item.a}
                     </div>
                   )}
@@ -104,48 +104,43 @@ export default function SecurityFaqSection() {
         </div>
       </section>
 
-      {/* Khối CTA Kiến trúc Lam chéo Brunswick Green cuối trang (Ảnh 1 Monestra × Nút MoMo) */}
+      {/* Final CTA */}
       <section className="pb-16 sm:pb-24">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <div className="bg-diagonal-louvers relative overflow-hidden rounded-none border border-[#2FE3AC]/40 p-8 text-center text-[#F0FAF6] shadow-shell sm:p-12">
-            <div
-              aria-hidden="true"
-              className="animate-fluted-sweep pointer-events-none absolute -inset-y-10 left-0 w-1/3 bg-gradient-to-r from-transparent via-[#2FE3AC]/12 to-transparent"
-            />
-
-            <div className="relative z-10 mx-auto max-w-2xl space-y-5">
-              <div className="momo-neon-badge inline-flex items-center gap-2 px-3.5 py-1 text-xs font-semibold">
-                <Lock className="size-3.5 text-[#4FF2BF]" />
+          <div className="relative overflow-hidden rounded-[24px] bg-[#16382E] p-8 text-center text-[#F2F7F5] shadow-shell sm:p-14">
+            <div className="relative z-10 mx-auto max-w-5xl space-y-5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-medium text-[#CBE0D8]">
+                <Lock className="size-3.5 text-[#9ED2C0]" />
                 <span>
                   {isEn
-                    ? "SAFE · PRIVATE · READY IN 30 SECONDS"
-                    : "AN TOÀN · RIÊNG TƯ · SẴN SÀNG TRONG 30 GIÂY"}
+                    ? "Private · Transparent · Free to start"
+                    : "Riêng tư · Minh bạch · Miễn phí bắt đầu"}
                 </span>
               </div>
 
-              <h2 className="font-display text-3xl font-bold tracking-[-0.01em] text-white sm:text-5xl">
+              <h2 className="font-editorial text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl lg:whitespace-nowrap lg:text-[36px]">
                 {isEn
-                  ? "Ready to command your personal finances?"
+                  ? "Ready to bring calm clarity to your finances?"
                   : "Sẵn sàng làm chủ bức tranh tài chính của bạn?"}
               </h2>
 
-              <p className="text-sm leading-relaxed text-[#C4DDD5] sm:text-base">
+              <p className="mx-auto max-w-4xl text-sm leading-relaxed text-[#CBE0D8] sm:text-[15px] lg:whitespace-nowrap">
                 {isEn
-                  ? "Open your free Finance Hub or sign in to access your multi-wallet ledger today."
+                  ? "Create your free account or sign in to manage wallets, budgets, statements, and savings goals today."
                   : "Mở tài khoản miễn phí hoặc đăng nhập để quản lý đa ví, lọc sao kê an toàn và theo dõi mục tiêu tích lũy ngay hôm nay."}
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Link
                   to="/register"
-                  className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-[#52F6C3]/60 bg-[#15C992] px-6 text-sm font-bold text-[#041510] shadow-glow transition-transform hover:-translate-y-0.5 hover:bg-[#2BE3A8]"
+                  className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-white px-6 text-sm font-semibold text-[#16382E] transition-colors hover:bg-[#EAF5F1]"
                 >
                   <span>{isEn ? "Register free" : "Đăng ký miễn phí"}</span>
-                  <ArrowRight className="size-4" strokeWidth={2.2} />
+                  <ArrowRight className="size-4" strokeWidth={2} />
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-[#2FE3AC]/35 bg-[#07211B]/80 px-6 text-sm font-semibold text-white backdrop-blur-xs transition-colors hover:border-[#52F6C3] hover:bg-[#0C4137]"
+                  className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-white/25 bg-white/10 px-6 text-sm font-semibold text-white transition-colors hover:bg-white/18"
                 >
                   <span>{isEn ? "Sign in" : "Đăng nhập"}</span>
                 </Link>
@@ -156,7 +151,7 @@ export default function SecurityFaqSection() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-border-soft bg-shell py-8">
+      <footer className="border-t border-border bg-surface-1 py-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-xs text-ink-muted sm:px-6 lg:px-8">
           <BrandLogo size="sm" />
 

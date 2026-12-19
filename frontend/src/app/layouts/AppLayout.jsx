@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeftRight,
+  BarChart3,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -9,6 +10,7 @@ import {
   EyeOff,
   FileUp,
   Globe,
+  HandCoins,
   Keyboard,
   LayoutDashboard,
   LogOut,
@@ -21,6 +23,7 @@ import {
   Shield,
   Sun,
   Target,
+  TrendingUp,
   User,
   Wallet,
   X,
@@ -76,7 +79,10 @@ export default function AppLayout() {
       {
         id: "overview",
         label: isEn ? "Overview" : "Tổng quan",
-        items: [{ to: "/dashboard", label: t("nav.dashboard"), Icon: LayoutDashboard }],
+        items: [
+          { to: "/dashboard", label: t("nav.dashboard"), Icon: LayoutDashboard },
+          { to: "/reports", label: isEn ? "Reports" : "Báo cáo", Icon: BarChart3 },
+        ],
       },
       {
         id: "cashflow",
@@ -97,7 +103,11 @@ export default function AppLayout() {
       {
         id: "wealth",
         label: isEn ? "Wealth" : "Tài sản",
-        items: [{ to: "/accounts", label: t("nav.accounts"), Icon: Wallet }],
+        items: [
+          { to: "/accounts", label: t("nav.accounts"), Icon: Wallet },
+          { to: "/investments", label: isEn ? "Investments" : "Đầu tư", Icon: TrendingUp },
+          { to: "/loans", label: isEn ? "Loans & Lending" : "Vay & Cho vay", Icon: HandCoins },
+        ],
       },
       ...(isAdmin
         ? [
@@ -170,6 +180,7 @@ export default function AppLayout() {
         clearTimeout(gTimerRef.current);
         const routes = {
           o: "/dashboard",
+          r: "/reports",
           a: "/accounts",
           t: "/transactions",
           i: "/imports",
@@ -219,11 +230,11 @@ export default function AppLayout() {
   const navLinkClass = ({ isActive }) =>
     [
       "group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-[13.5px]",
-      "transition-[background-color,color,box-shadow] duration-150",
+      "transition-[background-color,color] duration-150",
       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
       collapsed ? "justify-center px-2" : "",
       isActive
-        ? "bg-brand-soft font-semibold text-ink-primary ring-1 ring-brand-border/70"
+        ? "bg-brand-soft font-semibold text-brand-700"
         : "font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
     ].join(" ");
 
@@ -248,12 +259,12 @@ export default function AppLayout() {
           aria-label={t("nav.sidebarAria")}
           className={[
             "hidden shrink-0 flex-col border-r border-border bg-surface-1 transition-[width] duration-200 lg:sticky lg:top-0 lg:flex lg:h-screen",
-            collapsed ? "w-[74px]" : "w-[248px]",
+            collapsed ? "w-[68px]" : "w-[228px]",
           ].join(" ")}
         >
           <div
             className={[
-              "flex h-16 shrink-0 items-center border-b border-border-soft px-4",
+              "flex h-14 shrink-0 items-center border-b border-border-soft px-3.5",
               collapsed ? "justify-center" : "justify-between",
             ].join(" ")}
           >
@@ -267,12 +278,12 @@ export default function AppLayout() {
 
           <nav
             aria-label={t("nav.primaryAria")}
-            className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
+            className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3"
           >
             {navGroups.map((group) => (
-              <div key={group.id} className="space-y-1">
+              <div key={group.id} className="space-y-0.5">
                 {!collapsed && (
-                  <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                  <p className="px-2.5 pb-1 text-[10.5px] font-medium uppercase tracking-[0.07em] text-ink-muted">
                     {group.label}
                   </p>
                 )}
@@ -338,7 +349,7 @@ export default function AppLayout() {
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Unified Topbar (Desktop & Mobile) */}
-          <header className="glass-panel sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border px-4 sm:px-6 lg:px-8">
+          <header className="glass-panel sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-border px-4 sm:px-5 lg:px-7">
             {/* Left: Mobile Menu + Breadcrumb */}
             <div className="flex min-w-0 items-center gap-3">
               <button
@@ -384,7 +395,7 @@ export default function AppLayout() {
                     {isEn ? "Search or command…" : "Tìm kiếm hoặc gõ lệnh…"}
                   </span>
                 </span>
-                <kbd className="rounded-[5px] border border-border bg-surface-1 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-secondary">
+                <kbd className="rounded-[5px] border border-border bg-surface-1 px-1.5 py-0.5 font-technical text-[10px] font-medium text-ink-secondary">
                   Ctrl K
                 </kbd>
               </button>
@@ -458,7 +469,7 @@ export default function AppLayout() {
                 {userMenuOpen && (
                   <div
                     role="menu"
-                    className="glass-panel animate-modal-enter absolute right-0 z-40 mt-2 w-64 rounded-[14px] border border-border-strong p-1.5 shadow-shell"
+                    className="animate-modal-enter absolute right-0 z-40 mt-2 w-64 rounded-[14px] border border-border bg-surface-1 p-1.5 shadow-[var(--shadow-popover)]"
                   >
                     <div className="border-b border-border-soft px-3 py-2.5">
                       <p className="truncate text-[13px] font-semibold text-ink-primary">
@@ -671,6 +682,7 @@ export default function AppLayout() {
       >
         <div className="grid grid-cols-1 gap-2">
           {[
+            { to: "/reports", label: isEn ? "Reports" : "Báo cáo", Icon: BarChart3 },
             { to: "/imports", label: t("nav.imports"), Icon: FileUp },
             { to: "/budgets", label: t("nav.budgets"), Icon: PieChart },
             { to: "/goals", label: t("nav.goals"), Icon: Target },

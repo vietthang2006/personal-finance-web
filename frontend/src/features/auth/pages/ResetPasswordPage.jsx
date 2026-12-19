@@ -4,7 +4,6 @@ import {
   Button,
   ErrorState,
   FormError,
-  Input,
   RateLimitBanner,
 } from "@/shared/components";
 import { useRateLimitCountdown } from "@/shared/hooks/useRateLimitCountdown";
@@ -15,6 +14,8 @@ import {
 } from "@/shared/lib/validators";
 import * as authApi from "../api";
 import { useAuth } from "../authContext";
+import PasswordField from "../components/PasswordField";
+import PasswordRequirements from "../components/PasswordRequirements";
 import { resetPasswordErrorMessage } from "../errorMessages";
 
 export default function ResetPasswordPage() {
@@ -107,10 +108,9 @@ export default function ResetPasswordPage() {
 
       <RateLimitBanner message={cooldownMessage} />
       <FormError message={formError} />
-      <Input
+      <PasswordField
         label={t("auth.newPassword")}
         name="password"
-        type="password"
         maxLength={72}
         autoComplete="new-password"
         placeholder={t("auth.passwordHint")}
@@ -118,14 +118,21 @@ export default function ResetPasswordPage() {
         onChange={onChange}
         error={errors.password}
       />
-      <Input
+      <PasswordRequirements password={form.password} />
+      <PasswordField
         label={t("auth.confirmNewPassword")}
         name="confirm"
-        type="password"
         maxLength={72}
         autoComplete="new-password"
         value={form.confirm}
         onChange={onChange}
+        hint={
+          form.confirm && form.confirm === form.password
+            ? lang === "en"
+              ? "Passwords match"
+              : "Mật khẩu khớp"
+            : undefined
+        }
         error={errors.confirm}
       />
       <Button

@@ -1,0 +1,85 @@
+﻿transaction_date,kind,amount,merchant,description
+2026-09-01,expense,7200000.00,Chung cư Sunrise,Tiền thuê nhà tháng 09/2026
+2026-09-02,expense,185000.00,WinMart+,Mua thực phẩm đầu tháng
+2026-09-03,expense,65000.00,Highlands Coffee,Cà phê sáng làm việc
+2026-09-04,expense,120000.00,Petrolimex,Đổ xăng xe máy
+2026-09-05,income,26500000.00,Công ty TNHH Sao Việt,Lương tháng 09/2026
+2026-09-06,expense,320000.00,FPT Telecom,Cước Internet cáp quang tháng 09
+2026-09-07,expense,410000.00,Co.opmart,Đi chợ rau củ và thịt cá tuần 1
+2026-09-09,expense,89000.00,Spotify,Gói nghe nhạc hàng tháng
+2026-09-10,expense,890000.00,EVN Hà Nội,Tiền điện sinh hoạt tháng 08
+2026-09-12,expense,540000.00,Pizza 4P's,Ăn tối cuối tuần cùng gia đình
+2026-09-14,expense,245000.00,GrabCar,Di chuyển công tác nội thành
+2026-09-15,income,4200000.00,Dự án Thiết kế UX,Thanh toán freelance đợt 1
+2026-09-17,expense,650000.00,Uniqlo,Mua áo sơ mi công sở
+2026-09-19,expense,180000.00,CGV Cinemas,Xem phim cuối tuần
+2026-09-20,expense,380000.00,Nhà thuốc Long Châu,Vitamin và thuốc cảm cơ bản
+2026-09-22,expense,450000.00,Coursera,Khóa học phân tích dữ liệu
+2026-09-24,expense,360000.00,Bách Hóa Xanh,Thực phẩm và đồ gia dụng tuần 3
+2026-09-26,expense,130000.00,Petrolimex,Đổ xăng xe máy
+2026-09-28,expense,1500000.00,Biếu gia đình,Hỗ trợ sinh hoạt gia đình tháng 09
+2026-09-30,income,185000.00,Ngân hàng Vietcombank,Tiền lãi không kỳ hạn tháng 09
+2026-09-30,expense,95000.00,The Coffee House,Cà phê họp nhóm
+2026-10-01,expense,7200000.00,Chung cư Sunrise,Tiền thuê nhà tháng 10/2026
+2026-10-02,expense,420000.00,WinMart+,Đi chợ đầu tháng 10
+2026-10-03,expense,135000.00,PVOIL,Đổ xăng đầu tháng
+2026-10-05,income,26500000.00,Công ty TNHH Sao Việt,Lương tháng 10/2026
+2026-10-06,expense,320000.00,FPT Telecom,Cước Internet cáp quang tháng 10
+2026-10-08,expense,780000.00,EVN Hà Nội,Tiền điện sinh hoạt tháng 09
+2026-10-10,expense,1200000.00,Shopee Mall,Mua tai nghe làm việc từ xa
+2026-10-12,expense,78000.00,Phúc Long,Trà đào và bánh ngọt
+2026-10-14,expense,195000.00,GrabBike,Di chuyển cả tuần đi họp
+2026-10-15,expense,650000.00,California Fitness,Phí tập gym tháng 10
+2026-10-17,income,5500000.00,Dự án Landing Page,Thu nhập freelance tháng 10
+2026-10-18,expense,620000.00,Lẩu Haidilao,Ăn tối cùng bạn bè
+2026-10-20,expense,290000.00,Fahasa,Mua sách tài chính cá nhân
+2026-10-22,expense,490000.00,Co.opmart,Thực phẩm và nhu yếu phẩm tuần 3
+2026-10-24,expense,260000.00,Netflix,Gói giải trí gia đình tháng 10
+2026-10-25,expense,145000.00,Petrolimex,Đổ xăng xe máy
+2026-10-27,expense,1500000.00,Biếu gia đình,Hỗ trợ sinh hoạt gia đình tháng 10
+2026-10-29,expense,310000.00,Cấp nước sạch,Tiền nước sinh hoạt tháng 10
+2026-10-30,income,210000.00,Ngân hàng Vietcombank,Hoàn tiền chi tiêu thẻ tháng 10
+2026-10-31,expense,415000.00,Lotte Mart,Đồ ăn vặt và nước uống cuối tháng
+2026-11-01,expense,7200000.00,Chung cư Sunrise,Tiền thuê nhà tháng 11/2026
+2026-11-02,expense,390000.00,Bách Hóa Xanh,Thực phẩm tươi tuần 1 tháng 11
+2026-11-03,expense,68000.00,Highlands Coffee,Cà phê sữa đá buổi sáng
+2026-11-05,income,26500000.00,Công ty TNHH Sao Việt,Lương tháng 11/2026
+2026-11-06,expense,320000.00,FPT Telecom,Cước Internet cáp quang tháng 11
+2026-11-08,expense,820000.00,EVN Hà Nội,Tiền điện sinh hoạt tháng 10
+2026-11-09,expense,125000.00,Petrolimex,Đổ xăng xe máy
+2026-11-11,expense,1450000.00,Lazada Mall,Mua giày chạy bộ đợt 11/11
+2026-11-12,income,3800000.00,Công ty TNHH Sao Việt,Thưởng hiệu suất quý 4 đợt 1
+2026-11-14,expense,520000.00,Nha khoa Minh Khai,Khám và lấy cao răng định kỳ
+2026-11-16,expense,480000.00,Gogi House,Liên hoan nhóm cuối tuần
+2026-11-18,expense,89000.00,Spotify,Gói nghe nhạc tháng 11
+2026-11-19,expense,215000.00,BeCar,Đi lại sân bay nội bài
+2026-11-21,expense,690000.00,Udemy,Khóa học TypeScript nâng cao
+2026-11-22,expense,350000.00,Galaxy Cinema,Vé xem phim và bắp nước
+2026-11-24,expense,430000.00,WinMart+,Đi chợ tuần 3 tháng 11
+2026-11-26,expense,140000.00,PVOIL,Đổ xăng xe máy
+2026-11-27,income,3200000.00,Dự án Tư vấn Frontend,Thu nhập freelance cuối tháng 11
+2026-11-28,expense,1500000.00,Biếu gia đình,Hỗ trợ sinh hoạt gia đình tháng 11
+2026-11-29,expense,280000.00,Cấp nước sạch,Tiền nước sinh hoạt tháng 11
+2026-11-30,income,195000.00,Ngân hàng Vietcombank,Tiền lãi tài khoản tháng 11
+2026-12-01,expense,7200000.00,Chung cư Sunrise,Tiền thuê nhà tháng 12/2026
+2026-12-02,expense,460000.00,Co.opmart,Mua thực phẩm đầu tháng 12
+2026-12-03,expense,75000.00,The Coffee House,Cà phê gặp đối tác
+2026-12-04,expense,130000.00,Petrolimex,Đổ xăng đầu tháng 12
+2026-12-05,income,27500000.00,Công ty TNHH Sao Việt,Lương tháng 12/2026
+2026-12-06,expense,320000.00,FPT Telecom,Cước Internet cáp quang tháng 12
+2026-12-07,expense,860000.00,EVN Hà Nội,Tiền điện sinh hoạt tháng 11
+2026-12-08,expense,650000.00,California Fitness,Phí tập gym tháng 12
+2026-12-09,expense,180000.00,GrabCar,Di chuyển đi gặp khách hàng
+2026-12-10,income,6000000.00,Công ty TNHH Sao Việt,Thưởng hoàn thành dự án cuối năm
+2026-12-10,expense,980000.00,Zara,Mua áo khoác mùa đông
+2026-12-11,expense,340000.00,Tiki Books,Mua sách quản lý tài chính
+2026-12-12,expense,590000.00,Kichi-Kichi,Ăn tối cuối tuần cùng gia đình
+2026-12-12,expense,260000.00,Netflix,Gói giải trí gia đình tháng 12
+2026-12-13,expense,290000.00,WinMart+,Bổ sung thực phẩm tuần 2
+2026-12-13,expense,1500000.00,Biếu gia đình,Hỗ trợ sinh hoạt gia đình tháng 12
+2026-12-14,expense,145000.00,Nhà thuốc Pharmacity,Mua thuốc bổ mắt và vitamin C
+2026-12-14,expense,120000.00,Petrolimex,Đổ xăng xe máy
+2026-12-15,income,2500000.00,Dự án Dashboard,Thu nhập freelance đợt cuối
+2026-12-15,expense,89000.00,Spotify,Gói nghe nhạc tháng 12
+2026-12-15,expense,220000.00,Starbucks,Cà phê tổng kết tháng
+2026-12-15,expense,450000.00,Quà tặng cá nhân,Quà sinh nhật bạn thân

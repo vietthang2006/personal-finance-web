@@ -83,13 +83,13 @@ function NotificationListSkeleton() {
       {[0, 1, 2, 3].map((idx) => (
         <div
           key={idx}
-          className="flex items-start gap-3 rounded-none border border-border-soft bg-surface/60 p-3.5"
+          className="flex items-start gap-3 rounded-[12px] border border-border-soft bg-surface-2/60 p-3.5"
         >
-          <div className="size-9 shrink-0 rounded-none skeleton-shimmer" />
+          <div className="size-9 shrink-0 rounded-[10px] skeleton-shimmer" />
           <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-3.5 w-3/4 rounded-none skeleton-shimmer" />
-            <div className="h-3 w-full rounded-none skeleton-shimmer" />
-            <div className="h-3 w-1/3 rounded-none skeleton-shimmer" />
+            <div className="h-3.5 w-3/4 rounded-[6px] skeleton-shimmer" />
+            <div className="h-3 w-full rounded-[6px] skeleton-shimmer" />
+            <div className="h-3 w-1/3 rounded-[6px] skeleton-shimmer" />
           </div>
         </div>
       ))}
@@ -172,12 +172,12 @@ export default function NotificationDrawer({ open, onClose }) {
         onClick={onClose}
       />
 
-      {/* Drawer Panel (0px architectural slab) */}
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col rounded-none border-l border-border-strong/70 bg-shell shadow-shell">
+      {/* Drawer Panel */}
+      <aside className="animate-drawer-enter relative z-10 flex h-full w-full max-w-md flex-col border-l border-border bg-surface-1 shadow-shell">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-border-soft bg-surface-subtle px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-border-soft bg-surface-2 px-5 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex size-9 items-center justify-center rounded-none border border-brand-border bg-brand-100 text-brand-700">
+            <span className="flex size-9 items-center justify-center rounded-[10px] border border-brand-border bg-brand-soft text-brand">
               <Bell className="size-[18px]" strokeWidth={1.85} aria-hidden="true" />
             </span>
             <div>
@@ -320,16 +320,16 @@ export default function NotificationDrawer({ open, onClose }) {
                           }
                         }}
                         className={[
-                          "group relative flex w-full cursor-pointer items-start gap-3 rounded-none border p-3.5 text-left transition-colors duration-150",
+                          "group relative flex w-full cursor-pointer items-start gap-3 rounded-[12px] border p-3.5 text-left transition-colors duration-150",
                           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
                           isUnread
-                            ? "border-brand-border border-l-[3px] border-l-brand-500 bg-brand-50/75 hover:bg-brand-50"
-                            : "border-border-soft bg-shell hover:border-border hover:bg-surface",
+                            ? "border-brand-border bg-brand-50/75 hover:bg-brand-50"
+                            : "border-border-soft bg-surface-1 hover:border-border hover:bg-surface-2",
                         ].join(" ")}
                       >
                         <span
                           className={[
-                            "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-none border",
+                            "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-[10px] border",
                             severityStyle.iconBg,
                           ].join(" ")}
                           aria-hidden="true"

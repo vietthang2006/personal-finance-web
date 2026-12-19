@@ -14,9 +14,9 @@ const variants = {
 };
 
 const sizes = {
-  sm: "h-8 px-3.5 text-[13px] font-semibold gap-1.5",
-  md: "h-10 px-4.5 text-sm font-semibold gap-2",
-  lg: "h-12 px-6 text-sm font-semibold gap-2.5",
+  sm: "h-8 px-3 text-[12.5px] font-medium gap-1.5",
+  md: "h-9.5 px-4 text-[13.5px] font-medium gap-2",
+  lg: "h-11 px-5 text-sm font-semibold gap-2",
 };
 
 export default function Button({

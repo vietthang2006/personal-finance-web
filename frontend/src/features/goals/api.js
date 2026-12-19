@@ -12,7 +12,7 @@ export const updateGoal = (goalId, data) =>
   api.patch(`/goals/${goalId}`, data);
 
 export const cancelGoal = (goalId) =>
-  api.post(`/goals/${goalId}/cancel`);
+  api.patch(`/goals/${goalId}`, { status: "cancelled" });
 
 export const contributeToGoal = (goalId, data) =>
   api.post(`/goals/${goalId}/contributions`, data);

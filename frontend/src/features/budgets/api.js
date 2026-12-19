@@ -13,17 +13,58 @@ export const updateBudget = (budgetId, data) =>
 
 export const deleteBudget = (budgetId) => api.del(`/budgets/${budgetId}`);
 
-export const addBudgetCategory = (budgetId, data) =>
-  api.post(`/budgets/${budgetId}/categories`, data);
+export const addBudgetCategory = async (budgetId, data) => {
+  const current = await getBudget(budgetId);
+  const existing = (current?.categories ?? []).map((c) => ({
+    category_id: c.category_id,
+    limit_amount: c.limit_amount,
+    warn_percent: c.warn_percent,
+  }));
+  const filtered = existing.filter((c) => c.category_id !== Number(data.category_id));
+  return updateBudget(budgetId, {
+    categories: [
+      ...filtered,
+      {
+        category_id: Number(data.category_id),
+        limit_amount: data.limit_amount,
+        warn_percent: data.warn_percent ?? 80,
+      },
+    ],
+  });
+};
 
-export const updateBudgetCategory = (budgetId, categoryId, data) =>
-  api.put(`/budgets/${budgetId}/categories/${categoryId}`, data);
+export const updateBudgetCategory = async (budgetId, categoryId, data) => {
+  const current = await getBudget(budgetId);
+  const updated = (current?.categories ?? []).map((c) =>
+    Number(c.category_id) === Number(categoryId)
+      ? {
+          category_id: c.category_id,
+          limit_amount: data.limit_amount ?? c.limit_amount,
+          warn_percent: data.warn_percent ?? c.warn_percent,
+        }
+      : {
+          category_id: c.category_id,
+          limit_amount: c.limit_amount,
+          warn_percent: c.warn_percent,
+        }
+  );
+  return updateBudget(budgetId, { categories: updated });
+};
 
-export const deleteBudgetCategory = (budgetId, categoryId) =>
-  api.del(`/budgets/${budgetId}/categories/${categoryId}`);
+export const deleteBudgetCategory = async (budgetId, categoryId) => {
+  const current = await getBudget(budgetId);
+  const remaining = (current?.categories ?? [])
+    .filter((c) => Number(c.category_id) !== Number(categoryId))
+    .map((c) => ({
+      category_id: c.category_id,
+      limit_amount: c.limit_amount,
+      warn_percent: c.warn_percent,
+    }));
+  return updateBudget(budgetId, { categories: remaining });
+};
 
 export const getBudgetProgress = (budgetId) =>
-  api.get(`/budgets/${budgetId}/progress`);
+  getBudget(budgetId).then((b) => b?.progress ?? null);
 
 export const listBudgetAlerts = (budgetId) =>
-  api.get(`/budgets/${budgetId}/alerts`);
+  getBudget(budgetId).then((b) => b?.alerts ?? []);

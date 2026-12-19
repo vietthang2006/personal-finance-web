@@ -21,13 +21,13 @@ export function updateAdminUserStatus(userId, { status, reason }) {
   if (reason && reason.trim()) {
     payload.reason = reason.trim();
   }
-  return api.patch(`/admin/users/${userId}/status`, payload);
+  return api.patch(`/admin/users/${userId}`, payload);
 }
 
 export function updateAdminUserRoles(userId, roles) {
   // Always ensure "user" role is included per backend contract
   const normalized = Array.from(new Set(["user", ...roles]));
-  return api.put(`/admin/users/${userId}/roles`, { roles: normalized });
+  return api.patch(`/admin/users/${userId}`, { roles: normalized });
 }
 
 export function revokeAdminUserSessions(userId) {

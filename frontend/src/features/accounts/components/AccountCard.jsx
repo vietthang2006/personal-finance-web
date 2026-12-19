@@ -21,28 +21,28 @@ import { ACCOUNT_KIND_MAP } from "../constants";
 const CARD_THEMES = {
   bank: {
     icon: Building2,
-    headerBg: "linear-gradient(135deg, #0E2438 0%, #103344 55%, #0D1A2B 100%)",
-    badgeText: "text-[#6AA8FF]",
+    iconBox: "bg-info-soft text-info border-info-border",
+    kindText: "text-info",
   },
   cash: {
     icon: Banknote,
-    headerBg: "linear-gradient(135deg, #0D2922 0%, #103C31 55%, #0B1B18 100%)",
-    badgeText: "text-[#2EE6A6]",
+    iconBox: "bg-income-bg text-income border-income-border",
+    kindText: "text-income",
   },
   e_wallet: {
     icon: Smartphone,
-    headerBg: "linear-gradient(135deg, #211635 0%, #2D1B4E 55%, #151226 100%)",
-    badgeText: "text-[#C084FC]",
+    iconBox: "bg-brand-soft text-brand-700 border-brand-border",
+    kindText: "text-brand-700",
   },
   savings: {
     icon: PiggyBank,
-    headerBg: "linear-gradient(135deg, #0C2B2E 0%, #11434A 55%, #0A1B20 100%)",
-    badgeText: "text-[#22C3E6]",
+    iconBox: "bg-brand-soft text-brand-700 border-brand-border",
+    kindText: "text-brand-700",
   },
   credit_card: {
     icon: CreditCard,
-    headerBg: "linear-gradient(135deg, #231D1A 0%, #33241D 55%, #161314 100%)",
-    badgeText: "text-[#FFC24B]",
+    iconBox: "bg-expense-bg text-expense border-expense-border",
+    kindText: "text-expense",
   },
 };
 
@@ -58,7 +58,6 @@ export default function AccountCard({
   const { lang } = useI18n();
   const isEn = lang === "en";
   const [menuOpen, setMenuOpen] = useState(false);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const menuRef = useRef(null);
 
   useEffect(() => {
@@ -103,157 +102,127 @@ export default function AccountCard({
       ? Math.min(100, Math.max(0, (usedDebt / creditLimitNum) * 100))
       : 0;
 
-  function handleMouseMove(e) {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
-    if (window.matchMedia?.("(pointer: coarse)")?.matches) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -y * 4, ry: x * 4 });
-  }
-
-  function handleMouseLeave() {
-    setTilt({ rx: 0, ry: 0 });
-  }
-
   return (
     <article
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={
-        tilt.rx !== 0 || tilt.ry !== 0
-          ? {
-              transform: `perspective(900px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
-            }
-          : undefined
-      }
       className={[
-        "relative flex min-h-[252px] flex-col justify-between overflow-hidden rounded-[20px] border border-border bg-surface-1 shadow-card transition-[transform,border-color,box-shadow] duration-200 hover:border-border-strong hover:shadow-card-hover",
+        "relative flex min-h-[228px] flex-col justify-between rounded-[16px] border border-border bg-surface-1 p-5 shadow-card transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-card-hover",
         account.is_archived ? "opacity-75 saturate-75" : "",
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      {/* Physical-card inspired top plate */}
-      <div
-        className="relative min-h-[100px] border-b border-white/10 px-5 py-4 text-white"
-        style={{ backgroundImage: theme.headerBg }}
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 85% 15%, rgba(46,230,166,0.22) 0%, transparent 55%)",
-          }}
-        />
-        <div className="relative z-10 flex items-start justify-between gap-3">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-[12px] border ${theme.iconBox}`}
+            aria-hidden="true"
+          >
+            <KindIcon className="size-[19px]" strokeWidth={1.85} />
+          </span>
+
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-wider uppercase ${theme.badgeText}`}
-              >
-                <KindIcon className="size-3.5" strokeWidth={1.9} aria-hidden="true" />
-                <span>{isEn ? (kindInfo.enLabel ?? kindInfo.label) : kindInfo.label}</span>
+              <span className={`text-[11px] font-semibold uppercase tracking-[0.06em] ${theme.kindText}`}>
+                {isEn ? (kindInfo.enLabel ?? kindInfo.label) : kindInfo.label}
               </span>
-
               {account.is_archived && (
-                <span className="rounded-full border border-white/25 bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white">
+                <span className="rounded-full border border-border bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
                   {isEn ? "Archived" : "Đã lưu trữ"}
                 </span>
               )}
             </div>
 
-            <h3 className="mt-1.5 truncate text-[17px] font-semibold tracking-[-0.01em] text-white">
+            <h3 className="mt-0.5 truncate text-[16px] font-semibold tracking-[-0.01em] text-ink-primary">
               {account.name}
             </h3>
             {account.bank_name && (
-              <p className="truncate text-xs text-white/70">{account.bank_name}</p>
+              <p className="truncate text-xs text-ink-muted">{account.bank_name}</p>
             )}
           </div>
+        </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <span className="rounded-full border border-white/20 bg-black/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
-              {account.currency_code}
-            </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="rounded-full border border-border bg-surface-2 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
+            {account.currency_code}
+          </span>
 
-            <div className="relative" ref={menuRef}>
-              <button
-                type="button"
-                onClick={() => setMenuOpen((v) => !v)}
-                aria-expanded={menuOpen}
-                aria-haspopup="menu"
-                aria-label={isEn ? `Options for ${account.name}` : `Tùy chọn cho ví ${account.name}`}
-                className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[8px] border border-white/15 bg-white/10 text-white transition-colors hover:border-white/35 hover:bg-white/20"
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              aria-label={isEn ? `Options for ${account.name}` : `Tùy chọn cho ví ${account.name}`}
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-[8px] border border-transparent text-ink-muted transition-colors hover:border-border hover:bg-surface-hover hover:text-ink-primary"
+            >
+              <MoreHorizontal className="size-4" strokeWidth={2} aria-hidden="true" />
+            </button>
+
+            {menuOpen && (
+              <div
+                role="menu"
+                className="animate-modal-enter absolute right-0 z-20 mt-1.5 w-44 rounded-[12px] border border-border bg-surface-1 p-1 text-ink-primary shadow-[var(--shadow-popover)]"
               >
-                <MoreHorizontal className="size-4" strokeWidth={2} aria-hidden="true" />
-              </button>
-
-              {menuOpen && (
-                <div
-                  role="menu"
-                  className="glass-panel animate-modal-enter absolute right-0 z-20 mt-2 w-44 rounded-[12px] border border-border-strong p-1 text-ink-primary shadow-shell"
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onEdit(account);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] font-medium text-ink-primary transition-colors hover:bg-surface-hover"
                 >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onEdit(account);
-                    }}
-                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] font-medium text-ink-primary transition-colors hover:bg-surface-hover"
-                  >
-                    <Pencil className="size-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-                    <span>{isEn ? "Edit" : "Chỉnh sửa"}</span>
-                  </button>
+                  <Pencil className="size-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{isEn ? "Edit" : "Chỉnh sửa"}</span>
+                </button>
 
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={isArchivingThis}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onArchiveToggle(account);
-                    }}
-                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] font-medium text-ink-primary transition-colors hover:bg-surface-hover disabled:opacity-50"
-                  >
-                    {account.is_archived ? (
-                      <ArchiveRestore className="size-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-                    ) : (
-                      <Archive className="size-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-                    )}
-                    <span>
-                      {account.is_archived
-                        ? isEn
-                          ? "Restore"
-                          : "Khôi phục"
-                        : isEn
-                          ? "Archive"
-                          : "Lưu trữ"}
-                    </span>
-                  </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={isArchivingThis}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onArchiveToggle(account);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] font-medium text-ink-primary transition-colors hover:bg-surface-hover disabled:opacity-50"
+                >
+                  {account.is_archived ? (
+                    <ArchiveRestore className="size-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <Archive className="size-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                  <span>
+                    {account.is_archived
+                      ? isEn
+                        ? "Restore"
+                        : "Khôi phục"
+                      : isEn
+                        ? "Archive"
+                        : "Lưu trữ"}
+                  </span>
+                </button>
 
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onDelete(account);
-                    }}
-                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] font-medium text-danger transition-colors hover:bg-danger-bg"
-                  >
-                    <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
-                    <span>{isEn ? "Delete wallet" : "Xóa ví"}</span>
-                  </button>
-                </div>
-              )}
-            </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDelete(account);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] font-medium text-danger transition-colors hover:bg-danger-bg"
+                >
+                  <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                  <span>{isEn ? "Delete wallet" : "Xóa ví"}</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* Body: Balance & Credit Limit */}
-      <div className="flex flex-1 flex-col justify-between p-5">
+      <div className="mt-5 flex flex-1 flex-col justify-between">
         <div>
           <p className="text-xs font-medium text-ink-muted">
             {isCreditCard

@@ -3,26 +3,26 @@ import { formatPercent } from "@/shared/lib/formatMoney";
 
 const STATUS_PALETTE = {
   brand: {
-    start: "#2FE3AC",
-    end: "#0E8A63",
-    track: "var(--color-brand-100)",
+    start: "var(--color-brand-400)",
+    end: "var(--color-brand-600)",
+    track: "var(--color-surface-3)",
     valueClass: "text-ink-primary",
   },
   income: {
-    start: "#2BE3A8",
-    end: "#056D4E",
+    start: "var(--color-income)",
+    end: "var(--color-brand-600)",
     track: "var(--color-income-bg)",
     valueClass: "text-income",
   },
   warning: {
-    start: "#FBBF24",
-    end: "#B45309",
+    start: "var(--color-warning)",
+    end: "#B87E1A",
     track: "var(--color-warning-bg)",
     valueClass: "text-warning",
   },
   danger: {
-    start: "#F87171",
-    end: "#B91C1C",
+    start: "var(--color-expense)",
+    end: "var(--color-danger)",
     track: "var(--color-danger-bg)",
     valueClass: "text-danger",
   },
@@ -107,7 +107,7 @@ export default function RadialGauge({
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             strokeDashoffset={dashOffset}
-            strokeLinecap="butt"
+            strokeLinecap="round"
             className="transition-[stroke-dashoffset] duration-500 ease-out"
           />
         )}

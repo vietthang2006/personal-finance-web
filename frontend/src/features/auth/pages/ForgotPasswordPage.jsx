@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Check, Clock } from "lucide-react";
 import { Button, FormError, Input, RateLimitBanner } from "@/shared/components";
@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
     const canResend = resendSecondsLeft === 0 && !isCoolingDown;
     return (
       <div className="space-y-5">
-        <div className="flex items-start gap-2.5 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3.5 text-[13px] font-medium text-income">
+        <div className="flex items-start gap-2.5 rounded-[10px] border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3.5 text-[13px] font-medium text-income">
           <Check className="mt-0.5 size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span>{t("auth.forgotSent")}</span>
         </div>
@@ -71,7 +71,7 @@ export default function ForgotPasswordPage() {
         <RateLimitBanner message={cooldownMessage} />
         <FormError message={error} />
 
-        <div className="rounded-none border border-border-soft bg-surface px-4 py-3 text-xs text-ink-muted">
+        <div className="rounded-[10px] border border-border-soft bg-surface px-4 py-3 text-xs text-ink-muted">
           <div className="flex items-center gap-2 font-medium text-ink-secondary">
             <Clock className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
             <span>

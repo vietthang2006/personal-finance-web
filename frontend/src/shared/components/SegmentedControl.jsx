@@ -31,15 +31,15 @@ export default function SegmentedControl({
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
             className={[
-              "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] font-semibold",
+              "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px]",
               "transition-[background-color,color,box-shadow,border-color,transform] duration-150 active:scale-[0.98]",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
               btnSize,
               active
-                ? "bg-surface-1 text-ink-primary shadow-xs ring-1 ring-border"
+                ? "bg-surface-1 font-semibold text-ink-primary shadow-2xs ring-1 ring-border"
                 : opt.muted
-                  ? "text-ink-muted/60 hover:bg-surface-hover/70 hover:text-ink-secondary"
-                  : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
+                  ? "font-medium text-ink-muted/60 hover:bg-surface-hover/70 hover:text-ink-secondary"
+                  : "font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary",
             ].join(" ")}
           >
             <span>{opt.label}</span>

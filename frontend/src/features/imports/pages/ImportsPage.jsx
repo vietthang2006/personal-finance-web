@@ -99,7 +99,7 @@ function BatchStepper({ status, isEn }) {
           <li key={stage.key} className="flex items-center gap-2">
             <span
               className={[
-                "inline-flex size-5 shrink-0 items-center justify-center rounded-none text-[10px] font-semibold",
+                "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
                 failedStep
                   ? "bg-danger text-white"
                   : done
@@ -510,12 +510,54 @@ export default function ImportsPage() {
         }
       />
 
-      {/* Vùng tải tệp sao kê bo 24px */}
+      {/* 4-step Guided Import Safety Bar */}
+      <ol
+        aria-label={isEn ? "Statement import steps" : "Quy trình nhập sao kê an toàn"}
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+      >
+        {[
+          {
+            step: "01",
+            title: isEn ? "Select template & file" : "Chọn mẫu & tải tệp",
+            desc: isEn ? "VCB, TCB, BIDV, VTB or CSV" : "VCB, TCB, BIDV, VTB hoặc CSV",
+          },
+          {
+            step: "02",
+            title: isEn ? "Local browser sanitize" : "Lọc tại trình duyệt",
+            desc: isEn ? "Strips account & ID headers" : "Loại bỏ số TK & CCCD tại chỗ",
+          },
+          {
+            step: "03",
+            title: isEn ? "Review & categorize" : "Rà soát & gắn danh mục",
+            desc: isEn ? "Check duplicates & edit rows" : "Kiểm tra trùng & chọn danh mục",
+          },
+          {
+            step: "04",
+            title: isEn ? "Confirm to ledger" : "Xác nhận ghi sổ",
+            desc: isEn ? "Updates wallets & budgets" : "Cập nhật ví & ngân sách tức thì",
+          },
+        ].map((item) => (
+          <li
+            key={item.step}
+            className="flex items-start gap-3 rounded-[14px] border border-border bg-surface-1 px-4 py-3 shadow-2xs"
+          >
+            <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft font-mono text-[11px] font-bold text-brand-700">
+              {item.step}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-ink-primary">{item.title}</p>
+              <p className="mt-0.5 truncate text-[11px] text-ink-muted">{item.desc}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      {/* Vùng tải tệp sao kê */}
       <Card as="form" onSubmit={handlePreviewSubmit} tint="default" padding="md">
         <FormError message={uploadError} />
 
         {confirmBanner && (
-          <p className="mb-4 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
+          <p className="mb-4 rounded-[12px] border border-income-border bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
             {confirmBanner}
           </p>
         )}
@@ -531,20 +573,14 @@ export default function ImportsPage() {
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
               className={[
-                "relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-none border-2 border-dashed px-6 py-8 text-center transition-colors duration-200",
+                "relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[14px] border-2 border-dashed px-6 py-8 text-center transition-colors duration-200",
                 isDragging
-                  ? "border-brand-500 bg-brand-100"
-                  : "border-border-strong/45 bg-brand-50/70 hover:border-border-strong hover:bg-brand-100/70",
+                  ? "border-brand bg-brand-soft"
+                  : "border-border-strong/70 bg-surface-2 hover:border-brand/60 hover:bg-brand-50/60",
               ].join(" ")}
             >
-              {isDragging && (
-                <span
-                  aria-hidden="true"
-                  className="animate-landing-scan pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-transparent via-brand-500/20 to-transparent"
-                />
-              )}
               <span
-                className="mb-3 flex size-14 items-center justify-center rounded-none border border-brand-border bg-shell text-brand-700 shadow-xs"
+                className="mb-3 flex size-14 items-center justify-center rounded-[14px] border border-brand-border bg-surface-1 text-brand shadow-2xs"
                 aria-hidden="true"
               >
                 <UploadCloud className="size-7" strokeWidth={1.75} />
@@ -585,7 +621,7 @@ export default function ImportsPage() {
             </label>
 
             {parsedTemplateInfo && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-none border border-income-border bg-income-bg/75 px-4 py-2.5 text-xs text-ink-primary">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-income-border bg-income-bg/75 px-4 py-2.5 text-xs text-ink-primary">
                 <span className="font-medium text-income">
                   {isEn
                     ? `Parsed ${parsedTemplateInfo.summary.totalRows} valid transactions from ${selectedTemplate.enShortLabel || selectedTemplate.shortLabel} statement`
@@ -757,7 +793,7 @@ export default function ImportsPage() {
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 items-start gap-3.5">
                       <span
-                        className="flex size-11 shrink-0 items-center justify-center rounded-none border border-brand-border bg-shell text-brand-700 shadow-2xs"
+                        className="flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-brand-border bg-brand-soft text-brand"
                         aria-hidden="true"
                       >
                         <FileSpreadsheet className="size-5" strokeWidth={1.75} />
@@ -852,23 +888,23 @@ export default function ImportsPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-none border border-border-soft bg-surface-subtle px-4 py-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-border-soft bg-surface-subtle px-4 py-3.5">
                       <BatchStepper status={b.status} isEn={isEn} />
 
                       <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
-                        <span className="rounded-none border border-border-soft bg-shell px-2.5 py-1 font-medium text-ink-primary">
+                        <span className="rounded-[10px] border border-border-soft bg-shell px-2.5 py-1 font-medium text-ink-primary">
                           {isEn ? "Total" : "Tổng"} {b.total_rows}
                         </span>
-                        <span className="rounded-none border border-income-border bg-income-bg px-2.5 py-1 font-semibold text-income">
+                        <span className="rounded-[10px] border border-income-border bg-income-bg px-2.5 py-1 font-semibold text-income">
                           {isEn ? "Valid" : "Hợp lệ"} {b.valid_rows}
                         </span>
                         {b.duplicate_rows > 0 && (
-                          <span className="rounded-none border border-warning-border bg-warning-bg px-2.5 py-1 font-medium text-warning">
+                          <span className="rounded-[10px] border border-warning-border bg-warning-bg px-2.5 py-1 font-medium text-warning">
                             {isEn ? "Duplicate" : "Trùng"} {b.duplicate_rows}
                           </span>
                         )}
                         {b.invalid_rows > 0 && (
-                          <span className="rounded-none border border-danger-border bg-danger-bg px-2.5 py-1 font-medium text-danger">
+                          <span className="rounded-[10px] border border-danger-border bg-danger-bg px-2.5 py-1 font-medium text-danger">
                             {isEn ? "Invalid" : "Lỗi"} {b.invalid_rows}
                           </span>
                         )}

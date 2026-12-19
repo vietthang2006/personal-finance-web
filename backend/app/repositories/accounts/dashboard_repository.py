@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, aliased
 from app.models.account import Account, AccountBalanceHistory
 from app.models.import_batch import ImportBatch
 from app.models.transaction import (
+    NON_CASHFLOW_SOURCES,
     Tag,
     Transaction,
     TransactionCategory,
@@ -42,6 +43,7 @@ class DashboardRepository:
                 Transaction.user_id == user_id,
                 Transaction.transaction_date >= start_date,
                 Transaction.transaction_date <= end_date,
+                Transaction.source.notin_(NON_CASHFLOW_SOURCES),
             )
             .group_by(Transaction.transaction_date, Account.currency_code, Transaction.kind)
             .order_by(Transaction.transaction_date.asc())
@@ -76,6 +78,7 @@ class DashboardRepository:
                 Transaction.user_id == user_id,
                 Transaction.transaction_date >= start_date,
                 Transaction.transaction_date <= end_date,
+                Transaction.source.notin_(NON_CASHFLOW_SOURCES),
             )
             .group_by(Account.currency_code, Transaction.kind)
         )
@@ -118,6 +121,7 @@ class DashboardRepository:
                 Transaction.kind == kind,
                 Transaction.transaction_date >= start_date,
                 Transaction.transaction_date <= end_date,
+                Transaction.source.notin_(NON_CASHFLOW_SOURCES),
             )
             .group_by(
                 Transaction.category_id,
@@ -166,6 +170,7 @@ class DashboardRepository:
                 Transaction.kind == kind,
                 Transaction.transaction_date >= start_date,
                 Transaction.transaction_date <= end_date,
+                Transaction.source.notin_(NON_CASHFLOW_SOURCES),
             )
             .group_by(Tag.id, Tag.name, Tag.color, Account.currency_code)
         )
@@ -204,6 +209,7 @@ class DashboardRepository:
                 Transaction.kind == kind,
                 Transaction.transaction_date >= start_date,
                 Transaction.transaction_date <= end_date,
+                Transaction.source.notin_(NON_CASHFLOW_SOURCES),
                 Transaction.merchant.is_not(None),
                 trimmed_merchant != "",
             )
@@ -242,6 +248,7 @@ class DashboardRepository:
                 Transaction.user_id == user_id,
                 Transaction.transaction_date >= start_date,
                 Transaction.transaction_date <= end_date,
+                Transaction.source.notin_(NON_CASHFLOW_SOURCES),
             )
             .group_by(year_col, month_col, Account.currency_code, Transaction.kind)
             .order_by(year_col.asc(), month_col.asc())

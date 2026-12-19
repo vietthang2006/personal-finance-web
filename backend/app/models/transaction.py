@@ -12,6 +12,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 
+# Transaction sources that represent capital/principal movement (not income/expense cashflow).
+# They still update account balances for transparent ledger history, but are excluded from
+# Budget spending and Dashboard income/expense totals.
+NON_CASHFLOW_SOURCES = frozenset({"loan_principal", "investment_capital"})
+
 
 class TransactionCategory(Base):
     __tablename__ = "transaction_categories"

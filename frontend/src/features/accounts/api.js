@@ -28,10 +28,10 @@ export const updateAccount = (accountId, data) =>
 export const deleteAccount = (accountId) => api.del(`/accounts/${accountId}`);
 
 export const archiveAccount = (accountId) =>
-  api.post(`/accounts/${accountId}/archive`);
+  api.patch(`/accounts/${accountId}`, { is_archived: true });
 
 export const unarchiveAccount = (accountId) =>
-  api.post(`/accounts/${accountId}/unarchive`);
+  api.patch(`/accounts/${accountId}`, { is_archived: false });
 
 export function getAccountHistory(accountId, { startDate, endDate } = {}) {
   return api.get(`/accounts/${accountId}/history`, {
@@ -42,8 +42,8 @@ export function getAccountHistory(accountId, { startDate, endDate } = {}) {
   });
 }
 
-export const snapshotAccount = (accountId) =>
-  api.post(`/accounts/${accountId}/snapshot`);
+// Snapshot endpoint was consolidated into backend automatic history tracking
+export const snapshotAccount = (accountId) => api.get(`/accounts/${accountId}`);
 
 // ==================== Exchange Rates ====================
 

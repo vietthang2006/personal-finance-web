@@ -80,7 +80,7 @@ const UpcomingCashflowSection = memo(function UpcomingCashflowSection({
               return (
                 <li
                   key={card.account_id}
-                  className="space-y-2.5 rounded-none border border-border-soft bg-surface/55 px-4 py-3.5"
+                  className="space-y-2.5 rounded-[12px] border border-border-soft bg-surface-2/70 px-4 py-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -150,7 +150,7 @@ const UpcomingCashflowSection = memo(function UpcomingCashflowSection({
           </ul>
         ) : null}
 
-        <div className="flex items-center gap-3 rounded-none border border-border-soft bg-surface/50 px-4 py-3">
+        <div className="flex items-center gap-3 rounded-[12px] border border-border-soft bg-surface-2/60 px-4 py-3">
           <Avatar
             icon={<CalendarClock strokeWidth={1.75} />}
             tone="neutral"

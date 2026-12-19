@@ -3,12 +3,13 @@ import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney, formatPercent } from "@/shared/lib/formatMoney";
 
 const DONUT_PALETTE = [
-  "#15C992",
-  "#F59E0B",
-  "#38BDF8",
-  "#0E7C5B",
-  "#F43F5E",
-  "#A3E635",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
+  "var(--chart-7)",
 ];
 
 /**
@@ -21,6 +22,7 @@ export default function DonutBreakdownChart({
   totalDecimal = "0.00",
   totalLabel,
   currency = "VND",
+  onSelectSlice = null,
 }) {
   const { lang } = useI18n();
   const resolvedTotalLabel = totalLabel ?? (lang === "en" ? "Total" : "Tổng cộng");
@@ -44,11 +46,18 @@ export default function DonutBreakdownChart({
             const color = item.color ?? DONUT_PALETTE[idx % DONUT_PALETTE.length];
             const pct = Math.min(100, Math.max(0, Number(item.percent) || 0));
             return (
-              <li key={item.id} className="space-y-2">
+              <li
+                key={item.id}
+                onClick={onSelectSlice ? () => onSelectSlice(item) : undefined}
+                className={[
+                  "space-y-2 rounded-[10px] p-2 -mx-2 transition-colors",
+                  onSelectSlice ? "cursor-pointer hover:bg-surface-2" : "",
+                ].join(" ")}
+              >
                 <div className="flex items-center justify-between gap-2 text-[13px]">
                   <span className="inline-flex min-w-0 items-center gap-2 font-semibold text-ink-primary">
                     <span
-                      className="size-2.5 shrink-0 rounded-none"
+                      className="size-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: color }}
                       aria-hidden="true"
                     />
@@ -61,9 +70,9 @@ export default function DonutBreakdownChart({
                     </span>
                   </span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-none border border-border-soft bg-surface-subtle">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-3">
                   <div
-                    className="h-full transition-[width] duration-500"
+                    className="h-full rounded-full transition-[width] duration-500"
                     style={{ width: `${pct}%`, backgroundColor: color }}
                   />
                 </div>
@@ -119,7 +128,7 @@ export default function DonutBreakdownChart({
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="var(--color-brand-100)"
+            stroke="var(--color-surface-3)"
             strokeWidth={strokeWidth}
           />
           {slices.map((slice, idx) => {
@@ -140,6 +149,7 @@ export default function DonutBreakdownChart({
                 opacity={dimmed ? 0.35 : 1}
                 className="cursor-pointer transition-[opacity,stroke-width] duration-200"
                 onMouseEnter={() => setActiveIndex(idx)}
+                onClick={onSelectSlice ? () => onSelectSlice(slice) : undefined}
               />
             );
           })}
@@ -172,16 +182,17 @@ export default function DonutBreakdownChart({
               key={slice.id}
               onMouseEnter={() => setActiveIndex(idx)}
               onMouseLeave={() => setActiveIndex(null)}
+              onClick={onSelectSlice ? () => onSelectSlice(slice) : undefined}
               className={[
-                "flex cursor-pointer items-center justify-between gap-2 rounded-none border px-2.5 py-1.5 transition-colors duration-150",
+                "flex cursor-pointer items-center justify-between gap-2 rounded-[10px] border px-2.5 py-1.5 transition-colors duration-150",
                 isHovered
-                  ? "border-border-strong bg-surface-subtle shadow-2xs"
-                  : "border-transparent hover:border-border-soft hover:bg-surface-subtle/60",
+                  ? "border-border-strong bg-surface-2"
+                  : "border-transparent hover:border-border-soft hover:bg-surface-2/70",
               ].join(" ")}
             >
               <div className="flex min-w-0 items-center gap-2">
                 <span
-                  className="size-2.5 shrink-0 rounded-none"
+                  className="size-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: slice.color }}
                   aria-hidden="true"
                 />

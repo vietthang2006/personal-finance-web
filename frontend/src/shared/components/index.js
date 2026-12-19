@@ -28,3 +28,5 @@ export { default as PageContainer } from "./PageContainer";
 export { default as PageHeader } from "./PageHeader";
 export { default as RowActionsMenu } from "./RowActionsMenu";
 export { default as CommandPalette } from "./CommandPalette";
+export { default as ActiveFilterBar } from "./ActiveFilterBar";
+export { default as StatTile } from "./StatTile";

@@ -19,16 +19,16 @@ import {
  * color-vision deficiency, deterministic per category name.
  */
 export const CATEGORY_PALETTE = [
-  { key: "aurora", hex: "#2EE6A6", bg: "rgb(46 230 166 / 0.14)", border: "rgb(46 230 166 / 0.32)", text: "#10B981" },
-  { key: "cyan", hex: "#22C3E6", bg: "rgb(34 195 230 / 0.14)", border: "rgb(34 195 230 / 0.32)", text: "#0EA5E9" },
-  { key: "coral", hex: "#FF7A6B", bg: "rgb(255 122 107 / 0.14)", border: "rgb(255 122 107 / 0.32)", text: "#EA580C" },
-  { key: "amber", hex: "#F59E0B", bg: "rgb(245 158 11 / 0.14)", border: "rgb(245 158 11 / 0.32)", text: "#D97706" },
-  { key: "indigo", hex: "#6366F1", bg: "rgb(99 102 241 / 0.14)", border: "rgb(99 102 241 / 0.32)", text: "#6366F1" },
-  { key: "rose", hex: "#EC4899", bg: "rgb(236 72 153 / 0.14)", border: "rgb(236 72 153 / 0.32)", text: "#DB2777" },
-  { key: "violet", hex: "#A855F7", bg: "rgb(168 85 247 / 0.14)", border: "rgb(168 85 247 / 0.32)", text: "#9333EA" },
-  { key: "blue", hex: "#3B82F6", bg: "rgb(59 130 246 / 0.14)", border: "rgb(59 130 246 / 0.32)", text: "#2563EB" },
-  { key: "lime", hex: "#84CC16", bg: "rgb(132 204 22 / 0.14)", border: "rgb(132 204 22 / 0.32)", text: "#65A30D" },
-  { key: "slate", hex: "#94A3B8", bg: "rgb(148 163 184 / 0.14)", border: "rgb(148 163 184 / 0.30)", text: "#64748B" },
+  { key: "teal", hex: "#278A70", bg: "rgb(39 138 112 / 0.12)", border: "rgb(39 138 112 / 0.28)", text: "#20745E" },
+  { key: "blue", hex: "#6F9FCE", bg: "rgb(111 159 206 / 0.14)", border: "rgb(111 159 206 / 0.30)", text: "#4B7EB0" },
+  { key: "coral", hex: "#D77F79", bg: "rgb(215 127 121 / 0.14)", border: "rgb(215 127 121 / 0.30)", text: "#C15E57" },
+  { key: "amber", hex: "#D6A34A", bg: "rgb(214 163 74 / 0.14)", border: "rgb(214 163 74 / 0.30)", text: "#A87822" },
+  { key: "violet", hex: "#9A82BD", bg: "rgb(154 130 189 / 0.14)", border: "rgb(154 130 189 / 0.30)", text: "#7B61A3" },
+  { key: "rose", hex: "#C97A92", bg: "rgb(201 122 146 / 0.14)", border: "rgb(201 122 146 / 0.30)", text: "#A95B73" },
+  { key: "sage", hex: "#65A6A0", bg: "rgb(101 166 160 / 0.14)", border: "rgb(101 166 160 / 0.30)", text: "#45857F" },
+  { key: "steel", hex: "#648CC3", bg: "rgb(100 140 195 / 0.14)", border: "rgb(100 140 195 / 0.30)", text: "#486FA6" },
+  { key: "olive", hex: "#7FA15E", bg: "rgb(127 161 94 / 0.14)", border: "rgb(127 161 94 / 0.30)", text: "#5E7F3E" },
+  { key: "slate", hex: "#8794A5", bg: "rgb(135 148 165 / 0.14)", border: "rgb(135 148 165 / 0.30)", text: "#667486" },
 ];
 
 const KEYWORD_META = [

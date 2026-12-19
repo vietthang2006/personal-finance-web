@@ -9,22 +9,16 @@ from app.api.deps import (
     AttachmentServiceDep,
     CurrentUser,
     DbSession,
-    TagServiceDep,
     TransactionServiceDep,
 )
-from app.models.transaction import Tag, Transaction, TransactionAttachment
+from app.models.transaction import Transaction, TransactionAttachment
 from app.schemas.attachment import AttachmentRead
-from app.schemas.tag import TagRead, TransactionTagAssign
 from app.schemas.transaction import TransactionCreate, TransactionRead, TransactionUpdate
 from app.services.attachment_service import (
     MAX_ATTACHMENT_SIZE_BYTES,
     AttachmentNotFoundError,
     AttachmentPayloadTooLargeError,
     AttachmentValidationError,
-)
-from app.services.tag_service import (
-    TagNotFoundError,
-    TagValidationError,
 )
 from app.services.transaction_service import (
     AccountInsufficientFundsError,
@@ -137,65 +131,7 @@ def delete_transaction(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
-# ------------------ Tag Endpoints for Transaction ------------------
-
-
-@router.get("/{transaction_id}/tags", response_model=list[TagRead])
-def list_transaction_tags(
-    transaction_id: UUID,
-    user: CurrentUser,
-    tag_service: TagServiceDep,
-) -> list[Tag]:
-    try:
-        return tag_service.list_transaction_tags(user.id, transaction_id)
-    except TagNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-
-
-@router.post("/{transaction_id}/tags", response_model=list[TagRead])
-def assign_transaction_tags(
-    transaction_id: UUID,
-    data: TransactionTagAssign,
-    user: CurrentUser,
-    tag_service: TagServiceDep,
-    db: DbSession,
-) -> list[Tag]:
-    try:
-        return tag_service.assign_tags(user.id, transaction_id, data.tag_ids)
-    except TagNotFoundError as exc:
-        db.rollback()
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-
-
-@router.delete("/{transaction_id}/tags/{tag_id}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_transaction_tag(
-    transaction_id: UUID,
-    tag_id: int,
-    user: CurrentUser,
-    tag_service: TagServiceDep,
-    db: DbSession,
-) -> Response:
-    try:
-        tag_service.remove_tag(user.id, transaction_id, tag_id)
-        return Response(status_code=status.HTTP_204_NO_CONTENT)
-    except TagNotFoundError as exc:
-        db.rollback()
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-
-
 # ------------------ Attachment Endpoints for Transaction ------------------
-
-
-@router.get("/{transaction_id}/attachments", response_model=list[AttachmentRead])
-def list_transaction_attachments(
-    transaction_id: UUID,
-    user: CurrentUser,
-    attachment_service: AttachmentServiceDep,
-) -> list[TransactionAttachment]:
-    try:
-        return attachment_service.list_attachments(user.id, transaction_id)
-    except AttachmentNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
 @router.post(

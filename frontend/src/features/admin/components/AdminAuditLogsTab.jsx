@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -165,7 +165,7 @@ export default function AdminAuditLogsTab({ onForbidden }) {
         {logsQuery.isLoading ? (
           <div className="space-y-3 p-5" aria-busy="true">
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-11 w-full rounded-none skeleton-shimmer" />
+              <div key={i} className="h-11 w-full rounded-[10px] skeleton-shimmer" />
             ))}
           </div>
         ) : logsQuery.isError ? (

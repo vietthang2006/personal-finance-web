@@ -117,6 +117,38 @@ class AdminUserRolesUpdateResponse(BaseModel):
     revoked_sessions: int = 0
 
 
+class AdminUserUpdate(BaseModel):
+    status: UserStatus | None = None
+    reason: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=255)] = None
+    roles: list[RoleCode] | None = Field(default=None, min_length=1)
+
+    @field_validator("reason", mode="after")
+    @classmethod
+    def empty_reason_to_none(cls, value: str | None) -> str | None:
+        return value or None
+
+    @field_validator("roles", mode="after")
+    @classmethod
+    def normalize_and_require_user_role(cls, value: list[RoleCode] | None) -> list[RoleCode] | None:
+        if value is None:
+            return None
+        unique = sorted(set(value))
+        if "user" not in unique:
+            raise ValueError("Role 'user' is required for all accounts")
+        return unique  # type: ignore[return-value]
+
+    @model_validator(mode="after")
+    def require_status_or_roles(self) -> "AdminUserUpdate":
+        if self.status is None and self.roles is None:
+            raise ValueError("At least one of 'status' or 'roles' must be provided")
+        return self
+
+
+class AdminUserUpdateResponse(BaseModel):
+    user: AdminUserItem
+    revoked_sessions: int = 0
+
+
 class AdminRevokeSessionsResponse(BaseModel):
     user_id: UUID
     revoked_sessions: int
