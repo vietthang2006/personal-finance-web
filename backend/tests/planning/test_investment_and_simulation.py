@@ -296,12 +296,31 @@ def test_market_sync_parsers_and_xxe_guard():
     except ValueError:
         pass
 
-    # VNDirect EOD JSON (thousand VND -> VND)
+    # VNDirect EOD JSON (thousand VND -> VND) + monthly deduplication
+    from app.services.market_sync_service import parse_vndirect_monthly_series
+
     parsed = parse_vndirect_eod_json({"s": "ok", "t": [1734480000, 1734566400], "c": [130.5, 134.2]})
     assert parsed is not None
     p_date, price_vnd = parsed
     assert price_vnd == Decimal("134200.00")
     assert isinstance(p_date, date)
+
+    monthly = parse_vndirect_monthly_series(
+        {
+            "s": "ok",
+            "t": [1730419200, 1731542400, 1733011200, 1734566400],  # Nov (2 pts), Dec (2 pts)
+            "c": [45.0, 46.2, 46.5, 46.7],
+        }
+    )
+    assert len(monthly) == 2
+    assert monthly[0][1] == Decimal("46200.00")
+    assert monthly[1][1] == Decimal("46700.00")
+
+    # Split-discontinuity outlier guard in calibrate_mu_sigma_from_prices
+    # 12 months steadily growing + 1 unadjusted 50% split cliff -> should not drag mu deeply negative
+    split_prices = [90000.0 * (1.01 ** i) for i in range(12)] + [46700.0]
+    cal_split = calibrate_mu_sigma_from_prices(split_prices)
+    assert cal_split is not None and cal_split[0] > 0.05
 
 
 def test_market_sync_scheduler_registration():

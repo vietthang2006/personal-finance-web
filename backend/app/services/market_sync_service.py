@@ -6,7 +6,7 @@ from typing import Any
 
 from defusedxml import DefusedXmlException, ElementTree
 import httpx
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.core.config import settings
@@ -84,28 +84,43 @@ def parse_sjc_gold_xml(content: bytes) -> dict[str, tuple[Decimal, Decimal]]:
     return quotes
 
 
-def parse_vndirect_eod_json(payload: dict[str, Any]) -> tuple[date, Decimal] | None:
+def parse_vndirect_monthly_series(payload: dict[str, Any]) -> list[tuple[date, Decimal]]:
     """
-    Parses standard VNDirect dchart UDF response:
-      {"s": "ok", "t": [1734480000, ...], "c": [132.5, ...]}
-    Returns latest (price_date, price_vnd). Values < 1000 are scaled by 1,000 (thousand VND -> VND).
+    Parses a VNDirect dchart UDF response into a deduplicated monthly EOD series
+    (keeping the latest trading day of each calendar month, scaled to VND).
     """
     if not isinstance(payload, dict) or payload.get("s") != "ok":
-        return None
+        return []
     times = payload.get("t") or []
     closes = payload.get("c") or []
     if not times or not closes:
-        return None
-    try:
-        latest_ts = int(times[-1])
-        latest_close = Decimal(str(closes[-1]))
-    except (ValueError, TypeError, InvalidOperation):
-        return None
-    if latest_close <= 0:
-        return None
-    price_vnd = _qm(latest_close * Decimal("1000")) if latest_close < Decimal("1000") else _qm(latest_close)
-    price_dt = datetime.fromtimestamp(latest_ts, tz=timezone.utc).date()
-    return price_dt, price_vnd
+        return []
+
+    by_month: dict[tuple[int, int], tuple[date, Decimal]] = {}
+    for raw_t, raw_c in zip(times, closes):
+        try:
+            ts = int(raw_t)
+            close_val = Decimal(str(raw_c))
+        except (ValueError, TypeError, InvalidOperation):
+            continue
+        if close_val <= 0:
+            continue
+        price_vnd = _qm(close_val * Decimal("1000")) if close_val < Decimal("1000") else _qm(close_val)
+        p_date = datetime.fromtimestamp(ts, tz=timezone.utc).date()
+        ym = (p_date.year, p_date.month)
+        prev = by_month.get(ym)
+        if prev is None or p_date >= prev[0]:
+            by_month[ym] = (p_date, price_vnd)
+
+    return [by_month[k] for k in sorted(by_month.keys())]
+
+
+def parse_vndirect_eod_json(payload: dict[str, Any]) -> tuple[date, Decimal] | None:
+    """
+    Parses standard VNDirect dchart UDF response and returns the latest (price_date, price_vnd).
+    """
+    series = parse_vndirect_monthly_series(payload)
+    return series[-1] if series else None
 
 
 def _fetch_sjc_gold(client: httpx.Client) -> dict[str, tuple[Decimal, Decimal]]:
@@ -114,9 +129,11 @@ def _fetch_sjc_gold(client: httpx.Client) -> dict[str, tuple[Decimal, Decimal]]:
     return parse_sjc_gold_xml(resp.content)
 
 
-def _fetch_stock_eod(client: httpx.Client, symbol: str, today: date) -> tuple[date, Decimal] | None:
+def _fetch_stock_history(
+    client: httpx.Client, symbol: str, today: date, lookback_days: int = 730
+) -> list[tuple[date, Decimal]]:
     to_ts = int(datetime(today.year, today.month, today.day, 23, 59, 59, tzinfo=timezone.utc).timestamp())
-    from_ts = to_ts - 14 * 86400  # 14-day window to cover weekends/holidays
+    from_ts = to_ts - lookback_days * 86400  # 24-month window of split-adjusted VNDirect EOD history
     resp = client.get(
         settings.market_stock_api_url,
         params={
@@ -127,7 +144,7 @@ def _fetch_stock_eod(client: httpx.Client, symbol: str, today: date) -> tuple[da
         },
     )
     resp.raise_for_status()
-    return parse_vndirect_eod_json(resp.json())
+    return parse_vndirect_monthly_series(resp.json())
 
 
 def sync_vn_market_prices(*, force: bool = False) -> dict[str, Any]:
@@ -194,26 +211,32 @@ def sync_vn_market_prices(*, force: bool = False) -> dict[str, Any]:
                 logger.warning("Gold market sync failed; keeping cached DB prices: %s", exc)
                 errors.append(f"gold: {exc}")
 
-            # 2. Stocks & ETFs sync (VNDirect public EOD JSON)
+            # 2. Stocks & ETFs sync (VNDirect public 24-month split-adjusted EOD JSON)
             equity_rows = [r for r in catalog_rows if r.asset_class in ("stock", "fund")]
             for row in equity_rows:
                 try:
-                    parsed = _fetch_stock_eod(client, row.symbol, today)
-                    if parsed is None:
+                    series = _fetch_stock_history(client, row.symbol, today, lookback_days=730)
+                    if not series:
                         continue
-                    p_date, price_vnd = parsed
-                    row.buy_price = price_vnd
-                    row.sell_price = price_vnd
+                    _, latest_price = series[-1]
+                    row.buy_price = latest_price
+                    row.sell_price = latest_price
                     row.source = "vndirect_eod"
                     row.updated_at = now
-                    db.execute(
-                        pg_insert(MarketPriceHistory)
-                        .values(catalog_id=row.id, price_date=p_date, price=price_vnd)
-                        .on_conflict_do_update(
-                            index_elements=["catalog_id", "price_date"],
-                            set_={"price": price_vnd},
+                    # Replace synthetic baseline with coherent split-adjusted real history when >= 6 months available
+                    if len(series) >= 6:
+                        db.execute(
+                            delete(MarketPriceHistory).where(MarketPriceHistory.catalog_id == row.id)
                         )
-                    )
+                    for p_date, price_vnd in series:
+                        db.execute(
+                            pg_insert(MarketPriceHistory)
+                            .values(catalog_id=row.id, price_date=p_date, price=price_vnd)
+                            .on_conflict_do_update(
+                                index_elements=["catalog_id", "price_date"],
+                                set_={"price": price_vnd},
+                            )
+                        )
                     updated_symbols.append(row.symbol)
                 except (httpx.HTTPError, ValueError) as exc:
                     logger.warning("Stock sync failed for %s: %s", row.symbol, exc)

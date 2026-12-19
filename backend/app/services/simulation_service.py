@@ -68,7 +68,10 @@ def calibrate_mu_sigma_from_prices(prices: list[float]) -> tuple[float, float] |
     log_rets: list[float] = []
     for prev, curr in zip(prices, prices[1:]):
         if prev > 0 and curr > 0:
-            log_rets.append(math.log(curr / prev))
+            lr = math.log(curr / prev)
+            # Filter extreme single-month discontinuities (e.g. unadjusted stock splits / seed-to-live cliffs)
+            if abs(lr) <= 0.45:
+                log_rets.append(lr)
     if len(log_rets) < 5:
         return None
     mean_m = sum(log_rets) / len(log_rets)
