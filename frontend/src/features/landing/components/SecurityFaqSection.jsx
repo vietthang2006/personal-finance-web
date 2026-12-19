@@ -12,12 +12,12 @@ export default function SecurityFaqSection() {
   const faqs = isEn
     ? [
         {
-          q: "Are my raw bank statement files uploaded to your server or database?",
-          a: "No. Statement files from Vietcombank, MB Bank, Techcombank, BIDV, or VietinBank are parsed locally inside your browser (Frontend). Sensitive headers like account numbers, personal IDs, and owner details are stripped on your device — only clean transaction rows you explicitly review and confirm are saved.",
+          q: "Are my raw bank statement files uploaded to your server?",
+          a: "No. Statement files from Vietcombank, Techcombank, BIDV, and VietinBank are parsed locally inside your browser to strip account numbers, personal IDs, and owner headers. Only the cleaned transaction rows are sent to create a temporary 24-hour staged draft for duplicate checking and your final confirmation.",
         },
         {
           q: "Which Vietnamese banks and file formats are supported?",
-          a: "You can import Excel (.xlsx/.xls) and CSV (.csv) statements from Vietcombank, MB Bank, Techcombank, BIDV, VietinBank, or any bank using our standard CSV template.",
+          a: "You can import Excel (.xlsx/.xls) and CSV (.csv) statements from Vietcombank, Techcombank, BIDV, and VietinBank, or any other bank using our standard CSV/XLSX template.",
         },
         {
           q: "How does multi-currency conversion work?",
@@ -30,12 +30,12 @@ export default function SecurityFaqSection() {
       ]
     : [
         {
-          q: "File sao kê ngân hàng của tôi có bị gửi về Backend hay lưu vào DB không?",
-          a: "Không. Toàn bộ quá trình đọc file sao kê (Vietcombank, MB Bank, Techcombank, BIDV, VietinBank) được xử lý thủ công ngay trên trình duyệt (Frontend). Các thông tin nhạy cảm như số tài khoản, CCCD, tên chủ thẻ bị loại bỏ tại chỗ — chỉ những dòng giao dịch sạch do chính bạn kiểm duyệt mới được ghi nhận.",
+          q: "File sao kê gốc của tôi có bị tải lên máy chủ không?",
+          a: "Không. Tệp sao kê từ Vietcombank, Techcombank, BIDV và VietinBank được phân tích ngay trên trình duyệt để lọc bỏ số tài khoản, CCCD và thông tin chủ thẻ. Chỉ các dòng giao dịch đã làm sạch mới được gửi tạo bản nháp tạm trong 24 giờ để chống trùng lặp và chờ bạn xác nhận ghi sổ.",
         },
         {
           q: "Hệ thống hỗ trợ sao kê từ những ngân hàng và định dạng nào?",
-          a: "Hỗ trợ nhập file Excel (.xlsx/.xls) và CSV (.csv) từ các ngân hàng phổ biến như Vietcombank, MB Bank, Techcombank, BIDV, VietinBank cùng mẫu CSV chuẩn dùng chung cho mọi ngân hàng khác.",
+          a: "Hỗ trợ nhập tệp Excel (.xlsx/.xls) và CSV (.csv) từ 4 ngân hàng Vietcombank, Techcombank, BIDV, VietinBank cùng mẫu chuẩn CSV/XLSX dùng chung cho mọi ngân hàng khác.",
         },
         {
           q: "Tính năng quy đổi đa tiền tệ hoạt động thế nào?",
@@ -52,23 +52,31 @@ export default function SecurityFaqSection() {
       <section id="faq" className="py-16 sm:py-24">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <h2 className="text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-4xl">
-              {isEn ? "Frequently Asked Questions" : "Câu hỏi thường gặp"}
+            <p className="text-xs font-bold tracking-[0.18em] text-brand-700 uppercase">
+              {isEn ? "GUIDES & ANSWERS" : "HƯỚNG DẪN & HỎI ĐÁP"}
+            </p>
+            <h2 className="font-display mt-2 text-3xl font-bold tracking-[-0.01em] text-ink-primary sm:text-5xl">
+              {isEn ? "Frequently Asked Questions" : "Câu Hỏi Thường Gặp"}
             </h2>
             <p className="mt-2.5 text-sm text-ink-secondary">
               {isEn
                 ? "Clear answers about privacy, bank statements, and features."
-                : "Giải đáp nhanh về bảo mật sao kê, đa ngân hàng và cách sử dụng."}
+                : "Giải đáp rõ ràng về bảo mật sao kê tại trình duyệt, đa ngân hàng và cách vận hành."}
             </p>
           </div>
 
-          <div className="mt-10 space-y-3">
+          <div className="mt-10 space-y-2.5">
             {faqs.map((item, idx) => {
               const isOpen = openIdx === idx;
               return (
                 <div
                   key={item.q}
-                  className="overflow-hidden rounded-2xl border border-border-soft bg-shell transition-colors"
+                  className={[
+                    "overflow-hidden rounded-none border bg-shell transition-colors",
+                    isOpen
+                      ? "border-border-strong border-l-[3px] border-l-brand-500"
+                      : "border-border-soft hover:border-border",
+                  ].join(" ")}
                 >
                   <button
                     type="button"
@@ -85,7 +93,7 @@ export default function SecurityFaqSection() {
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-border-soft px-5 py-4 text-xs leading-relaxed text-ink-secondary sm:text-[13px]">
+                    <div className="border-t border-border-soft bg-surface/40 px-5 py-4 text-xs leading-relaxed text-ink-secondary sm:text-[13px]">
                       {item.a}
                     </div>
                   )}
@@ -96,47 +104,48 @@ export default function SecurityFaqSection() {
         </div>
       </section>
 
-      {/* Banner CTA cuối trang */}
+      {/* Khối CTA Kiến trúc Lam chéo Brunswick Green cuối trang (Ảnh 1 Monestra × Nút MoMo) */}
       <section className="pb-16 sm:pb-24">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <div
-            className="relative overflow-hidden rounded-[32px] p-8 text-center text-white shadow-shell sm:p-12"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle at 15% 20%, rgb(167 154 255 / 0.4) 0%, transparent 45%), radial-gradient(circle at 85% 85%, rgb(139 123 242 / 0.35) 0%, transparent 50%), linear-gradient(145deg, #6C5CE7 0%, #513FCA 55%, #3928A8 100%)",
-            }}
-          >
+          <div className="bg-diagonal-louvers relative overflow-hidden rounded-none border border-[#2FE3AC]/40 p-8 text-center text-[#F0FAF6] shadow-shell sm:p-12">
+            <div
+              aria-hidden="true"
+              className="animate-fluted-sweep pointer-events-none absolute -inset-y-10 left-0 w-1/3 bg-gradient-to-r from-transparent via-[#2FE3AC]/12 to-transparent"
+            />
+
             <div className="relative z-10 mx-auto max-w-2xl space-y-5">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
-                <Lock className="size-3.5" />
+              <div className="momo-neon-badge inline-flex items-center gap-2 px-3.5 py-1 text-xs font-semibold">
+                <Lock className="size-3.5 text-[#4FF2BF]" />
                 <span>
-                  {isEn ? "Safe · Private · Ready in 30 seconds" : "An toàn · Riêng tư · Bắt đầu trong 30 giây"}
+                  {isEn
+                    ? "SAFE · PRIVATE · READY IN 30 SECONDS"
+                    : "AN TOÀN · RIÊNG TƯ · SẴN SÀNG TRONG 30 GIÂY"}
                 </span>
               </div>
 
-              <h2 className="text-2xl font-bold tracking-[-0.02em] sm:text-4xl">
+              <h2 className="font-display text-3xl font-bold tracking-[-0.01em] text-white sm:text-5xl">
                 {isEn
-                  ? "Ready to take control of your cashflow?"
-                  : "Sẵn sàng kiểm soát tài chính cá nhân của bạn?"}
+                  ? "Ready to command your personal finances?"
+                  : "Sẵn sàng làm chủ bức tranh tài chính của bạn?"}
               </h2>
 
-              <p className="text-sm leading-relaxed text-white/85 sm:text-base">
+              <p className="text-sm leading-relaxed text-[#C4DDD5] sm:text-base">
                 {isEn
-                  ? "Create your free account or sign in to access your multi-wallet dashboard."
-                  : "Tạo tài khoản miễn phí hoặc đăng nhập để bắt đầu theo dõi ví, sao kê và mục tiêu tiết kiệm ngay hôm nay."}
+                  ? "Open your free Finance Hub or sign in to access your multi-wallet ledger today."
+                  : "Mở tài khoản miễn phí hoặc đăng nhập để quản lý đa ví, lọc sao kê an toàn và theo dõi mục tiêu tích lũy ngay hôm nay."}
               </p>
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Link
                   to="/register"
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-[#3928A8] shadow-card transition-transform hover:-translate-y-0.5"
+                  className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-[#52F6C3]/60 bg-[#15C992] px-6 text-sm font-bold text-[#041510] shadow-glow transition-transform hover:-translate-y-0.5 hover:bg-[#2BE3A8]"
                 >
                   <span>{isEn ? "Register free" : "Đăng ký miễn phí"}</span>
-                  <ArrowRight className="size-4" strokeWidth={2} />
+                  <ArrowRight className="size-4" strokeWidth={2.2} />
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-white/30 bg-white/12 px-6 text-sm font-semibold text-white backdrop-blur-xs transition-colors hover:bg-white/20"
+                  className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-[#2FE3AC]/35 bg-[#07211B]/80 px-6 text-sm font-semibold text-white backdrop-blur-xs transition-colors hover:border-[#52F6C3] hover:bg-[#0C4137]"
                 >
                   <span>{isEn ? "Sign in" : "Đăng nhập"}</span>
                 </Link>
@@ -155,8 +164,8 @@ export default function SecurityFaqSection() {
             <ShieldCheck className="size-4 text-income" />
             <span>
               {isEn
-                ? "FINP · Client-side statement privacy"
-                : "FINP · Bảo mật sao kê trực tiếp tại trình duyệt"}
+                ? "FINP · Client-side statement privacy & multi-currency ledger"
+                : "FINP · Bảo mật sao kê trực tiếp tại trình duyệt & sổ cái đa tiền tệ"}
             </span>
           </div>
         </div>

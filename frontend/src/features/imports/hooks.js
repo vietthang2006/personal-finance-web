@@ -29,6 +29,7 @@ export function usePreviewImport() {
     onSuccess: (preview) => {
       qc.setQueryData(importKeys.detail(preview.id), preview);
       qc.invalidateQueries({ queryKey: ["imports", "batches"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -43,6 +44,8 @@ export function useConfirmImport() {
       qc.invalidateQueries({ queryKey: ["transactions"] });
       qc.invalidateQueries({ queryKey: ["accounts"] });
       qc.invalidateQueries({ queryKey: ["budgets"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["notifications"] });
     },
   });
 }
@@ -53,6 +56,7 @@ export function useCancelImport() {
     mutationFn: api.cancelImportBatch,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: importKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

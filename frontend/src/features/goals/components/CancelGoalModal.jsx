@@ -53,7 +53,7 @@ export default function CancelGoalModal({ goal, currency = "VND", onClose }) {
             </>
           )}
         </p>
-        <p className="rounded-2xl bg-surface p-3.5 text-xs leading-relaxed">
+        <p className="rounded-none border border-border-soft bg-surface p-3.5 text-xs leading-relaxed">
           {isEn
             ? "Note: Once cancelled, this goal will stop accepting new contributions. Past contribution history and transactions will remain in your ledger for auditing."
             : "Lưu ý: Sau khi hủy, mục tiêu sẽ dừng nhận đóng góp mới. Lịch sử đóng góp và các bút toán trích quỹ trước đó trong sổ giao dịch vẫn được giữ nguyên để đối soát."}

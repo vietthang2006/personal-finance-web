@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowRightLeft } from "lucide-react";
 import { useLatestExchangeRate } from "@/features/accounts";
-import { Button, FormError, Input, Modal, Select } from "@/shared/components";
+import { Button, FormError, Input, Modal, MoneyInput, Select } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
 import { formatMoney } from "@/shared/lib/formatMoney";
 import { todayISODate, TRANSFER_PURPOSES } from "../constants";
@@ -211,16 +211,14 @@ export default function TransferFormModal({ accounts = [], onClose }) {
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
+          <MoneyInput
             label={
               isEn
                 ? `Amount sent${fromAcc ? ` (${fromAcc.currency_code})` : ""} *`
                 : `Số tiền gửi${fromAcc ? ` (${fromAcc.currency_code})` : ""} *`
             }
             name="amount"
-            type="number"
-            min="0.01"
-            step="any"
+            currency={fromAcc?.currency_code ?? "VND"}
             value={form.amount}
             onChange={onChange}
             error={fieldErrors.amount}
@@ -237,7 +235,7 @@ export default function TransferFormModal({ accounts = [], onClose }) {
         </div>
 
         {isCrossCurrency && (
-          <div className="mb-4 space-y-3 rounded-2xl bg-brand-50 p-4">
+          <div className="mb-4 space-y-3 rounded-none border border-brand-border bg-brand-50 p-4">
             <div className="flex items-start gap-2.5 text-xs text-brand-700">
               <ArrowRightLeft className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <div>
@@ -266,21 +264,20 @@ export default function TransferFormModal({ accounts = [], onClose }) {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Input
+              <MoneyInput
+                compact
                 label={
                   isEn
                     ? `Amount received (${toAcc.currency_code})`
                     : `Số tiền ví đích nhận (${toAcc.currency_code})`
                 }
                 name="to_amount"
-                type="number"
-                min="0.01"
-                step="any"
+                currency={toAcc.currency_code}
                 placeholder={
                   isEn ? "Auto-calculated if blank" : "Tự tính nếu để trống"
                 }
                 containerClassName="mb-0"
-                className="bg-shell"
+                className="bg-surface-1"
                 value={form.to_amount}
                 onChange={onChange}
                 error={fieldErrors.to_amount}
@@ -335,7 +332,7 @@ export default function TransferFormModal({ accounts = [], onClose }) {
           onChange={onChange}
         />
 
-        <p className="mb-4 rounded-2xl bg-surface px-4 py-3 text-xs leading-relaxed text-ink-secondary">
+        <p className="mb-4 rounded-none border border-border-soft bg-surface px-4 py-3 text-xs leading-relaxed text-ink-secondary">
           {isEn
             ? "Note: Transfers are immutable (cannot be edited or deleted once created)."
             : "Lưu ý: Giao dịch chuyển khoản mang tính bất biến (không thể sửa hoặc xóa sau khi tạo)."}

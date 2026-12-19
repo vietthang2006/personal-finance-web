@@ -3,6 +3,7 @@ import logging
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from fastapi import BackgroundTasks, Request
@@ -38,6 +39,9 @@ from app.services.google_oauth_service import (
     GoogleOAuthService,
 )
 
+if TYPE_CHECKING:
+    from app.services.notification_service import NotificationService
+
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +70,7 @@ class AuthService:
         email_service: EmailService | None = None,
         oauth_repo: OAuthAccountRepository | None = None,
         google_oauth_service: GoogleOAuthService | None = None,
+        notification_service: "NotificationService | None" = None,
     ) -> None:
         if db is not None:
             self.db = db
@@ -87,6 +92,7 @@ class AuthService:
             raise ValueError("Either db or repositories must be provided to AuthService")
         self.email_service = email_service or EmailService()
         self.google_oauth_service = google_oauth_service or GoogleOAuthService()
+        self.notification_service = notification_service
 
     def register(self, data: UserCreate, request: Request) -> tuple[User, TokenPair]:
         if not self.currency_repo.exists(data.default_currency):
@@ -491,6 +497,26 @@ class AuthService:
                 entity_id=str(user.id),
                 ip_address=ip_address,
             )
+
+        notif_service = getattr(self, "notification_service", None)
+        if notif_service is not None:
+            ip_label = ip_address or "không xác định"
+            notif_service.emit(
+                user.id,
+                kind="security_password_changed",
+                title="Mật khẩu tài khoản đã được đặt lại",
+                body=(
+                    f"Mật khẩu của bạn vừa được đặt lại thành công (IP: {ip_label}) "
+                    "và toàn bộ phiên đăng nhập cũ đã bị thu hồi."
+                ),
+                idempotency_key=f"pwd_changed:{user.id}:{int(now.timestamp())}",
+                metadata={
+                    "ip_address": ip_address,
+                    "source": "reset_password",
+                },
+                commit=False,
+            )
+
         self.db.commit()
 
         if isinstance(user_email, str) and user_email:

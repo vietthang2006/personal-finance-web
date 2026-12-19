@@ -7,6 +7,8 @@ import {
   EmptyState,
   ErrorState,
   FormError,
+  PageContainer,
+  PageHeader,
   SegmentedControl,
   Spinner,
 } from "@/shared/components";
@@ -78,11 +80,15 @@ export default function AccountsPage() {
   const kindOptions = useMemo(
     () => [
       { value: "all", label: t("accounts.allKinds"), count: accountsByArchive.length },
-      ...ACCOUNT_KINDS.map((k) => ({
-        value: k.value,
-        label: isEn ? (k.enLabel ?? k.label) : k.label,
-        count: accountsByArchive.filter((a) => a.kind === k.value).length,
-      })),
+      ...ACCOUNT_KINDS.map((k) => {
+        const count = accountsByArchive.filter((a) => a.kind === k.value).length;
+        return {
+          value: k.value,
+          label: isEn ? (k.enLabel ?? k.label) : k.label,
+          count,
+          muted: count === 0,
+        };
+      }),
     ],
     [accountsByArchive, isEn, t]
   );
@@ -113,28 +119,23 @@ export default function AccountsPage() {
   }
 
   return (
-    <section className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.015em] text-ink-primary sm:text-[32px]">
-            {t("accounts.title")}
-          </h1>
-          <p className="mt-1 text-[13px] text-ink-muted">
-            {t("accounts.subtitle")}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="secondary" onClick={() => setShowFxModal(true)}>
-            <ArrowLeftRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>{t("accounts.fxButton")}</span>
-          </Button>
-          <Button onClick={() => setFormModalState({ account: null })}>
-            <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-            <span>{t("accounts.addButton")}</span>
-          </Button>
-        </div>
-      </header>
+    <PageContainer>
+      <PageHeader
+        title={t("nav.accounts")}
+        subtitle={t("accounts.subtitle")}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setShowFxModal(true)}>
+              <ArrowLeftRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>{t("accounts.fxButton")}</span>
+            </Button>
+            <Button onClick={() => setFormModalState({ account: null })}>
+              <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+              <span>{t("accounts.addButton")}</span>
+            </Button>
+          </>
+        }
+      />
 
       {isLoading && <Spinner label={t("accounts.loading")} />}
 
@@ -151,7 +152,7 @@ export default function AccountsPage() {
           />
 
           {syncNotice && (
-            <p className="rounded-2xl bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
+            <p className="rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-[13px] font-medium text-income">
               {syncNotice}
             </p>
           )}
@@ -239,6 +240,6 @@ export default function AccountsPage() {
       {showFxModal && (
         <ExchangeRateModal onClose={() => setShowFxModal(false)} />
       )}
-    </section>
+    </PageContainer>
   );
 }

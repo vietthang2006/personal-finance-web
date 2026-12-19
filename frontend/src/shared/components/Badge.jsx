@@ -1,16 +1,24 @@
-const VARIANTS = {
-  neutral: "bg-brand-50 text-ink-secondary",
-  brand: "bg-brand-100 text-brand-700",
-  income: "bg-income-bg text-income",
-  expense: "bg-expense-bg text-expense",
-  transfer: "bg-transfer-bg text-transfer",
-  warning: "bg-warning-bg text-warning",
-  danger: "bg-danger-bg text-danger",
+/**
+ * Quiet status indicator for routine states (neutral, income, brand, transfer) —
+ * plain text with a subtle dot, zero boxed pill clutter.
+ * Filled/bordered pill reserved strictly for alerts (warning, danger, expense).
+ */
+const ALERT_VARIANTS = {
+  warning: "rounded-full border border-warning-border bg-warning-bg px-2.5 py-0.5 text-warning",
+  danger: "rounded-full border border-danger-border bg-danger-bg px-2.5 py-0.5 text-danger",
+  expense: "rounded-full border border-expense-border bg-expense-bg px-2.5 py-0.5 text-expense",
+};
+
+const QUIET_VARIANTS = {
+  neutral: { text: "text-ink-secondary", dot: "bg-ink-muted" },
+  brand: { text: "text-brand", dot: "bg-brand" },
+  income: { text: "text-income", dot: "bg-income" },
+  transfer: { text: "text-transfer", dot: "bg-transfer" },
 };
 
 const SIZES = {
-  sm: "px-2.5 py-0.5 text-xs gap-1",
-  md: "px-3 py-1 text-[13px] gap-1.5",
+  sm: "text-xs gap-1.5",
+  md: "text-[13px] gap-1.5",
 };
 
 export default function Badge({
@@ -18,23 +26,53 @@ export default function Badge({
   size = "sm",
   icon = null,
   className = "",
+  title,
   children,
 }) {
+  const isAlert = Boolean(ALERT_VARIANTS[variant]);
+
+  if (isAlert) {
+    return (
+      <span
+        title={title}
+        className={[
+          "inline-flex shrink-0 items-center whitespace-nowrap font-medium",
+          ALERT_VARIANTS[variant],
+          SIZES[size] ?? SIZES.sm,
+          className,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        {icon && (
+          <span className="inline-flex shrink-0 items-center [&>svg]:size-3.5" aria-hidden="true">
+            {icon}
+          </span>
+        )}
+        <span>{children}</span>
+      </span>
+    );
+  }
+
+  const quiet = QUIET_VARIANTS[variant] ?? QUIET_VARIANTS.neutral;
   return (
     <span
+      title={title}
       className={[
-        "inline-flex shrink-0 items-center whitespace-nowrap rounded-full font-medium",
-        VARIANTS[variant] ?? VARIANTS.neutral,
+        "inline-flex shrink-0 items-center whitespace-nowrap font-medium",
+        quiet.text,
         SIZES[size] ?? SIZES.sm,
         className,
       ]
         .filter(Boolean)
         .join(" ")}
     >
-      {icon && (
+      {icon ? (
         <span className="inline-flex shrink-0 items-center [&>svg]:size-3.5" aria-hidden="true">
           {icon}
         </span>
+      ) : (
+        <span className={["size-1.5 shrink-0 rounded-full", quiet.dot].join(" ")} aria-hidden="true" />
       )}
       <span>{children}</span>
     </span>

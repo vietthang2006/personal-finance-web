@@ -37,7 +37,7 @@ export default function LoginPage() {
   return (
     <form onSubmit={handleSubmit}>
       <div className="mb-6">
-        <h2 className="text-2xl font-semibold tracking-[-0.015em] text-ink-primary">
+        <h2 className="font-display text-3xl font-bold tracking-[-0.01em] text-ink-primary">
           {t("auth.loginTitle")}
         </h2>
         <p className="mt-1.5 text-[13px] text-ink-muted">
@@ -46,13 +46,13 @@ export default function LoginPage() {
       </div>
 
       {location.state?.resetDone && (
-        <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-xs font-medium text-income">
+        <p className="mb-4 flex items-center gap-2 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-xs font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span>{t("auth.resetDoneNotice")}</span>
         </p>
       )}
       {location.state?.passwordChanged && (
-        <p className="mb-4 flex items-center gap-2 rounded-2xl bg-income-bg px-4 py-3 text-xs font-medium text-income">
+        <p className="mb-4 flex items-center gap-2 rounded-none border border-income-border border-l-4 border-l-income bg-income-bg px-4 py-3 text-xs font-medium text-income">
           <Check className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
           <span>{t("auth.passwordChangedNotice")}</span>
         </p>
@@ -86,7 +86,7 @@ export default function LoginPage() {
       <div className="-mt-1 mb-6 text-right text-xs">
         <Link
           to="/forgot-password"
-          className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         >
           {t("auth.forgotPasswordLink")}
         </Link>
@@ -111,7 +111,7 @@ export default function LoginPage() {
         {t("auth.noAccount")}{" "}
         <Link
           to="/register"
-          className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          className="font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
         >
           {t("auth.registerNow")}
         </Link>

@@ -1,33 +1,29 @@
-import { useMemo } from "react";
-import { useAccounts } from "@/features/accounts";
+import { useMemo, useState } from "react";
 import { useAuth } from "@/features/auth";
-import { useGoals } from "@/features/goals";
-import { useImportBatches } from "@/features/imports";
-import { useCategories } from "@/features/transactions";
+import { PageContainer } from "@/shared/components";
 import { useI18n } from "@/shared/i18n/i18nContext";
+import { formatMonthLabel } from "@/shared/lib/formatDate";
 import AllocationChartSection from "../components/AllocationChartSection";
 import BudgetOverviewSection from "../components/BudgetOverviewSection";
 import CashflowChartSection from "../components/CashflowChartSection";
 import DashboardHeader from "../components/DashboardHeader";
+import DashboardInsightsStrip from "../components/DashboardInsightsStrip";
 import FinancialSummarySection from "../components/FinancialSummarySection";
 import RecentTransactionsSection from "../components/RecentTransactionsSection";
 import SavingsGoalsSection from "../components/SavingsGoalsSection";
+import SpendingHeatmapSection from "../components/SpendingHeatmapSection";
 import UpcomingCashflowSection from "../components/UpcomingCashflowSection";
-import {
-  aggregateCashflowByCurrency,
-  centsToDecimalString,
-  decimalToCents,
-  getCurrentMonthWindow,
-} from "../decimalMath";
-import {
-  useCurrentMonthBudget,
-  useDashboardFxRates,
-  useMonthlyTransactionsWindow,
-  useRecentActivity,
-} from "../hooks";
+import { useDashboardOverview } from "../hooks";
 
 function extractErrorMessage(error, fallback) {
   return error?.message || fallback;
+}
+
+function getLocalCurrentMonth() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
 }
 
 export default function DashboardPage() {
@@ -35,213 +31,93 @@ export default function DashboardPage() {
   const { lang } = useI18n();
   const isEn = lang === "en";
 
-  const monthWindow = useMemo(() => getCurrentMonthWindow(), []);
+  const [selectedMonth, setSelectedMonth] = useState(null);
+  const localCurrentMonth = useMemo(() => getLocalCurrentMonth(), []);
 
-  // Mỗi khu vực dữ liệu gọi hook riêng để độc lập trạng thái tải / lỗi / rỗng
-  const accountsQuery = useAccounts({ includeArchived: true });
-  const categoriesQuery = useCategories({ includeInactive: true });
-  const monthlyTxQuery = useMonthlyTransactionsWindow({
-    fromDate: monthWindow.startISO,
-    toDate: monthWindow.endISO,
+  const overviewQuery = useDashboardOverview({
+    month: selectedMonth,
+    recentLimit: 5,
   });
-  const recentActivity = useRecentActivity(5);
-  const monthBudget = useCurrentMonthBudget();
-  const goalsQuery = useGoals();
-  const importsQuery = useImportBatches({ limit: 20 });
 
-  const baseCurrency =
-    accountsQuery.data?.default_currency || user?.default_currency || "VND";
-
-  const allAccounts = useMemo(
-    () => accountsQuery.data?.accounts ?? [],
-    [accountsQuery.data?.accounts]
+  const overview = overviewQuery.data;
+  const baseCurrency = overview?.currency || user?.default_currency || "VND";
+  const period = overview?.period ?? null;
+  const currentMonth =
+    period?.is_current_month && period?.month ? period.month : localCurrentMonth;
+  const monthLabel = formatMonthLabel(
+    period?.month || selectedMonth || currentMonth,
+    lang
   );
-
-  // Map O(1) cho tra cứu ví và danh mục ở bảng giao dịch & dòng tiền
-  const accountById = useMemo(() => {
-    const map = new Map();
-    for (let i = 0; i < allAccounts.length; i += 1) {
-      map.set(allAccounts[i].id, allAccounts[i]);
-    }
-    return map;
-  }, [allAccounts]);
-
-  const categoryById = useMemo(() => {
-    const list = Array.isArray(categoriesQuery.data) ? categoriesQuery.data : [];
-    const map = new Map();
-    for (let i = 0; i < list.length; i += 1) {
-      map.set(list[i].id, list[i]);
-    }
-    return map;
-  }, [categoriesQuery.data]);
-
-  // Tính tổng số dư ròng chỉ trên các ví ĐANG HOẠT ĐỘNG bằng số nguyên BigInt
-  // Không cộng trực tiếp khác loại tiền tệ; tách bạch tài sản dương và dư nợ thẻ
-  const accountsSummary = useMemo(() => {
-    const activeAccounts = [];
-    let totalAssetsCents = 0n;
-    let totalLiabilitiesCents = 0n;
-    let missingRateCount = 0;
-
-    for (let i = 0; i < allAccounts.length; i += 1) {
-      const acc = allAccounts[i];
-      if (acc.is_archived) continue;
-      activeAccounts.push(acc);
-
-      const rawBalanceCents = decimalToCents(acc.current_balance);
-      if (rawBalanceCents === null) continue;
-
-      let convertedCents = null;
-      if (acc.balance_base !== null && acc.balance_base !== undefined) {
-        convertedCents = decimalToCents(acc.balance_base);
-      } else if (acc.currency_code === baseCurrency) {
-        convertedCents = rawBalanceCents;
-      }
-
-      if (convertedCents === null) {
-        missingRateCount += 1;
-        continue;
-      }
-
-      if (rawBalanceCents < 0n) {
-        const absLiability = convertedCents < 0n ? -convertedCents : convertedCents;
-        totalLiabilitiesCents += absLiability;
-      } else {
-        totalAssetsCents += convertedCents;
-      }
-    }
-
-    const netWorthCents = totalAssetsCents - totalLiabilitiesCents;
-
-    return {
-      activeAccounts,
-      totalAssetsBase: centsToDecimalString(totalAssetsCents),
-      totalLiabilitiesBase: centsToDecimalString(totalLiabilitiesCents),
-      netWorthBase: centsToDecimalString(netWorthCents),
-      hasLiabilities: totalLiabilitiesCents > 0n,
-      netWorthNegative: netWorthCents < 0n,
-      missingRateCount,
-    };
-  }, [allAccounts, baseCurrency]);
-
-  const { rateByCurrency, isLoading: fxLoading } = useDashboardFxRates(
-    monthlyTxQuery.data?.items,
-    accountById,
-    baseCurrency
-  );
-
-  const monthlyCashflow = useMemo(() => {
-    const items = monthlyTxQuery.data?.items ?? [];
-    return aggregateCashflowByCurrency(items, accountById, baseCurrency, rateByCurrency);
-  }, [monthlyTxQuery.data?.items, accountById, baseCurrency, rateByCurrency]);
-
-  const pendingImports = useMemo(() => {
-    const batches = Array.isArray(importsQuery.data) ? importsQuery.data : [];
-    let stagedBatchCount = 0;
-    let stagedValidRows = 0;
-    for (let i = 0; i < batches.length; i += 1) {
-      if (batches[i].status === "staged") {
-        stagedBatchCount += 1;
-        stagedValidRows += Number(batches[i].valid_rows ?? 0);
-      }
-    }
-    return { stagedBatchCount, stagedValidRows };
-  }, [importsQuery.data]);
 
   const displayName = user?.full_name?.trim() || user?.username?.trim() || "";
-
-  const isAnySyncing =
-    accountsQuery.isFetching ||
-    monthlyTxQuery.isFetching ||
-    recentActivity.isFetching ||
-    monthBudget.isFetching ||
-    goalsQuery.isFetching;
-
-  const lastUpdatedAt = Math.max(
-    accountsQuery.dataUpdatedAt || 0,
-    monthlyTxQuery.dataUpdatedAt || 0,
-    recentActivity.dataUpdatedAt || 0,
-    monthBudget.dataUpdatedAt || 0,
-    goalsQuery.dataUpdatedAt || 0
-  );
+  const isInitialLoading = overviewQuery.isLoading && !overview;
+  const isError = overviewQuery.isError && !overview;
+  const handleRetry = () => overviewQuery.refetch();
 
   return (
-    <div className="space-y-6">
+    <PageContainer>
       <DashboardHeader
         displayName={displayName}
-        lastUpdatedAt={lastUpdatedAt}
-        isSyncing={isAnySyncing}
+        lastUpdatedAt={overviewQuery.dataUpdatedAt}
+        isSyncing={overviewQuery.isFetching}
         hasTransactionRoute={true}
-        stagedBatchCount={pendingImports.stagedBatchCount}
-        stagedValidRows={pendingImports.stagedValidRows}
+        stagedBatchCount={overview?.pending_imports?.staged_batch_count ?? 0}
+        stagedValidRows={overview?.pending_imports?.staged_valid_rows ?? 0}
+        selectedMonth={selectedMonth}
+        currentMonth={currentMonth}
+        onMonthChange={setSelectedMonth}
       />
 
       <FinancialSummarySection
         currency={baseCurrency}
-        monthWindow={monthWindow}
-        accountsSummary={accountsSummary}
-        accountsLoading={accountsQuery.isLoading}
-        accountsError={accountsQuery.isError}
-        onRetryAccounts={() => accountsQuery.refetch()}
-        cashflow={monthlyCashflow}
-        cashflowLoading={monthlyTxQuery.isLoading || fxLoading}
-        cashflowError={monthlyTxQuery.isError}
-        onRetryCashflow={() => monthlyTxQuery.refetch()}
-        isCashflowTruncated={Boolean(monthlyTxQuery.data?.isTruncated)}
+        period={period}
+        accountsSummary={overview?.accounts_summary}
+        cashflowSummary={overview?.cashflow_summary}
+        dailyCashflow={overview?.daily_cashflow}
+        currentBudgetProgress={overview?.current_budget?.progress ?? null}
+        isLoading={isInitialLoading}
+        isError={isError}
+        onRetry={handleRetry}
       />
+
+      {!isInitialLoading && !isError && (
+        <DashboardInsightsStrip overview={overview} currency={baseCurrency} />
+      )}
 
       {/* Hàng 2: Biểu đồ dòng tiền & Cơ cấu chi tiêu / phân bổ tài sản */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-stretch">
         <div className="xl:col-span-7">
           <CashflowChartSection
-            items={monthlyTxQuery.data?.items}
-            accountById={accountById}
-            rateByCurrency={rateByCurrency}
+            dailyCashflow={overview?.daily_cashflow}
             currency={baseCurrency}
-            monthWindow={monthWindow}
-            isLoading={monthlyTxQuery.isLoading || accountsQuery.isLoading || fxLoading}
-            isError={monthlyTxQuery.isError}
+            period={period}
+            isLoading={isInitialLoading}
+            isError={isError}
             errorMessage={extractErrorMessage(
-              monthlyTxQuery.error,
+              overviewQuery.error,
               isEn
                 ? "Could not load monthly cashflow chart data."
                 : "Không thể tải dữ liệu biểu đồ dòng tiền trong tháng."
             )}
-            onRetry={() => monthlyTxQuery.refetch()}
+            onRetry={handleRetry}
           />
         </div>
 
         <div className="xl:col-span-5">
           <AllocationChartSection
-            transactions={monthlyTxQuery.data?.items}
-            accounts={accountsSummary.activeAccounts}
-            accountById={accountById}
-            rateByCurrency={rateByCurrency}
-            categoryById={categoryById}
+            expenseBreakdown={overview?.expense_breakdown}
+            assetAllocation={overview?.asset_allocation}
             currency={baseCurrency}
-            monthLabel={monthWindow.monthLabel}
-            isLoadingTx={
-              monthlyTxQuery.isLoading || fxLoading ||
-              accountsQuery.isLoading ||
-              categoriesQuery.isLoading
-            }
-            isErrorTx={monthlyTxQuery.isError}
-            errorTxMessage={extractErrorMessage(
-              monthlyTxQuery.error,
+            monthLabel={monthLabel}
+            isLoading={isInitialLoading}
+            isError={isError}
+            errorMessage={extractErrorMessage(
+              overviewQuery.error,
               isEn
-                ? "Could not load monthly spending breakdown."
-                : "Không thể tải cơ cấu chi tiêu trong tháng."
+                ? "Could not load financial breakdown."
+                : "Không thể tải cơ cấu chi tiêu & phân bổ tài sản."
             )}
-            onRetryTx={() => monthlyTxQuery.refetch()}
-            isLoadingAccounts={accountsQuery.isLoading}
-            isErrorAccounts={accountsQuery.isError}
-            errorAccountsMessage={extractErrorMessage(
-              accountsQuery.error,
-              isEn
-                ? "Could not load asset allocation by wallet."
-                : "Không thể tải phân bổ tài sản theo ví."
-            )}
-            onRetryAccounts={() => accountsQuery.refetch()}
+            onRetry={handleRetry}
           />
         </div>
       </div>
@@ -250,61 +126,65 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
         <div className="lg:col-span-6 xl:col-span-5">
           <RecentTransactionsSection
-            items={recentActivity.items}
-            accountById={accountById}
-            categoryById={categoryById}
+            items={overview?.recent_activity}
             fallbackCurrency={baseCurrency}
-            isLoading={recentActivity.isLoading || accountsQuery.isLoading}
-            isError={recentActivity.isError}
+            isLoading={isInitialLoading}
+            isError={isError}
             errorMessage={extractErrorMessage(
-              recentActivity.error,
+              overviewQuery.error,
               isEn
                 ? "Could not load recent transactions."
                 : "Không thể tải danh sách giao dịch gần đây."
             )}
-            onRetry={() => recentActivity.refetch()}
+            onRetry={handleRetry}
           />
         </div>
 
         <div className="lg:col-span-6 xl:col-span-4">
           <BudgetOverviewSection
-            budget={monthBudget.budget}
-            progress={monthBudget.progress}
-            otherActiveCount={monthBudget.otherActiveCount}
+            budget={overview?.current_budget?.budget ?? null}
+            progress={overview?.current_budget?.progress ?? null}
+            otherActiveCount={overview?.current_budget?.other_active_count ?? 0}
             currency={baseCurrency}
-            isLoading={monthBudget.isLoading}
-            isError={monthBudget.isError}
+            isLoading={isInitialLoading}
+            isError={isError}
             errorMessage={extractErrorMessage(
-              monthBudget.error,
+              overviewQuery.error,
               isEn
                 ? "Could not load this month's budget progress."
                 : "Không thể tải tiến độ ngân sách tháng này."
             )}
-            onRetry={() => monthBudget.refetch()}
+            onRetry={handleRetry}
           />
         </div>
 
         <div className="lg:col-span-12 xl:col-span-3">
           <SavingsGoalsSection
-            goals={goalsQuery.data}
+            goals={overview?.goals_summary?.items}
             currency={baseCurrency}
-            isLoading={goalsQuery.isLoading}
-            isError={goalsQuery.isError}
+            isLoading={isInitialLoading}
+            isError={isError}
             errorMessage={extractErrorMessage(
-              goalsQuery.error,
+              overviewQuery.error,
               isEn
                 ? "Could not load savings goals."
                 : "Không thể tải danh sách mục tiêu tiết kiệm."
             )}
-            onRetry={() => goalsQuery.refetch()}
+            onRetry={handleRetry}
           />
         </div>
       </div>
 
-      <UpcomingCashflowSection
-        accounts={allAccounts}
-        isLoading={accountsQuery.isLoading}
+      <SpendingHeatmapSection
+        dailyCashflow={overview?.daily_cashflow}
+        currency={baseCurrency}
+        isLoading={isInitialLoading}
       />
-    </div>
+
+      <UpcomingCashflowSection
+        creditCards={overview?.upcoming_credit_cards}
+        isLoading={isInitialLoading}
+      />
+    </PageContainer>
   );
 }

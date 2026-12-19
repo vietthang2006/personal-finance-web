@@ -11,10 +11,13 @@ import { transactionsRoutes } from "@/features/transactions";
 import { importsRoutes } from "@/features/imports";
 import { budgetsRoutes } from "@/features/budgets";
 import { goalsRoutes } from "@/features/goals";
+import { adminRoutes } from "@/features/admin";
+import DesignSystemPage from "@/features/design-system/DesignSystemPage";
 
 export const router = createBrowserRouter([
   // 0. Trang chủ giới thiệu sản phẩm (public, thuần Frontend)
   ...landingRoutes,
+  { path: "/design-system", element: <DesignSystemPage /> },
 
   // 1. Chỉ dành cho người CHƯA đăng nhập (Đăng nhập, Đăng ký)
   {
@@ -51,7 +54,7 @@ export const router = createBrowserRouter([
           // Chỉ dành cho role admin
           {
             element: <RoleRoute role="admin" />,
-            children: [{ path: "/admin", element: <PlaceholderPage title="Quản trị" /> }],
+            children: adminRoutes,
           },
         ],
       },

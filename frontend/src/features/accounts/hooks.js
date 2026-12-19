@@ -42,6 +42,7 @@ export function useCreateAccount() {
     mutationFn: api.createAccount,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: accountKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -52,6 +53,7 @@ export function useUpdateAccount() {
     mutationFn: ({ accountId, data }) => api.updateAccount(accountId, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: accountKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -62,6 +64,7 @@ export function useDeleteAccount() {
     mutationFn: api.deleteAccount,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: accountKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -72,6 +75,7 @@ export function useArchiveAccount() {
     mutationFn: api.archiveAccount,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: accountKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -82,6 +86,7 @@ export function useUnarchiveAccount() {
     mutationFn: api.unarchiveAccount,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: accountKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -93,6 +98,7 @@ export function useSnapshotAccount() {
     onSuccess: (_data, accountId) => {
       qc.invalidateQueries({ queryKey: ["accounts", "history", accountId] });
       qc.invalidateQueries({ queryKey: accountKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }
@@ -118,6 +124,7 @@ export function useSyncExchangeRates() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: exchangeRateKeys.all });
       qc.invalidateQueries({ queryKey: accountKeys.all });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 }

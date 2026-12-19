@@ -25,6 +25,8 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
     (acc) => acc.balance_base === null || acc.balance_base === undefined
   );
 
+  const hasDebt = Number(total_liabilities_base) > 0;
+
   const cards = [
     {
       label: isEn ? "Net worth" : "Tài sản ròng",
@@ -40,7 +42,7 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
     {
       label: isEn ? "Total assets" : "Tổng tài sản",
       value: formatMoney(total_assets_base, default_currency),
-      sub: isEn ? "Sum of positive wallet balances" : "Tổng số dư dương các ví",
+      sub: isEn ? "Sum of positive account balances" : "Tổng số dư dương các tài khoản",
       valueClass: "text-income",
       tint: "mint",
       icon: ArrowDownLeft,
@@ -50,11 +52,17 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
     {
       label: isEn ? "Total card debt" : "Tổng dư nợ thẻ",
       value: formatMoney(total_liabilities_base, default_currency),
-      sub: isEn ? "Current credit card liabilities" : "Dư nợ thẻ tín dụng hiện tại",
-      valueClass: "text-expense",
-      tint: "peach",
+      sub: hasDebt
+        ? isEn
+          ? "Current credit card liabilities"
+          : "Dư nợ thẻ tín dụng hiện tại"
+        : isEn
+          ? "No credit card debt"
+          : "Không có dư nợ thẻ tín dụng",
+      valueClass: hasDebt ? "text-expense" : "text-ink-primary",
+      tint: hasDebt ? "peach" : "default",
       icon: CreditCard,
-      iconClass: "text-expense",
+      iconClass: hasDebt ? "text-expense" : "text-ink-muted",
       featured: false,
     },
   ];
@@ -65,21 +73,35 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
         {cards.map((card) => {
           const Icon = card.icon;
           return (
-            <Card key={card.label} tint={card.tint} decorative padding="md">
+            <Card
+              key={card.label}
+              tint={card.tint}
+              decorative
+              padding="md"
+              className={
+                card.featured
+                  ? "border-t-2 border-t-brand-500"
+                  : card.tint === "mint"
+                    ? "border-t-2 border-t-income"
+                    : card.tint === "peach"
+                      ? "border-t-2 border-t-expense"
+                      : "border-t-2 border-t-border"
+              }
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <p className="text-[13px] font-medium text-ink-secondary">
+                  <p className="text-[13px] font-semibold text-ink-secondary">
                     {card.label}
                   </p>
                   {card.featured && (
-                    <span className="rounded-full bg-shell/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
+                    <span className="rounded-none border border-border bg-shell/85 px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
                       {default_currency}
                     </span>
                   )}
                 </div>
 
                 <span
-                  className={`flex size-10 shrink-0 items-center justify-center rounded-full bg-shell/85 shadow-2xs ${card.iconClass}`}
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-none border border-border bg-shell/90 shadow-2xs ${card.iconClass}`}
                   aria-hidden="true"
                 >
                   <Icon className="size-[18px]" strokeWidth={1.75} />
@@ -106,7 +128,7 @@ export default function AccountSummaryCards({ summary, onSyncRates, syncingRates
       {(warnings.length > 0 || missingRateAccounts.length > 0) && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-warning-bg px-4 py-3.5 text-[13px] text-warning"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-warning-border border-l-4 border-l-warning bg-warning-bg px-4 py-3.5 text-[13px] text-warning"
         >
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
             <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
