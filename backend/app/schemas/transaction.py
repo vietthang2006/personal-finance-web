@@ -5,6 +5,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from app.schemas.attachment import AttachmentRead
+from app.schemas.tag import TagRead
+
 
 Money = Annotated[Decimal, Field(gt=0, max_digits=18, decimal_places=2)]
 
@@ -72,3 +75,5 @@ class TransactionRead(BaseModel):
     source: str = "manual"
     created_at: datetime
     updated_at: datetime | None = None
+    tags: list[TagRead] = Field(default_factory=list)
+    attachments: list[AttachmentRead] = Field(default_factory=list)

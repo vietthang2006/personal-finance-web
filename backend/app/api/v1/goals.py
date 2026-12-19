@@ -71,17 +71,6 @@ def update_goal(
     return GoalRead.model_validate(goal)
 
 
-@router.post("/{goal_id}/cancel", response_model=GoalRead)
-def cancel_goal(
-    goal_id: UUID,
-    user: CurrentUser,
-    service: GoalServiceDep,
-) -> GoalRead:
-    """Cancels an active savings goal."""
-    goal = service.cancel_goal(user, goal_id)
-    return GoalRead.model_validate(goal)
-
-
 @router.post(
     "/{goal_id}/contributions",
     response_model=GoalContributeResponse,

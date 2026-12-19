@@ -5,6 +5,7 @@ from app.api.deps import CategoryServiceDep, CurrentUser, DbSession
 from app.models.transaction import TransactionCategory, TransactionSubcategory
 from app.schemas.category import (
     CategoryCreate,
+    CategoryDetailRead,
     CategoryKind,
     CategoryRead,
     CategoryUpdate,
@@ -22,7 +23,7 @@ from app.services.category_service import (
 router = APIRouter(prefix="/categories", tags=["categories"])
 
 
-@router.get("", response_model=list[CategoryRead])
+@router.get("", response_model=list[CategoryDetailRead])
 def list_categories(
     user: CurrentUser,
     category_service: CategoryServiceDep,
@@ -72,23 +73,6 @@ def update_category(
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Category update conflicts with existing data") from exc
-
-
-@router.get("/{category_id}/subcategories", response_model=list[SubcategoryRead])
-def list_subcategories(
-    category_id: int,
-    user: CurrentUser,
-    category_service: CategoryServiceDep,
-    include_inactive: bool = Query(default=False),
-) -> list[TransactionSubcategory]:
-    try:
-        return category_service.list_subcategories(
-            user.id,
-            category_id,
-            include_inactive=include_inactive,
-        )
-    except CategoryNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
 
 @router.post(

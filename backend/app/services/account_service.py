@@ -208,6 +208,7 @@ class AccountService:
         if data.bank_name is not None:
             account.bank_name = data.bank_name.strip() or None
 
+        was_archived = bool(getattr(account, "is_archived", False))
         if data.is_archived is not None:
             account.is_archived = data.is_archived
 
@@ -228,8 +229,11 @@ class AccountService:
 
         self.account_repo.update(account)
         if getattr(self, "audit_repo", None) is not None:
+            audit_action = "UPDATE"
+            if data.is_archived is not None and data.is_archived != was_archived:
+                audit_action = "ARCHIVE" if data.is_archived else "UNARCHIVE"
             self.audit_repo.log(
-                action="UPDATE",
+                action=audit_action,
                 entity_type="account",
                 actor_id=user_id,
                 entity_id=str(account.id),

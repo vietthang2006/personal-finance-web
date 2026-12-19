@@ -10,7 +10,9 @@ from fastapi.testclient import TestClient
 from app.api.deps import get_budget_service, get_current_user, get_db
 from app.main import app
 from app.schemas.budget import (
+    BudgetAlertEventRead,
     BudgetCategoryProgressRead,
+    BudgetFullDetailRead,
     BudgetProgressRead,
 )
 
@@ -75,15 +77,65 @@ class BudgetApiTests(unittest.TestCase):
         self.assertEqual(len(data), 1)
         self.assertEqual(data[0]["id"], str(b.id))
 
-    def test_get_budget_api(self) -> None:
+    def test_get_budget_api_includes_progress_and_alerts(self) -> None:
         budget_id = uuid4()
-        b = self._sample_budget(budget_id)
-        self.budget_service.get_budget.return_value = b
+        now = datetime.now(timezone.utc)
+        self.budget_service.get_budget_detail.return_value = BudgetFullDetailRead(
+            id=budget_id,
+            name="Ngân sách T11",
+            period_type="monthly",
+            start_date=date(2026, 11, 1),
+            end_date=date(2026, 11, 30),
+            total_limit=Decimal("5000000.00"),
+            status="active",
+            created_at=now,
+            updated_at=now,
+            categories=[],
+            progress=BudgetProgressRead(
+                budget_id=budget_id,
+                name="Ngân sách T11",
+                period_type="monthly",
+                start_date=date(2026, 11, 1),
+                end_date=date(2026, 11, 30),
+                total_limit=Decimal("5000000.00"),
+                total_spent=Decimal("2500000.00"),
+                total_remaining=Decimal("2500000.00"),
+                overall_percent_used=Decimal("50.00"),
+                categories=[
+                    BudgetCategoryProgressRead(
+                        category_id=1,
+                        category_name="Ăn uống",
+                        limit_amount=Decimal("2000000.00"),
+                        spent_amount=Decimal("1500000.00"),
+                        remaining_amount=Decimal("500000.00"),
+                        percent_used=Decimal("75.00"),
+                        warn_percent=80,
+                        is_warning=False,
+                        is_exceeded=False,
+                    )
+                ],
+            ),
+            alerts=[
+                BudgetAlertEventRead(
+                    id=1,
+                    budget_category_id=uuid4(),
+                    level="warning",
+                    spent_amount=Decimal("1700000.00"),
+                    percent_used=Decimal("85.00"),
+                    triggered_at=now,
+                    notification_id=None,
+                )
+            ],
+        )
 
         response = self.client.get(f"/api/v1/budgets/{budget_id}")
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data["id"], str(budget_id))
+        self.assertEqual(data["progress"]["total_spent"], "2500000.00")
+        self.assertEqual(data["progress"]["overall_percent_used"], "50.00")
+        self.assertEqual(len(data["alerts"]), 1)
+        self.assertEqual(data["alerts"][0]["level"], "warning")
 
     def test_update_budget_api(self) -> None:
         budget_id = uuid4()
@@ -93,7 +145,10 @@ class BudgetApiTests(unittest.TestCase):
 
         response = self.client.put(
             f"/api/v1/budgets/{budget_id}",
-            json={"name": "Ngân sách T11 - Sửa"},
+            json={
+                "name": "Ngân sách T11 - Sửa",
+                "categories": [{"category_id": 1, "limit_amount": "2000000.00", "warn_percent": 80}],
+            },
         )
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -105,105 +160,11 @@ class BudgetApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 204)
         self.budget_service.delete_budget.assert_called_once_with(self.user_id, budget_id)
 
-    def test_add_category_limit_api(self) -> None:
+    def test_removed_budget_sub_endpoints_return_404(self) -> None:
         budget_id = uuid4()
-        bc_id = uuid4()
-        self.budget_service.add_category_limit.return_value = SimpleNamespace(
-            id=bc_id,
-            budget_id=budget_id,
-            category_id=1,
-            category_kind="expense",
-            limit_amount=Decimal("2000000.00"),
-            warn_percent=80,
-        )
-
-        response = self.client.post(
-            f"/api/v1/budgets/{budget_id}/categories",
-            json={"category_id": 1, "limit_amount": "2000000.00", "warn_percent": 80},
-        )
-        self.assertEqual(response.status_code, 201)
-        data = response.json()
-        self.assertEqual(data["category_id"], 1)
-
-    def test_update_category_limit_api(self) -> None:
-        budget_id = uuid4()
-        bc_id = uuid4()
-        self.budget_service.update_category_limit.return_value = SimpleNamespace(
-            id=bc_id,
-            budget_id=budget_id,
-            category_id=1,
-            category_kind="expense",
-            limit_amount=Decimal("2500000.00"),
-            warn_percent=85,
-        )
-
-        response = self.client.put(
-            f"/api/v1/budgets/{budget_id}/categories/1",
-            json={"limit_amount": "2500000.00", "warn_percent": 85},
-        )
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertEqual(data["limit_amount"], "2500000.00")
-        self.assertEqual(data["warn_percent"], 85)
-
-    def test_delete_category_limit_api(self) -> None:
-        budget_id = uuid4()
-        response = self.client.delete(f"/api/v1/budgets/{budget_id}/categories/1")
-        self.assertEqual(response.status_code, 204)
-        self.budget_service.delete_category_limit.assert_called_once_with(self.user_id, budget_id, 1)
-
-    def test_get_budget_progress_api(self) -> None:
-        budget_id = uuid4()
-        self.budget_service.calculate_progress.return_value = BudgetProgressRead(
-            budget_id=budget_id,
-            name="Ngân sách T11",
-            period_type="monthly",
-            start_date=date(2026, 11, 1),
-            end_date=date(2026, 11, 30),
-            total_limit=Decimal("5000000.00"),
-            total_spent=Decimal("2500000.00"),
-            total_remaining=Decimal("2500000.00"),
-            overall_percent_used=Decimal("50.00"),
-            categories=[
-                BudgetCategoryProgressRead(
-                    category_id=1,
-                    category_name="Ăn uống",
-                    limit_amount=Decimal("2000000.00"),
-                    spent_amount=Decimal("1500000.00"),
-                    remaining_amount=Decimal("500000.00"),
-                    percent_used=Decimal("75.00"),
-                    warn_percent=80,
-                    is_warning=False,
-                    is_exceeded=False,
-                )
-            ],
-        )
-
-        response = self.client.get(f"/api/v1/budgets/{budget_id}/progress")
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertEqual(data["total_spent"], "2500000.00")
-        self.assertEqual(data["overall_percent_used"], "50.00")
-
-    def test_list_budget_alerts_api(self) -> None:
-        budget_id = uuid4()
-        alert_id = 1
-        now = datetime.now(timezone.utc)
-        self.budget_service.list_alerts.return_value = [
-            SimpleNamespace(
-                id=alert_id,
-                budget_category_id=uuid4(),
-                level="warning",
-                spent_amount=Decimal("1700000.00"),
-                percent_used=Decimal("85.00"),
-                triggered_at=now,
-                notification_id=None,
-            )
-        ]
-
-        response = self.client.get(f"/api/v1/budgets/{budget_id}/alerts")
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertEqual(len(data), 1)
-        self.assertEqual(data[0]["level"], "warning")
+        self.assertEqual(self.client.post(f"/api/v1/budgets/{budget_id}/categories", json={}).status_code, 404)
+        self.assertEqual(self.client.put(f"/api/v1/budgets/{budget_id}/categories/1", json={}).status_code, 404)
+        self.assertEqual(self.client.delete(f"/api/v1/budgets/{budget_id}/categories/1").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/v1/budgets/{budget_id}/progress").status_code, 404)
+        self.assertEqual(self.client.get(f"/api/v1/budgets/{budget_id}/alerts").status_code, 404)
 

@@ -84,6 +84,32 @@ class CategoryRepository(BaseRepository[TransactionCategory]):
         stmt = stmt.order_by(TransactionSubcategory.name)
         return list(self.db.scalars(stmt).all())
 
+    def list_subcategories_for_categories(
+        self,
+        category_ids: list[int],
+        include_inactive: bool = False,
+        user_id: UUID | None = None,
+    ) -> dict[int, list[TransactionSubcategory]]:
+        if not category_ids:
+            return {}
+        stmt = select(TransactionSubcategory).where(
+            TransactionSubcategory.category_id.in_(category_ids)
+        )
+        if user_id is not None:
+            stmt = stmt.where(
+                or_(
+                    TransactionSubcategory.user_id == user_id,
+                    TransactionSubcategory.user_id.is_(None),
+                )
+            )
+        if not include_inactive:
+            stmt = stmt.where(TransactionSubcategory.is_active.is_(True))
+        stmt = stmt.order_by(TransactionSubcategory.name)
+        grouped: dict[int, list[TransactionSubcategory]] = {cid: [] for cid in category_ids}
+        for sub in self.db.scalars(stmt).all():
+            grouped.setdefault(sub.category_id, []).append(sub)
+        return grouped
+
     def get_subcategory(
         self,
         category_id: int,

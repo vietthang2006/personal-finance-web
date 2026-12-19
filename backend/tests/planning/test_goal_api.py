@@ -6,7 +6,6 @@ from unittest.mock import Mock
 from uuid import uuid4
 
 from app.api.v1.goals import (
-    cancel_goal,
     contribute,
     create_goal,
     get_goal,
@@ -157,7 +156,7 @@ class TestGoalApiHandlers(unittest.TestCase):
         self.assertEqual(result.target_amount, Decimal("15000000.00"))
         self.goal_service.update_goal.assert_called_once_with(self.user, self.goal_id, payload)
 
-    def test_cancel_goal_handler(self) -> None:
+    def test_cancel_goal_via_update_handler(self) -> None:
         mock_goal = SavingsGoal(
             id=self.goal_id,
             user_id=self.user_id,
@@ -168,16 +167,18 @@ class TestGoalApiHandlers(unittest.TestCase):
             created_at=self.now,
             updated_at=self.now,
         )
-        self.goal_service.cancel_goal.return_value = mock_goal
+        self.goal_service.update_goal.return_value = mock_goal
 
-        result = cancel_goal(
+        payload = GoalUpdate(status="cancelled")
+        result = update_goal(
             goal_id=self.goal_id,
+            payload=payload,
             user=self.user,
             service=self.goal_service,
         )
 
         self.assertEqual(result.status, "cancelled")
-        self.goal_service.cancel_goal.assert_called_once_with(self.user, self.goal_id)
+        self.goal_service.update_goal.assert_called_once_with(self.user, self.goal_id, payload)
 
     def test_contribute_handler(self) -> None:
         contrib_id = uuid4()

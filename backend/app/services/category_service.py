@@ -49,7 +49,22 @@ class CategoryService:
         kind: str | None = None,
         include_inactive: bool = False,
     ) -> list[TransactionCategory]:
-        return self.category_repo.list_visible(user_id, kind, include_inactive)
+        categories = self.category_repo.list_visible(user_id, kind, include_inactive)
+        if not categories:
+            return categories
+        cat_ids = [c.id for c in categories if getattr(c, "id", None) is not None]
+        subs_by_cat: dict[int, list[TransactionSubcategory]] = {}
+        batch_fn = getattr(self.category_repo, "list_subcategories_for_categories", None)
+        if callable(batch_fn) and cat_ids:
+            res = batch_fn(cat_ids, include_inactive=include_inactive, user_id=user_id)
+            if isinstance(res, dict):
+                subs_by_cat = res
+        for cat in categories:
+            if cat.id in subs_by_cat:
+                setattr(cat, "subcategories", subs_by_cat[cat.id])
+            elif not isinstance(getattr(cat, "subcategories", None), list):
+                setattr(cat, "subcategories", [])
+        return categories
 
     def create_category(self, user_id: UUID, data: CategoryCreate) -> TransactionCategory:
         if data.code and self.category_repo.code_exists(data.code, data.kind, user_id):

@@ -70,19 +70,26 @@ class NotificationApiTests(unittest.TestCase):
         self.assertEqual(body["items"][0]["action_url"], "/budgets")
         self.assertEqual(body["items"][0]["metadata"]["percent_used"], "105.00")
 
-    def test_unread_count_endpoint(self) -> None:
-        self.mock_service.get_unread_count.return_value = 5
-        res = self.client.get("/api/v1/notifications/unread-count")
-        self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"unread_count": 5})
+    def test_removed_notification_endpoints_not_exposed(self) -> None:
+        res_unread = self.client.get("/api/v1/notifications/unread-count")
+        self.assertIn(res_unread.status_code, (404, 405))
 
-    def test_mark_single_notification_not_found_returns_app_error_shape(self) -> None:
-        self.mock_service.mark_as_read.side_effect = NotificationNotFoundError()
-        res = self.client.patch(f"/api/v1/notifications/{uuid4()}/read")
-        self.assertEqual(res.status_code, 404)
-        self.assertEqual(res.json()["error_code"], "NOTIFICATION_NOT_FOUND")
+        res_single = self.client.patch(f"/api/v1/notifications/{uuid4()}/read")
+        self.assertEqual(res_single.status_code, 404)
 
-    def test_mark_all_and_delete_endpoints(self) -> None:
+    def test_mark_batch_by_ids_and_delete_endpoints(self) -> None:
+        notif_id = uuid4()
+        self.mock_service.mark_batch_as_read.return_value = NotificationMarkReadResponse(
+            updated_count=1,
+            unread_count=2,
+        )
+        res_single_batch = self.client.post(
+            "/api/v1/notifications/read-all",
+            json={"notification_ids": [str(notif_id)]},
+        )
+        self.assertEqual(res_single_batch.status_code, 200)
+        self.assertEqual(res_single_batch.json(), {"updated_count": 1, "unread_count": 2})
+
         self.mock_service.mark_batch_as_read.return_value = NotificationMarkReadResponse(
             updated_count=3,
             unread_count=0,

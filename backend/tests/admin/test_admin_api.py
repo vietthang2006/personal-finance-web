@@ -20,8 +20,7 @@ from app.schemas.admin import (
     AdminSystemCategoryRead,
     AdminUserItem,
     AdminUserListResponse,
-    AdminUserRolesUpdateResponse,
-    AdminUserStatusUpdateResponse,
+    AdminUserUpdateResponse,
 )
 from app.services.admin_service import AdminConflictError, AdminNotFoundError
 
@@ -74,8 +73,8 @@ class AdminApiTests(unittest.TestCase):
             ("GET", "/api/v1/admin/overview", None),
             ("GET", "/api/v1/admin/users", None),
             ("GET", f"/api/v1/admin/users/{uuid4()}", None),
-            ("PATCH", f"/api/v1/admin/users/{uuid4()}/status", {"status": "locked"}),
-            ("PUT", f"/api/v1/admin/users/{uuid4()}/roles", {"roles": ["user", "admin"]}),
+            ("PATCH", f"/api/v1/admin/users/{uuid4()}", {"status": "locked"}),
+            ("PATCH", f"/api/v1/admin/users/{uuid4()}", {"roles": ["user", "admin"]}),
             ("POST", f"/api/v1/admin/users/{uuid4()}/revoke-sessions", None),
             ("GET", "/api/v1/admin/categories", None),
             ("POST", "/api/v1/admin/categories", {"code": "travel", "name": "Du lịch", "kind": "expense"}),
@@ -167,22 +166,22 @@ class AdminApiTests(unittest.TestCase):
         self.assertEqual(res_list.json()["total"], 1)
 
         locked_item = item.model_copy(update={"status": "locked"})
-        self.admin_service.update_user_status.return_value = AdminUserStatusUpdateResponse(
+        self.admin_service.update_user.return_value = AdminUserUpdateResponse(
             user=locked_item, revoked_sessions=2
         )
         res_lock = self.client.patch(
-            f"/api/v1/admin/users/{target_id}/status",
+            f"/api/v1/admin/users/{target_id}",
             json={"status": "locked", "reason": "Spam"},
         )
         self.assertEqual(res_lock.status_code, 200)
         self.assertEqual(res_lock.json()["revoked_sessions"], 2)
 
         promoted_item = item.model_copy(update={"roles": ["admin", "user"]})
-        self.admin_service.update_user_roles.return_value = AdminUserRolesUpdateResponse(
+        self.admin_service.update_user.return_value = AdminUserUpdateResponse(
             user=promoted_item, revoked_sessions=0
         )
-        res_roles = self.client.put(
-            f"/api/v1/admin/users/{target_id}/roles",
+        res_roles = self.client.patch(
+            f"/api/v1/admin/users/{target_id}",
             json={"roles": ["user", "admin"]},
         )
         self.assertEqual(res_roles.status_code, 200)
@@ -199,11 +198,11 @@ class AdminApiTests(unittest.TestCase):
         admin_user = _make_actor(roles=["user", "admin"])
         app.dependency_overrides[get_current_user] = lambda: admin_user
 
-        self.admin_service.update_user_status.side_effect = AdminConflictError(
+        self.admin_service.update_user.side_effect = AdminConflictError(
             "Cannot change your own account status"
         )
         res_conflict = self.client.patch(
-            f"/api/v1/admin/users/{admin_user.id}/status",
+            f"/api/v1/admin/users/{admin_user.id}",
             json={"status": "locked"},
         )
         self.assertEqual(res_conflict.status_code, 409)

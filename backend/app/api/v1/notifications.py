@@ -9,9 +9,7 @@ from app.schemas.notification import (
     NotificationListResponse,
     NotificationMarkReadRequest,
     NotificationMarkReadResponse,
-    NotificationRead,
     NotificationStatus,
-    NotificationUnreadCountResponse,
 )
 
 
@@ -34,24 +32,6 @@ def list_notifications(
         offset=offset,
         limit=limit,
     )
-
-
-@router.get("/unread-count", response_model=NotificationUnreadCountResponse)
-def get_unread_notification_count(
-    user: CurrentUser,
-    notification_service: NotificationServiceDep,
-) -> NotificationUnreadCountResponse:
-    count = notification_service.get_unread_count(user)
-    return NotificationUnreadCountResponse(unread_count=count)
-
-
-@router.patch("/{notification_id}/read", response_model=NotificationRead)
-def mark_notification_as_read(
-    notification_id: UUID,
-    user: CurrentUser,
-    notification_service: NotificationServiceDep,
-) -> NotificationRead:
-    return notification_service.mark_as_read(user.id, notification_id)
 
 
 @router.post("/read-all", response_model=NotificationMarkReadResponse)

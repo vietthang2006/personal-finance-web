@@ -1,6 +1,6 @@
 from datetime import date, datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -69,6 +69,7 @@ class GoalUpdate(BaseModel):
     description: Annotated[str | None, StringConstraints(strip_whitespace=True, max_length=1000)] = None
     target_amount: Money | None = Field(default=None, gt=0)
     deadline: date | None = None
+    status: Literal["active", "cancelled"] | None = None
 
 
 class GoalContributionCreate(BaseModel):
