@@ -162,7 +162,7 @@ export default function HoldingFormModal({ onClose }) {
           <MoneyInput
             label={assetType === "term_deposit" ? "Số tiền gửi gốc (VND)" : "Giá mua / đơn vị (VND)"}
             value={unitCost}
-            onChange={setUnitCost}
+            onChange={(e) => setUnitCost(e.target.value)}
             currency="VND"
             required
           />
@@ -170,7 +170,7 @@ export default function HoldingFormModal({ onClose }) {
             <MoneyInput
               label="Phí giao dịch (VND)"
               value={fee}
-              onChange={setFee}
+              onChange={(e) => setFee(e.target.value)}
               currency="VND"
             />
           ) : (

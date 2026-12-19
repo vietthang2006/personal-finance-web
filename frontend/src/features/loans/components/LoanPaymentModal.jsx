@@ -98,7 +98,7 @@ export default function LoanPaymentModal({ loan, onClose }) {
             <MoneyInput
               label="Tiền gốc"
               value={principalAmount}
-              onChange={setPrincipalAmount}
+              onChange={(e) => setPrincipalAmount(e.target.value)}
               currency={loan.currency_code}
             />
             <button
@@ -112,7 +112,7 @@ export default function LoanPaymentModal({ loan, onClose }) {
           <MoneyInput
             label={isBorrowing ? "Tiền lãi phải trả" : "Tiền lãi thu được"}
             value={interestAmount}
-            onChange={setInterestAmount}
+            onChange={(e) => setInterestAmount(e.target.value)}
             currency={loan.currency_code}
           />
         </div>

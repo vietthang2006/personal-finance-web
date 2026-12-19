@@ -200,7 +200,7 @@ export default function LoanFormModal({ loan = null, defaultDirection = "borrowi
               label="Số tiền gốc"
               name="principal"
               value={form.principal}
-              onChange={(val) => setForm((prev) => ({ ...prev, principal: val }))}
+              onChange={(e) => setForm((prev) => ({ ...prev, principal: e.target.value }))}
               currency={form.currency_code}
               required
             />
@@ -246,8 +246,8 @@ export default function LoanFormModal({ loan = null, defaultDirection = "borrowi
                 label="Dư nợ gốc còn lại hiện tại (để trống = bằng số tiền gốc)"
                 name="outstanding_balance"
                 value={form.outstanding_balance}
-                onChange={(val) =>
-                  setForm((prev) => ({ ...prev, outstanding_balance: val }))
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, outstanding_balance: e.target.value }))
                 }
                 currency={form.currency_code}
               />

@@ -115,7 +115,7 @@ export default function TradeModal({ holding, initialSide = "buy", onClose }) {
           <MoneyInput
             label={isTermDeposit ? "Tổng tiền thực nhận (gốc + lãi)" : "Giá thực hiện / đơn vị"}
             value={unitPrice}
-            onChange={setUnitPrice}
+            onChange={(e) => setUnitPrice(e.target.value)}
             currency={holding.currency_code}
             required
           />
@@ -123,7 +123,7 @@ export default function TradeModal({ holding, initialSide = "buy", onClose }) {
             <MoneyInput
               label="Phí giao dịch"
               value={fee}
-              onChange={setFee}
+              onChange={(e) => setFee(e.target.value)}
               currency={holding.currency_code}
             />
           )}

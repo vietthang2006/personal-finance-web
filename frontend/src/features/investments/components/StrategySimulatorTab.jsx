@@ -286,13 +286,13 @@ export default function StrategySimulatorTab() {
           <MoneyInput
             label="Vốn đầu tư ban đầu (VND)"
             value={initialCapital}
-            onChange={setInitialCapital}
+            onChange={(e) => setInitialCapital(e.target.value)}
             currency="VND"
           />
           <MoneyInput
             label="Góp đều hàng tháng DCA (VND)"
             value={monthlyDca}
-            onChange={setMonthlyDca}
+            onChange={(e) => setMonthlyDca(e.target.value)}
             currency="VND"
           />
           <Input
@@ -307,7 +307,7 @@ export default function StrategySimulatorTab() {
           <MoneyInput
             label="Mốc Net Worth mục tiêu (VND)"
             value={targetNetWorth}
-            onChange={setTargetNetWorth}
+            onChange={(e) => setTargetNetWorth(e.target.value)}
             currency="VND"
           />
         </div>

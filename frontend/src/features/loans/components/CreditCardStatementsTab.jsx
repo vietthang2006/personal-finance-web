@@ -199,12 +199,12 @@ export default function CreditCardStatementsTab() {
               <MoneyInput
                 label="Tổng dư nợ sao kê"
                 value={form.total_due}
-                onChange={(v) => setForm({ ...form, total_due: v })}
+                onChange={(e) => setForm({ ...form, total_due: e.target.value })}
               />
               <MoneyInput
                 label="Thanh toán tối thiểu"
                 value={form.minimum_due}
-                onChange={(v) => setForm({ ...form, minimum_due: v })}
+                onChange={(e) => setForm({ ...form, minimum_due: e.target.value })}
               />
             </div>
             <Input
